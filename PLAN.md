@@ -586,7 +586,8 @@ is, not how much of it remains.
      the unit index of its internal callee). `cfg` and `reuses` have no
      upstream issue: they are fixed at their only milestone-1 values,
      and return as parameters when a milestone needs another value.
-  2. **System headers by filename** (compiler #731). The intake is
+  2. **System headers by filename** (compiler #731; the statement's
+     route to the manifest is lean-c-frontend #463, decision 10). The intake is
      `Slice.intake` with system headers classified by a filename set read
      from the unit's record (the files an angle-bracket `#include`,
      `#include_next` or `#import` found, other than the primary file),
@@ -1139,6 +1140,15 @@ Phases are those of the four-repository plan, shared with
    - Allocator and panic contracts; `RCSound` and `RCBalanced` with
      `produced` only; `deriving LeanRepr`; small `Nat` and `Option`
      results; `lean_inc` of borrowed children.
+   - `BaseIO`, `EIO ε` and `IO` results (decision 9, 2026-12-21): a
+     result mode of `LeanFnSpec` for externs returning in these monads,
+     whose C result is an `EStateM.Result` object (`ok` with the value,
+     `error` with the error, as the pinned toolchain lays them out), owned
+     by the caller with its field transferred; `Spec` relates the
+     decoded value or error to the Lean function's outcome. On
+     lean-object-model #39 (the export boundary of these monads) and
+     its `IO.Error` `LeanRepr` (at least `userError`'s `String`). Not at
+     milestone 1: its scalar results stay pure.
    - Draft the relaxed-atomic RC proposal.
    - Needs: the compiler's checked declaration-based contract libraries
      (milestone 14, separate from the memory-aware slice milestone 2
