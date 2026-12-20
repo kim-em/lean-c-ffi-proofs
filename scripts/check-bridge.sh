@@ -54,6 +54,9 @@ if files[0] in present:
 import tempfile
 fd, tmp = tempfile.mkstemp(dir=os.path.dirname(files[0]), prefix=".lean.local.json.")
 try:
+    # mkstemp makes the file 0600; a binding is ordinary configuration
+    # (CI's cache step, run as another user, hashes bridge/c/).
+    os.chmod(tmp, 0o644)
     with os.fdopen(fd, "w") as out:
         out.write(json.dumps({"format": "cfrontend/roots", "version": 1, "roots": {"usr": usr}}) + "\n")
     try:
