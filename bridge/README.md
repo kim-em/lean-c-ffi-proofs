@@ -314,12 +314,22 @@ first, the check takes about 2 s at 1.7 GB, and the lookup of the
 post-intake function about 1 s. The unit's definition is
 `noncomputable` (otherwise compiling it takes 42 s instead of 16 s).
 
-Not yet against this unit: the body proof and the statement (the AST's
-source positions are those of `src/fnv1a.c`), and `WellTyped` of the
-frozen program, which takes 46 s at 7.3 GB in the kernel (3.6 s for the
-post-intake program; lean-c-frontend #325's header reuse needs lvcc to
-repin its frontend, lvcc #728). The FNV-1a and SipHash-1-3 statements
-are proved for the stdint copies (decision 19).
+**The statement for this unit** (`Examples/Fnv1aLeanHStatement.lean`):
+`lffi_fnv1a_word_leanH_leanCImplementsFrom`, `LeanCImplementsFrom
+(ConsBelowFn …)` for the lean.h unit, by the same body proof as the
+stdint copy's. `Examples/Fnv1a.lean`'s AST takes its source positions
+from a function (`psStdint` for the stdint copy; `psLeanH`, the same
+positions three lines up and 209759 bytes on, for this unit), and
+`fnv_body` holds for any. The facts about the post-intake unit (its
+function's body, type and symbol, `funDecls`, `funDefs`) are checked by
+the kernel through `intakeL` (`kernel_rfl`, `KernelRfl.lean`: the
+elaborator does not unfold lvcc's well-founded `Slice.reachable`; the
+kernel does, about 1 s each). The statement module takes 4.4 s; its
+`WellTyped` conjunct, in `Examples/Fnv1aLeanHTyped.lean`, 42 s, nearly
+all of it lean.h's 650 `static inline` bodies at about 90 ms each, which
+lean-c-frontend #409 (lean.h's parts proved once, a unit as lean.h
+extended) and #410 (the per-body cost) are to make cheap. SipHash-1-3
+against lean.h is still to do (decision 19).
 
 ## Internal calls: the function-block obstruction (`Logic/FnBlocks.lean`, `Examples/NoFnBlock.lean`)
 

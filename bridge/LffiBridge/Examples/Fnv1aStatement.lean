@@ -19,6 +19,8 @@ namespace LffiBridge.Examples.Fnv1a
 
 open LeanCFrontend LeanCFrontend.Ast VerifiedCC.C VerifiedCC.Logic LffiBridge.Logic
 
+variable {ps : Nat → Nat → Nat → SrcPos}
+
 theorem fnv_not_noreturn {u : Nat} (us : List Ast.Program) (pr : Nat → VerifiedCC.C.Profile) (d : FunctionDecl)
     (hsym : d.symbol = "lffi_fnv1a_word") (hnoret : d.noreturn = false)
     (hdecls : Linked.funDecls ⟨T, us, pr⟩ fSym = [(u, d)]) :
@@ -45,9 +47,9 @@ theorem fnv_impl_at {u : Nat} (us : List Ast.Program) (pr : Nat → VerifiedCC.C
       spec.post ent (some (.mk 64 (fnv1aWord (.ofBitVec w)).toBitVec)) mf tr)
     (d : FunctionDecl) (hty : d.type = fType) (hsym : d.symbol = "lffi_fnv1a_word") (hnoret : d.noreturn = false)
     (hdecls : Linked.funDecls ⟨T, us, pr⟩ fSym = [(u, d)])
-    (hdefs : Linked.funDefs ⟨T, us, pr⟩ fSym = [(u, d, fBody)]) :
+    (hdefs : Linked.funDefs ⟨T, us, pr⟩ fSym = [(u, d, (fBody ps))]) :
     CImplementsFrom ⟨T, us, pr⟩ E (fun m => m.EnvClosed ∧ ConsBelow m) fSym spec := by
-  refine LffiBridge.cImplementsFrom_of_exec (u := u) (body := fBody) (n := 8) hdefs rfl
+  refine LffiBridge.cImplementsFrom_of_exec (u := u) (body := (fBody ps)) (n := 8) hdefs rfl
     ⟨fnv_not_noreturn us pr d hsym hnoret hdecls, .ulong, by simp only [Act.start, hty]; rfl, rfl⟩ ?_
   intro stk m log fa args ops m₁ m₂ vs a' m₃ bs _ hw hc hcb _ hpre hd hb
   obtain ⟨w, rfl, hE⟩ := fnv_body us pr E d stk log fa args ops m₁ m₂ vs a' m₃ bs hw hcb hd hb
@@ -64,9 +66,9 @@ theorem fnv_impl_at_fn {u : Nat} (us : List Ast.Program) (pr : Nat → VerifiedC
       spec.post ent (some (.mk 64 (fnv1aWord (.ofBitVec w)).toBitVec)) mf tr)
     (d : FunctionDecl) (hty : d.type = fType) (hsym : d.symbol = "lffi_fnv1a_word") (hnoret : d.noreturn = false)
     (hdecls : Linked.funDecls ⟨T, us, pr⟩ fSym = [(u, d)])
-    (hdefs : Linked.funDefs ⟨T, us, pr⟩ fSym = [(u, d, fBody)]) :
+    (hdefs : Linked.funDefs ⟨T, us, pr⟩ fSym = [(u, d, (fBody ps))]) :
     CImplementsFrom ⟨T, us, pr⟩ E (fun m => m.EnvClosed ∧ ConsBelowFn ⟨T, us, pr⟩ m) fSym spec := by
-  refine LffiBridge.cImplementsFrom_of_exec (u := u) (body := fBody) (n := 8) hdefs rfl
+  refine LffiBridge.cImplementsFrom_of_exec (u := u) (body := (fBody ps)) (n := 8) hdefs rfl
     ⟨fnv_not_noreturn us pr d hsym hnoret hdecls, .ulong, by simp only [Act.start, hty]; rfl, rfl⟩ ?_
   intro stk m log fa args ops m₁ m₂ vs a' m₃ bs _ hw hc hcb _ hpre hd hb
   obtain ⟨w, rfl, hE⟩ := fnv_body us pr E d stk log fa args ops m₁ m₂ vs a' m₃ bs hw hcb.1 hd hb
@@ -111,7 +113,7 @@ theorem lffi_fnv1a_word_leanCImplementsFrom :
     rw [List.mem_singleton] at hu
     subst hu
     decide +kernel
-  · exact fnv_impl_at _ _ _ _ (fun ent w _ hargs mf tr => of_fnv_post ent w hargs mf tr)
+  · exact fnv_impl_at (ps := psStdint) _ _ _ _ (fun ent w _ hargs mf tr => of_fnv_post ent w hargs mf tr)
       ((intake Fnv1a.unit).1.functions[0]!) rfl rfl rfl rfl rfl
 
 /-- **`lffi_fnv1a_word` implements `fnv1aWord` for a Lean caller,
@@ -123,7 +125,7 @@ theorem lffi_fnv1a_word_leanCImplementsFrom_fn :
       (LeanFnSpec.of ⟨[.uint64], .uint64⟩ fnv1aWord) := by
   refine ⟨lffi_fnv1a_word_leanCImplementsFrom.1, lffi_fnv1a_word_leanCImplementsFrom.2.1,
     lffi_fnv1a_word_leanCImplementsFrom.2.2.1, fun area _ => ?_⟩
-  exact fnv_impl_at_fn _ _ _ _ (fun ent w _ hargs mf tr => of_fnv_post ent w hargs mf tr)
+  exact fnv_impl_at_fn (ps := psStdint) _ _ _ _ (fun ent w _ hargs mf tr => of_fnv_post ent w hargs mf tr)
     ((intake Fnv1a.unit).1.functions[0]!) rfl rfl rfl rfl rfl
 
 end LffiBridge.Examples.Fnv1aStatement

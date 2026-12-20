@@ -54,7 +54,7 @@ theorem lffi_fnv1a_word_link (pre post : List Embed.Included) (hi : ∀ u ∈ pr
     LeanCImplementsFrom (ConsBelowFn (linkOf (pre ++ Fnv1a.unit :: post))) (pre ++ Fnv1a.unit :: post)
       "lffi_fnv1a_word" (LeanFnSpec.of ⟨[.uint64], .uint64⟩ Fnv1a.fnv1aWord) := by
   have hdecls := fnv_decls pre post hn
-  have hdefs := funDefs_of_funDecls (body := Fnv1a.fBody) hdecls rfl
+  have hdefs := funDefs_of_funDecls (body := Fnv1a.fBody Fnv1a.psStdint) hdecls rfl
   refine ⟨?_, defined_of_funDefs hdefs, ?_, fun area _ => ?_⟩
   · intro u hu
     rcases List.mem_append.mp hu with h | h
@@ -68,7 +68,7 @@ theorem lffi_fnv1a_word_link (pre post : List Embed.Included) (hi : ∀ u ∈ pr
     · rcases List.mem_cons.mp h with rfl | h
       · exact Fnv1a.unit_wellTyped
       · exact ht u (List.mem_append_right _ h)
-  · exact Fnv1a.fnv_impl_at_fn _ _ _ _ (fun ent w _ hargs mf tr => Fnv1aStatement.of_fnv_post ent w hargs mf tr)
+  · exact Fnv1a.fnv_impl_at_fn (ps := Fnv1a.psStdint) _ _ _ _ (fun ent w _ hargs mf tr => Fnv1aStatement.of_fnv_post ent w hargs mf tr)
       ((intake Fnv1a.unit).1.functions[0]!) rfl rfl rfl hdecls hdefs
 
 /-! ## SipHash-1-3 -/
