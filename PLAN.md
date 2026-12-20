@@ -189,9 +189,11 @@ to the linked bytes. Two things stay trusted, from
 `lean-verified-c-compiler`'s trusted base and the table above: that the
 formal C semantics gives the AST its intended meaning, and that the
 AST's layouts match the separately built runtime's; for concurrent
-certificates (milestone 5) also the `m_rc` premise's correspondence,
-unless the checked intake gives the proof and `lean-cc` the relaxed
-program (*Concurrency*). `toImage` also has
+certificates (milestone 5) also the `m_rc` premise: for the frozen
+units' own accesses unless the checked intake gives the proof and
+`lean-cc` the relaxed program, and in any case for the plain `m_rc`
+accesses of separately compiled code sharing the heap (Lean callers,
+callback closures; *Concurrency*). `toImage` also has
 premises at the image level:
 - the image check establishes the link (`LinkedFrom`);
 - `StartupOK` is proved (startup is safe), and, separately,
@@ -900,7 +902,10 @@ the image guarantee rests on a trusted correspondence between the
 plain accesses `lean-cc` compiles and the relaxed model, a trusted row
 the `lvcc` column then carries for concurrent certificates. Which one is
 open, for milestone 5's image part (a `[from lean-c-ffi-proofs]`
-request to `lean-verified-c-compiler` when it starts). The separately built
+request to `lean-verified-c-compiler` when it starts). Either way the
+inline RC code of separately compiled Lean callers and callback
+closures sharing the heap is outside the checked intake, and stays
+under the premise. The separately built
 runtime is not covered: that it meets its contracts under concurrency
 stays with Lean's runtime rows.
 
@@ -910,7 +915,11 @@ e98bdea, 2026-12-21):
   signed ledger of transfers in flight and deletion in progress; #40),
   `lean_mark_mt` and `lean_mark_persistent` contracts and the trusted
   headroom bound (#47);
-- `RelyRC`: other threads' RC primitives as `Rely` steps (`EnvRC`), and
+- `RelyRC`: other threads' RC primitives as `Rely` steps (`EnvRC`; a
+  trusted coverage claim that holds only for objects that reached other
+  threads after `lean_mark_mt` and a synchronized handoff, so that their
+  RC checks see the multi-threaded count: milestone 5 needs that
+  ordering as its own condition, besides the handoff to the call), and
   `Interleaved.valueAt_rc`, by which a call reads, after a run in
   which other threads took `EnvRC` steps, the value `p` held at entry,
   for a `LeanRepr.Local` type and only when the call's own steps are
