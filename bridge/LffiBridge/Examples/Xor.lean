@@ -6,12 +6,12 @@ Released under the Apache License 2.0; see LICENSE and NOTICE.
 `uint64_t lffi_xor(uint64_t x) { return x ^ 0x5555555555555555UL; }`,
 `C.CImplements` end to end through the bridge, the body by `c_exec`.
 -/
-import LffiBridge.Bridge
+import TrackerTheorems.Logic.CallIn
 import LeanCFrontend.Frontend
 
 namespace LffiBridge.Examples.Xor
 
-open LeanCFrontend LeanCFrontend.Ast VerifiedCC.C VerifiedCC.Logic
+open LeanCFrontend LeanCFrontend.Ast VerifiedCC.C VerifiedCC.Logic VerifiedCC.Logic.CallIn
 
 /-! ### The unit -/
 
@@ -111,7 +111,7 @@ theorem xor_bits (w : BitVec 64) :
 integer whose ABI value is `w ^^^ xorConst`, in the memory just after
 binding. -/
 theorem xor_body (f : String) (b : Nat) (us : List Program) (pr : Nat → VerifiedCC.C.Profile) (E : EnvSpec)
-    (d : FunctionDecl) (stk : List Frame) (log : List Event) (fa : Nat) (args : List AbiVal) (ops : List EnvOp)
+    (d : FunctionDecl) (stk : List Frame) (log : List Event) (fa : Nat) (args : List AbiVal) (ops : List EnvOp) (lo top : Nat)
     (m₁ m₂ : Mem) (vs : List Val) (a' : Act) (m₃ : Mem) (bs : List BlockId)
     (hd : OfAbiList Target.x86_64_linux (Linked.comps ⟨Target.x86_64_linux, us, pr⟩ 0)
       (Linked.enums ⟨Target.x86_64_linux, us, pr⟩ 0) m₁
@@ -119,10 +119,10 @@ theorem xor_body (f : String) (b : Nat) (us : List Program) (pr : Nat → Verifi
     (hb : BindParams ⟨Target.x86_64_linux, us, pr⟩ (Act.start 0 d (xBodyAt f b)) m₂ (xBodyAt f b).params.toList vs
       a' m₃ bs) :
     ∃ w : BitVec 64, args = [.mk 64 w] ∧
-      Exec ⟨Target.x86_64_linux, us, pr⟩ E (log ++ [.callIn fa args ops])
-        (fun st => ∃ (x : Int) (k : Cont), st = .ret (.int x) k a' (recordEv stk (.callIn fa args ops)) m₃ ∧
+      Exec ⟨Target.x86_64_linux, us, pr⟩ E (log ++ [.callIn fa args ops lo top])
+        (fun st => ∃ (x : Int) (k : Cont), st = .ret (.int x) k a' (recordEv stk (.callIn fa args ops lo top)) m₃ ∧
           k.scopes = bs ∧ abiInt 8 x = .mk 64 (w ^^^ xorConst))
-        (.stmt (xBodyAt f b).body (.endBlock bs .stop) a' (recordEv stk (.callIn fa args ops)) m₃) := by
+        (.stmt (xBodyAt f b).body (.endBlock bs .stop) a' (recordEv stk (.callIn fa args ops lo top)) m₃) := by
   -- Decoding the argument: one `uint64_t`, `w`.
   change OfAbiList _ _ _ m₁ [.int .ulong] args m₂ vs at hd
   obtain _ | ⟨h1, h2⟩ := hd
@@ -156,12 +156,12 @@ theorem xor_body (f : String) (b : Nat) (us : List Program) (pr : Nat → Verifi
       simp only [wrapInt, convInt, wrapU, e1, e2]
       simp
       omega
-    show Exec ⟨Target.x86_64_linux, us, pr⟩ E (log ++ [.callIn fa [.mk 64 w] ops])
+    show Exec ⟨Target.x86_64_linux, us, pr⟩ E (log ++ [.callIn fa [.mk 64 w] ops lo top])
       (fun st => ∃ (x : Int) (k : Cont), st = .ret (.int x) k ((Act.start 0 d (xBodyAt f b)).bind "x" m₁.next)
-        (recordEv stk (.callIn fa [.mk 64 w] ops)) M ∧ k.scopes = [m₁.next] ∧
+        (recordEv stk (.callIn fa [.mk 64 w] ops lo top)) M ∧ k.scopes = [m₁.next] ∧
         abiInt 8 x = .mk 64 (@HXor.hXor (BitVec 64) (BitVec 64) (BitVec 64) _ w xorConst))
       (.stmt (xBodyAt f b).body (.endBlock [m₁.next] .stop) ((Act.start 0 d (xBodyAt f b)).bind "x" m₁.next)
-        (recordEv stk (.callIn fa [.mk 64 w] ops)) M)
+        (recordEv stk (.callIn fa [.mk 64 w] ops lo top)) M)
     have hv : pureVal ⟨⟨Target.x86_64_linux, us, pr⟩, (Act.start 0 d (xBodyAt f b)).bind "x" m₁.next⟩
         M (xorEAt f b) =
         some ((BitVec.ofInt 64 (w.toNat : Int) ^^^ BitVec.ofInt 64 6148914691236517205).toNat : Int) := by
@@ -202,13 +202,13 @@ theorem xor_impl_at (f : String) (b : Nat) (us : List Program) (pr : Nat → Ver
     (hdecls : Linked.funDecls ⟨Target.x86_64_linux, us, pr⟩ xSym = [(0, d)])
     (hdefs : Linked.funDefs ⟨Target.x86_64_linux, us, pr⟩ xSym = [(0, d, xBodyAt f b)]) :
     CImplements ⟨Target.x86_64_linux, us, pr⟩ E xSym spec := by
-  refine cImplements_of_exec_ret (u := 0) (body := xBodyAt f b) (n := 8) hdefs rfl
+  refine cImplements_of_exec_ret (u := 0) (body := xBodyAt f b) (n := 8) hdefs (by rw [hty]; rfl) rfl
     ⟨xor_not_noreturn us pr d hsym hnoret hdecls, .ulong, by simp only [Act.start, hty]; rfl, rfl⟩ ?_
-  intro stk m log fa args ops m₁ m₂ vs a' m₃ bs _ _ _ _ hpre hd hb
-  obtain ⟨w, rfl, hE⟩ := xor_body f b us pr E d stk log fa args ops m₁ m₂ vs a' m₃ bs hd hb
+  intro stk m log fa args ops lo top m₁ m₂ vs a' m₃ bs _ _ _ _ _ _ _ _ _ hpre _ hd hb
+  obtain ⟨w, rfl, hE⟩ := xor_body f b us pr E d stk log fa args ops lo top m₁ m₂ vs a' m₃ bs hd hb
   refine hE.mono ?_
   rintro _ ⟨x, k, rfl, hk, hx⟩
-  exact ⟨x, k, rfl, hk, fun _ => by rw [hx]; exact hpost _ w hpre rfl _ _⟩
+  exact ⟨x, k, rfl, hk, fun _ _ => by rw [hx]; exact hpost _ w hpre rfl _ _⟩
 
 /-- **`lffi_xor` implements `xorSpec`**, in any such link (`xor_impl_at`). -/
 theorem xor_spec_at (f : String) (b : Nat) (us : List Program) (pr : Nat → VerifiedCC.C.Profile) (E : EnvSpec)

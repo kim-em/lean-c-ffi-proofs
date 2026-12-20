@@ -1,11 +1,12 @@
-# lffi-bridge: the call-in bridge for lvcc
+# lffi-bridge: milestone 1's statement layer and its proofs, against lvcc
 
-This project proves `C.CImplements` for a scalar C function from a
-`VerifiedCCLogic` `Exec` proof of its body
-(kim-em/lean-verified-c-compiler#729). It builds against lvcc at
-`00d3b2ff` on Lean `v4.38.0-rc1`. Everything is proved from the standard
-axioms only (`propext`, `Classical.choice`, `Quot.sound`). `Axioms.lean`
-prints them.
+This project states milestone 1's `LeanCImplements` and proves it for
+scalar C functions from `VerifiedCCLogic` `Exec` proofs of their bodies,
+through lvcc's call-in bridge (`TrackerTheorems/Logic/CallIn.lean`,
+kim-em/lean-verified-c-compiler#729, drafted here and moved upstream in
+#884). It builds against lvcc at `16bdb343` on Lean `v4.38.0-rc1`.
+Everything is proved from the standard axioms only (`propext`,
+`Classical.choice`, `Quot.sound`). `Axioms.lean` prints them.
 
 ```
 scripts/check-bridge.sh    # at the repository's root
@@ -31,44 +32,45 @@ lake build                 # about 3 s when the bridge itself is built already
 lake lean Axioms.lean      # #print axioms for the results
 ```
 
-## The theorems (`LffiBridge/Bridge.lean`)
+## The theorems (lvcc's `TrackerTheorems/Logic/CallIn.lean`, and `LffiBridge/BridgeInv.lean`)
+
+lvcc's bridge, in namespace `VerifiedCC.Logic.CallIn`:
 
 ```lean
 theorem cImplements_of_exec {spec : CallSpec} {sym : Sym} {u : Nat} {d : FunctionDecl} {body : FunctionBody} {n : Nat}
-    (hdefs : L.funDefs sym = [(u, d, body)]) (hvol : hasVolParam body = false)
-    (hf : RetFacts L (Act.start u d body) n) (hB : BodyOK L E spec u d body n) :
+    (hdefs : L.funDefs sym = [(u, d, body)]) (_hcov : DefCovered L.target (L.comps u) (L.enums u) d.type body = true)
+    (hvol : hasVolParam body = false) (hf : RetFacts L (Act.start u d body) n) (hB : BodyOK L E spec u d body n) :
     CImplements L E sym spec
 
-theorem cImplements_of_exec_ret {spec : CallSpec} {sym : Sym} {u : Nat} {d : FunctionDecl} {body : FunctionBody}
-    {n : Nat} (hdefs : L.funDefs sym = [(u, d, body)]) (hvol : hasVolParam body = false)
-    (hf : RetFacts L (Act.start u d body) n) (hB : BodyRetOK L E spec u d body n) :
-    CImplements L E sym spec
+theorem cImplements_of_exec_ret … (hB : BodyRetOK L E spec u d body n) : CImplements L E sym spec
+
+theorem cImplementsFrom_of_exec {Pre Post : Mem → Prop} …
+    (hB : BodyOKWith Pre Post L E spec u d body n) (hI : ∀ m, Post m → Pre m.recordRet) :
+    CImplementsFrom L E (fun m => m.EnvClosed ∧ Pre m) sym spec
 ```
 
 - `RetFacts L a n` means the function is not `_Noreturn` and returns an
   integer type of `n` bytes. For a concrete link it is
   `⟨notNoreturn, _, rfl, rfl⟩`.
-- `BodyOK` takes any admitted entry, for any number of parameters of any
-  type: a caller stack, `MInv`/`EnvClosed` memory after the environment's
-  operations, `spec.pre`, the decoding `OfAbiList`, and `BindParams`. It
-  asks for an `Exec` of the body from the bound frame to `RetOK`. `RetOK`
-  is a return of `.int x` whose freed memory is `MInv` and `EnvClosed`,
-  and which meets `PostOf spec` at `abiInt n x`.
+- `BodyOK` takes any admitted entry (`lo`, `top`: the stack range the
+  `callIn` event carries), with its memories, the contract check
+  (`ContractOK`), the target, `spec.pre` of the entry (`entryOf`), the
+  decoding `OfAbiList` and `BindParams`, and asks for an `Exec` of the
+  body from the bound frame to `RetOK`: a return of `.int x` whose freed
+  memory is `MInv`, has a sharing closure, and meets `PostOf spec` at
+  `abiInt n x` in every memory the closure can leave.
 - `BodyRetOK` is `BodyOK` for bodies that return in the memory just after
-  binding, with `k.scopes = bs`. The bridge discharges the memory
-  obligations itself (`bindParams_freeAll`). This is the form a `c_exec`
-  run ending in `exec_ret` gives you for a body with no locals and no
-  stores.
-- The environment `E` is arbitrary. The body makes no call, so no
-  callback can happen.
+  binding, with `k.scopes = bs`. This is the form a `c_exec` run ending
+  in `exec_ret` gives for a body with no locals and no stores.
+- `BodyOKWith Pre Post` is `BodyOK` from entries whose outcomes meet
+  `Pre`, to returns that meet `Post`.
 
-The bridge itself handles:
-- the six `CallInTotal` fields, via `Proof.CallSpec.cImplements_of_total`;
-- the entry fallbacks (`callInUB`, `callInVol`, `envPlaceUB`, `envBad`,
-  `asmBad`);
-- the return step (`retOut`, `ToAbiRet`, `ExposeClosure`, `SnapOK`) and
-  its UB alternatives;
-- silent divergence and stuck states.
+`BridgeInv.lean` is the adapter the fixtures use:
+`LffiBridge.cImplementsFrom_of_exec` takes `BodyOKIn Inv`, whose return
+condition `RetIn Inv` is a return whose freed memory is closed (so its
+only sharing closure is itself, `retOK_of_envClosed`) and satisfies
+`Inv`, and gives lvcc's `cImplementsFrom_of_exec` with `Pre = Post =
+Inv`.
 
 ## Examples
 
@@ -220,11 +222,13 @@ the statement vacuously, because lvcc's `SymAddr` premise would fail.
    `e.args` (ABI values, `.mk (8*size) bits`) to `r = some (.mk …)`, and
    set `ends`/`trap` to `False`.
 3. **Apply the bridge.**
-   `refine cImplements_of_exec_ret (u := 0) (body := …) (n := size) hdefs rfl ⟨hnr, _, rfl, rfl⟩ ?_`.
+   `refine cImplements_of_exec_ret (u := 0) (body := …) (n := size) hdefs rfl rfl ⟨hnr, _, rfl, rfl⟩ ?_`
+   (`hdefs`, then `DefCovered` and `hasVolParam`, both by `rfl` for a
+   concrete declaration).
    `hdefs` and `funDecls` hold by `rfl`, even for the included unit.
    The lemma that something is not `_Noreturn` follows from `funDecls` (see `xor_spec_at`).
 4. **Intro and decode the arguments.**
-   `intro stk m log fa args ops m₁ m₂ vs a' m₃ bs _ _ _ _ _ hd hb`, then
+   `intro stk m log fa args ops lo top m₁ m₂ vs a' m₃ bs _ _ _ _ _ _ _ _ _ hpre _ hd hb`, then
    `change OfAbiList _ _ _ m₁ [types] args m₂ vs at hd`. Case on `hd`
    once per parameter, keep the integer case, and `cases` the size
    equation.
@@ -269,17 +273,17 @@ applies:
 
 ## Bodies with locals: the room obstruction (`BridgeInv.lean`, `Logic/Locals.lean`)
 
-At lvcc `00d3b2ff`, `CImplements` is not provable for any body that
+At lvcc `16bdb343`, `CImplements` is not provable for any body that
 declares a local: it quantifies over every `MInv`, `EnvClosed` memory
 (`CImplements` is `CImplementsFrom … Mem.EnvClosed`,
-VerifiedCCSpec/C/CallSpec.lean:399, 435). `MInv` (MInv.lean:31) does not
-bound the placement constraints, and `Consistent` (Mem.lean:409) checks
+VerifiedCCSpec/C/CallSpec.lean:494, 535). `MInv` (MInv.lean:31) does not
+bound the placement constraints, and `Consistent` (Mem.lean:420) checks
 them for every recorded pair. A constraint naming a block not yet
 allocated (block `next + 1` at the address of a live block) leaves room
 for the parameter's block (a failed `BindParams` would be excused) but
-none for the local's: `AllocLocals` (Step.lean:562) then fails, which is
-`Step.blockUB` (Step.lean:1375), undefined, and `CallInTotal.safe`
-(CallSpec.lean:302ff) does not excuse it. `Examples/NoRoom.lean` builds
+none for the local's: `AllocLocals` (Step.lean:600) then fails, which is
+`Step.blockUB` (Step.lean:1454), undefined, and `CallInTotal.safe`
+(CallSpec.lean:375ff) does not excuse it. `Examples/NoRoom.lean` builds
 such a memory and proves all of this (`badMem_summary`).
 
 The fix used here is an invariant: `ConsBelow m`, every constraint is
@@ -409,12 +413,15 @@ which needs the body's `Agree`.
 
 ## Internal-call rules (`Logic/Calls/`)
 
-Backported from lvcc branch `sample-theorems-fib`
-(`TrackerTheorems/Logic/{Call,Call1,FnDecay,Nodes,Measure,Shape,Cond}.lean`),
-namespace `VerifiedCC.Logic`, adapted to `00d3b2ff` (no
-`EnvSpec.PreTrue`, no `Step.callPreUB`): `exec_calls` (the cut rule for
-an expression with calls), `step_calls`, `callStep_internal`,
-`exec_retInternal`, the function-designator forms (`FnF`), `Call1`.
+The rules for an expression with calls are lvcc's
+(`TrackerTheorems/Logic/{Call,Call1,FnDecay,Nodes,Measure,Shape,Cond}.lean`,
+namespace `VerifiedCC.Logic`; backported here from lvcc's
+`sample-theorems-fib` branch until they reached lvcc main):
+`exec_calls` (the cut rule for an expression with calls, which asks
+`[E.PreTrue]`: no contract precondition, as `LeanEnv`'s, instance
+`leanEnv_preTrue` in `Examples/SipHashStatement.lean`), `step_calls`,
+`callStep_internal`, `exec_retInternal`, the function-designator forms
+(`FnF`), `Call1`.
 Added here:
 
 - `Call2.lean`: `f(e₁, e₂)` with pure arguments, up to the call ready to

@@ -20,9 +20,9 @@ in the 3-argument shape `verified_extern`'s decoder reads (decision 18):
 LeanCImplements units sym (LeanFnSpec.of sig f)
 ```
 
-It is written as it will go into the `c` package once lean-verified-c-compiler
-repins its frontend (lvcc #728); until then it lives in `bridge/`, which
-builds against lvcc 00d3b2ff.
+It is written as it will go into the `c` package once `c` pins
+lean-verified-c-compiler's frontend; until then it lives in `bridge/`,
+which builds against lvcc 16bdb343.
 
 * `LeanTy`, `LeanSig`: the scalar ABI signatures of milestone 1 (`UInt8`,
   `UInt16`, `UInt32`, `UInt64`, `USize`, `Bool`, `Float`), each read
@@ -48,13 +48,15 @@ Each is tied to the upstream issue that removes it.
    folds in `FrozenUnits.intake`; so is `WellTyped` of each frozen
    program, which folds in `FrozenUnits.typed`.
 2. **The intake classification.** PLAN.md asks for the occurrence-keyed
-   `systemFiles` intake. That intake is only in lvcc's untrusted `Driver`,
-   and it needs the manifest, which an `Embed.Included` names but does
-   not hold. Until lvcc moves it into its specification (lvcc #731), a
-   header is a system header when its logical path is in the filename set
-   `systemFiles` reads from the unit's record (see there).
-3. **`LeanEnv.topLevel` is `True`.** `EnvSpec.topLevel` sees no memory, so
-   it cannot yet restrict which symbols the caller calls (lvcc #237). For
+   `systemFiles` intake. lvcc #853 (for #731) moved that intake into
+   lvcc's specification (`VerifiedCC.Frontend.SystemFiles.intake m r p`),
+   but it takes the manifest, which an `Embed.Included` names but does
+   not hold. Until the statement has the manifest, a header is a system
+   header when its logical path is in the filename set `systemFiles`
+   reads from the unit's record (see there).
+3. **`LeanEnv.topLevel` is `True`.** At lvcc 00d3b2ff `EnvSpec.topLevel`
+   saw no memory; lvcc #237 gives it the shared view, and the pin has it,
+   so restricting which symbols the caller calls is the next change. For
    full-domain scalar types this loses nothing: `C.CImplements` already
    assumes `spec.pre` and `CallAdmits` of every call it covers.
    `admitted` is taken now, so that the signature does not change when
@@ -260,7 +262,7 @@ when, for every reading of the arguments as represented Lean values `xs`
 in the domain, the result is `some` of the lvcc form of a representation
 of `f xs`. -/
 theorem of_post {sig : LeanSig} {f : sig.Fn} {e : VerifiedCC.C.CallEntry} {r : Option VerifiedCC.C.AbiVal}
-    {mf : VerifiedCC.C.Mem} {tr : List VerifiedCC.C.Event}
+    {mf : VerifiedCC.C.SharedView} {tr : List VerifiedCC.C.Event}
     (h : ∀ vs xs, e.args = vs.map AbiVal.toC → LeanTy.ReprArgs .empty sig.args xs vs → LeanTy.DomArgs sig.args xs →
       ∃ v, sig.res.repr .empty (LeanTy.Fn.apply f xs) v ∧ r = some v.toC) :
     (of sig f).toCSpec.post e r mf tr := by
@@ -352,7 +354,7 @@ is otherwise `Contract.any`. The compiler's own default, `Contract.any`,
 allows callbacks, so `LeanEnv` uses this one instead (PLAN.md,
 *Callbacks*). Milestone 1 registers no runtime contracts. -/
 def noCallback : VerifiedCC.C.Contract where
-  allowed _ _ _ _ e := match e with
+  allowed _ _ _ _ _ e := match e with
     | .callIn .. => False
     | _ => True
 
@@ -368,12 +370,12 @@ specs, is not read yet. -/
 def LeanEnv (area : Nat → Prop) (admitted : List (String × LeanFnSpec)) : VerifiedCC.C.EnvSpec where
   contract _ := noCallback
   imageArea := area
-  topLevel _ _ := True
+  topLevel _ _ _ := True
 
 /-! ## The units -/
 
 /-- **The interim system-header classification** (module documentation,
-deviation 2; until lvcc #731): the logical paths the record shows found
+deviation 2): the logical paths the record shows found
 by an angle-bracket inclusion (`#include <…>`, `#include_next <…>`,
 `#import <…>`), other than the primary file. Existence and resource
 queries (`__has_include`, `#embed`) are no inclusion.
@@ -451,7 +453,7 @@ def LeanCImplements (units : List Embed.Included) (sym : String) (spec : LeanFnS
 with `C.CImplementsFrom` under `Mem.EnvClosed ∧ Inv` for `C.CImplements`
 (under `Mem.EnvClosed`): the call is covered from entries whose memory
 after the call's operations also satisfies `Inv`, and it re-establishes
-`Inv`. For a body that declares locals at lvcc 00d3b2ff, `Inv` must
+`Inv`. For a body that declares locals at lvcc 16bdb343, `Inv` must
 give the locals room (`LffiBridge/BridgeInv.lean`). -/
 def LeanCImplementsFrom (Inv : VerifiedCC.C.Mem → Prop) (units : List Embed.Included) (sym : String)
     (spec : LeanFnSpec) : Prop :=

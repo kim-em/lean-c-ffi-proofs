@@ -16,7 +16,7 @@ import LffiBridge.Logic.Locals
 import LffiBridge.Logic.FnBlocks
 
 namespace LffiBridge.Examples.SipHash
-open LeanCFrontend LeanCFrontend.Ast VerifiedCC.C VerifiedCC.Logic LffiBridge.Logic
+open LeanCFrontend LeanCFrontend.Ast VerifiedCC.C VerifiedCC.Logic VerifiedCC.Logic.CallIn LffiBridge.Logic
 
 -- The source positions of the unit (`SipHash.lean`).
 variable {ps : Nat → Nat → Nat → SrcPos}

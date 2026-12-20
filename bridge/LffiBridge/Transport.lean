@@ -23,9 +23,9 @@ invariant `EnvClosed ∧ Inv`. `transport` gives one symbol's part from its
 own theorem, `transport_all` the whole statement from one theorem per
 admitted symbol.
 
-**At lvcc 00d3b2ff transport is definitional.** `LeanEnv area admitted`
-does not read `admitted` (`Statement.lean`, deviation 3: `EnvSpec.topLevel`
-sees no memory, lvcc #237, so the top-level caller is `True`). Once the
+**At lvcc 16bdb343 transport is definitional.** `LeanEnv area admitted`
+does not read `admitted` (`Statement.lean`, deviation 3: the top-level
+caller is still `True`). Once the
 gate restricts the top-level caller to the admitted symbols, `LeanEnv area
 admitted` admits more top-level calls than `LeanEnv area [(sym, spec)]`,
 and `transport` needs an lvcc fact that `CImplementsFrom` reads the
@@ -80,8 +80,8 @@ theorem LeanCImplements.toFrom {units : List Embed.Included} {sym : String} {spe
     (h : LeanCImplements units sym spec) : LeanCImplementsFrom (fun _ => True) units sym spec := by
   refine ⟨h.1, h.2.1, h.2.2.1, fun area ha => ?_⟩
   have hc := h.2.2.2 area ha
-  intro stk m log fa args ops hs hw hi hsym hok hpre hadm
-  obtain ⟨ht, hk⟩ := hc stk m log fa args ops hs hw (fun m₁ h₁ => (hi m₁ h₁).1) hsym hok hpre hadm
+  intro stk m log fa args ops lo top hs hw hi hsym hok hpre hadm
+  obtain ⟨ht, hk⟩ := hc stk m log fa args ops lo top hs hw (fun m₁ h₁ => (hi m₁ h₁).1) hsym hok hpre hadm
   exact ⟨ht, ⟨fun t ev c stk' m' h₁ h₂ h₃ h₄ => ⟨hk.yield t ev c stk' m' h₁ h₂ h₃ h₄, trivial⟩,
     fun t r sn c stk' m' h₁ h₂ h₃ => ⟨hk.ret t r sn c stk' m' h₁ h₂ h₃, trivial⟩⟩⟩
 

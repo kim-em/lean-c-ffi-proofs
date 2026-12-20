@@ -4,7 +4,7 @@ Released under the Apache License 2.0; see LICENSE and NOTICE.
 -/
 /-
 **An entry memory in which `lffi_siphash13`'s first call is undefined.**
-`CImplementsFrom` (lvcc 00d3b2ff, VerifiedCCSpec/C/CallSpec.lean) covers
+`CImplementsFrom` (lvcc 16bdb343, VerifiedCCSpec/C/CallSpec.lean) covers
 calls in from every memory with `MInv`, `Mem.EnvClosed`, the invariant,
 `SymAddr` (a live, shared function block of the callee at the address
 called) and `CallAdmits`. None of these says where the units' *other*
@@ -52,7 +52,7 @@ import LffiBridge.Examples.SipHashStatement
 
 namespace LffiBridge.Examples.NoFnBlock
 
-open LeanCFrontend LeanCFrontend.Ast VerifiedCC.C VerifiedCC.Logic LffiBridge.Logic LeanFFI LeanObjectModel LffiBridge.Examples
+open LeanCFrontend LeanCFrontend.Ast VerifiedCC.C VerifiedCC.Logic VerifiedCC.Logic.CallIn LffiBridge.Logic LeanFFI LeanObjectModel LffiBridge.Examples
   LffiBridge.Examples.SipHash
 
 /-- `lffi_siphash13`'s function block: live, shared, at address 4096. -/
@@ -66,6 +66,7 @@ def noFnMem : Mem where
   next := 2
   clock := 1
   ambRep := id
+  retMasks := []
   vaSlots _ _ := none
   vaLive _ _ := false
 

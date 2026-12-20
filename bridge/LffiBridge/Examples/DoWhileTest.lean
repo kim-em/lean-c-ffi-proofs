@@ -17,11 +17,12 @@ def tInt : QualType := .mk (.int .int) {} none
 def zero : Expr := .mk (.intConst 0) tInt .rvalue p0
 
 /-- `do ; while (0);` reaches the statement after it (`lffi_exec`
-closes the goal there by assumption). -/
+leaves the goal there). -/
 example {L : Linked} {E : EnvSpec} {log : List Event} {Q : State → Prop} {k : Cont} {a : Act} {stk : List Frame}
     {m : Mem} (h : Exec L E log Q (.stmt .null k a stk m)) :
     Exec L E log Q (.stmt (.doWhile .null zero) k a stk m) := by
   lffi_exec
+  exact h
 
 /-- The same by the rules, without the tactic. -/
 example {L : Linked} {E : EnvSpec} {log : List Event} {Q : State → Prop} {k : Cont} {a : Act} {stk : List Frame}

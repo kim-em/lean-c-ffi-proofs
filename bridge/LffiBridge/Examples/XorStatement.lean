@@ -19,7 +19,7 @@ open LeanFFI LeanObjectModel LffiBridge.Examples.Xor
 argument `w` decodes only as the `UInt64` of its bits, and the result
 `w ^^^ xorConst` is that of `x ^^^ 0x5555…`. -/
 theorem of_xor_post (ent : VerifiedCC.C.CallEntry) (w : BitVec 64) (hargs : ent.args = [.mk 64 w])
-    (mf : VerifiedCC.C.Mem) (tr : List VerifiedCC.C.Event) :
+    (mf : VerifiedCC.C.SharedView) (tr : List VerifiedCC.C.Event) :
     (LeanFnSpec.of ⟨[.uint64], .uint64⟩ (fun x : UInt64 => x ^^^ 0x5555555555555555)).toCSpec.post ent
       (some (.mk 64 (w ^^^ xorConst))) mf tr := by
   apply LeanFnSpec.of_post
