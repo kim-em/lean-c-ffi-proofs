@@ -34,6 +34,8 @@ generic `link` is therefore not stated here. What is proved:
 
 namespace LeanFFI
 
+open LeanObjectModel
+
 open LeanCFrontend LeanCFrontend.Ast VerifiedCC.C
 
 /-- The post-intake programs of the units are the link's units. -/

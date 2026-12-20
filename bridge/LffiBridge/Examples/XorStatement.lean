@@ -13,7 +13,7 @@ import LffiBridge.Examples.XorIncluded
 
 namespace LffiBridge.Examples.XorStatement
 
-open LeanFFI LffiBridge.Examples.Xor
+open LeanFFI LeanObjectModel LffiBridge.Examples.Xor
 
 /-- `xor_impl_at`'s postcondition, for `LeanFnSpec.of` of the xor: an
 argument `w` decodes only as the `UInt64` of its bits, and the result

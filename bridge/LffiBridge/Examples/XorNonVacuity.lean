@@ -156,7 +156,7 @@ theorem not_leanCImplements_id : ¬ LeanFFI.LeanCImplements [XorIncluded.unit] "
   obtain ⟨v, rfl, hv⟩ := hspec ((0 : UInt64), ()) ⟨rfl, trivial⟩ ⟨trivial, trivial⟩
   change v = .u64 0 at hv
   subst hv
-  simp only [Option.map_some, Option.some.injEq, LeanFFI.AbiVal.toC] at hr'
+  simp only [Option.map_some, Option.some.injEq, LeanObjectModel.AbiVal.toC] at hr'
   exact absurd hr' (by decide)
 
 end LffiBridge.Examples.XorNonVacuity

@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# The bridge's check: build it, then elaborate bridge/Axioms.lean (its
+# `#print axioms` of the results) and fail unless every result depends on
+# the standard axioms only (`propext`, `Classical.choice`, `Quot.sound`).
+set -euo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd)
+cd "$root/bridge"
+lake build
+# `lake lean` leaves a file in $TMPDIR on every call (leanprover/lean4#17238).
+tmp=$(mktemp -d -p /var/tmp lffi-bridge-axioms.XXXXXX); trap 'rm -rf "$tmp"' EXIT
+TMPDIR="$tmp" lake lean Axioms.lean > "$tmp/out.txt" 2>&1 || { cat "$tmp/out.txt"; exit 1; }
+python3 -I - "$tmp/out.txt" "$(grep -c '^#print axioms' Axioms.lean)" <<'PY'
+import re, sys
+out, expected = open(sys.argv[1]).read(), int(sys.argv[2])
+std = {"propext", "Classical.choice", "Quot.sound"}
+results = re.findall(r"^'(\S+)'\s+(depends\s+on\s+axioms:\s*\[([^\]]*)\]|does\s+not\s+depend\s+on\s+any\s+axioms)", out, re.M)
+bad = [(n, a) for n, _, a in results if set(x.strip() for x in a.split(",") if x.strip()) - std]
+for n, a in bad:
+    print(f"bridge axioms: {n} depends on [{' '.join(a.split())}]")
+if len(results) != expected:
+    print(f"bridge axioms: {len(results)} results printed, {expected} expected"); print(out); sys.exit(1)
+if bad:
+    sys.exit(1)
+print(f"bridge axioms: {len(results)} results, standard axioms only")
+PY

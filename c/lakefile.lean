@@ -12,8 +12,11 @@ package leanffi_c where
   leanOptions := #[⟨`autoImplicit, false⟩, ⟨`relaxedAutoImplicit, false⟩,
     ⟨`warningAsError, true⟩]
 
--- The sibling package, in this repository.
-require leanffi_core from "../core"
+-- The object model (kim-em/lean-object-model). Temporarily pinned to branch
+-- `object-model-split` (the rename to `lean_object_model`, WIP) until it
+-- merges; then to lean-object-model main.
+require lean_object_model from git
+  "https://github.com/kim-em/lean-object-model" @ "bdb654f58e647f49e8ef4a31e22ba20458cbd3e4"
 
 -- At lean-c-frontend #299 (main, the commit `verified_extern` is to take too:
 -- the minimal `<math.h>` of the manifest's `minimalMath`; after #291, the

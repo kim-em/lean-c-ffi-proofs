@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  # The forbidden-construct audit of the Lean sources (scripts/audit.sh)
+  # and its self-test.
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Audit
+        run: |
+          scripts/audit-selftest.sh
+          scripts/audit.sh
+
+  # The `c` package (scripts/check-c.sh): the header lock and its
+  # self-test, the frozen ASTs, the axiom check and the fixtures' C. The
+  # header lock's records hash the C library headers that lean.h reaches
+  # (PLAN.md, *Header profile*). They were recorded on Amazon Linux 2023
+  # with glibc-devel 2.34-231.amzn2023.0.8 (and linux/limits.h, from
+  # kernel-headers), so the job runs in that image, pinned by digest, with
+  # that glibc pinned by version. This stands in for the hashed glibc
+  # header tree that lean-verified-c-compiler milestone 14 is to pin.
+  c:
+    runs-on: ubuntu-latest
+    container:
+      image: public.ecr.aws/amazonlinux/amazonlinux:2023@sha256:e21d9648cbc2158506b0f7568656266afcdc76d9cc2d122b4161ac5f3c549f89
+    steps:
+      - name: Install the C library headers and tools
+        run: |
+          dnf install -y -q git tar gzip zstd findutils which gcc python3 \
+            glibc-devel-2.34-231.amzn2023.0.8 kernel-headers
+          rpm -q glibc-devel glibc-headers-x86 kernel-headers gcc
+      - uses: actions/checkout@v4
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o elan-init.sh
+          bash elan-init.sh -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          # Lake's artifact cache, kept with the build directories, so the
+          # header-lock self-test's baseline (scripts/check-c.sh) restores
+          # the first build's artifacts instead of rebuilding them.
+          echo "LAKE_ARTIFACT_CACHE=true" >> "$GITHUB_ENV"
+          echo "LAKE_CACHE_DIR=$HOME/.cache/lake" >> "$GITHUB_ENV"
+      - name: Cache Lake
+        uses: actions/cache@v4
+        with:
+          path: |
+            c/.lake
+            ~/.cache/lake
+          key: c-${{ hashFiles('c/lean-toolchain', 'c/lakefile.lean', 'c/lake-manifest.json') }}-${{ hashFiles('c/**/*.lean') }}
+          restore-keys: c-${{ hashFiles('c/lean-toolchain', 'c/lakefile.lean', 'c/lake-manifest.json') }}-
+      - name: Check
+        run: scripts/check-c.sh
+
+  # The bridge (scripts/check-bridge.sh): the milestone-1 statement and
+  # its proofs against lean-verified-c-compiler, and their axioms.
+  bridge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o elan-init.sh
+          bash elan-init.sh -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Cache Lake
+        uses: actions/cache@v4
+        with:
+          path: bridge/.lake
+          key: bridge-${{ hashFiles('bridge/lean-toolchain', 'bridge/lakefile.toml', 'bridge/lake-manifest.json') }}-${{ hashFiles('bridge/**/*.lean') }}
+          restore-keys: bridge-${{ hashFiles('bridge/lean-toolchain', 'bridge/lakefile.toml', 'bridge/lake-manifest.json') }}-
+      - name: Check
+        run: scripts/check-bridge.sh

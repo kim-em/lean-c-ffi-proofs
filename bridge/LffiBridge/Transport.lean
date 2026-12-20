@@ -38,6 +38,8 @@ invocation's `retOut`. Neither the pin nor lvcc main has it.
 
 namespace LeanFFI
 
+open LeanObjectModel
+
 open LeanCFrontend VerifiedCC.C
 
 /-- **The statement for an admitted list**, relative to `Inv`: the units'
