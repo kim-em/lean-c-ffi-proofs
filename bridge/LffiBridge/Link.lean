@@ -20,7 +20,11 @@ call-in bridge proves in a link whose units make no call
 (`VerifiedCC.Logic.Link`, `TrackerTheorems/Logic/LinkBridge.lean`, #951
 for #913, premise `Linked.NoCalls`), from `BodyOK` (not the
 invariant-relative `BodyOKWith`), concluding `CImplementsFrom` under
-`EnvClosed ∧ NB L.units.length`. So it carries neither fixture's proof:
+`EnvClosed ∧ NB L.units.length`, and its extension relation (`Extends`)
+also keeps existing string-literal block IDs fixed (`Extends.strBlock`),
+which appending a unit with a fresh symbol breaks (`Linked.strBlock`
+offsets them by `L.syms.length`), so it is narrower than the generic
+link condition above. So it carries neither fixture's proof:
 both are relative to `ConsBelow`, and SipHash-1-3 also calls `lffi_rotl`
 (`NoCalls`, lvcc #944). Adopting it is milestone 2's. The
 generic `link` is therefore not stated here. What is proved:
