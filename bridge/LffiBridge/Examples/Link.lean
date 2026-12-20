@@ -106,7 +106,7 @@ theorem sip_resolve (post : List Embed.Included) :
 
 theorem sip_defR (post : List Embed.Included) :
     (linkOf (SipHash.unit :: post)).funDefIn 0 "lffi_rotl" =
-      some ((intake SipHash.unit).1.functions[0]!, SipHash.rBody) := by
+      some ((intake SipHash.unit).1.functions[0]!, SipHash.rBody SipHash.psStdint) := by
   unfold Linked.funDefIn
   rw [sip_units0]
   rfl
@@ -120,7 +120,7 @@ theorem lffi_siphash13_link (post : List Embed.Included) (hi : ∀ u ∈ post, (
     LeanCImplementsFrom (ConsBelowFn (linkOf (SipHash.unit :: post))) (SipHash.unit :: post)
       "lffi_siphash13" (LeanFnSpec.of ⟨[.uint64, .uint64, .uint64], .uint64⟩ SipHash.siphash13) := by
   have hdecls := sip_decls post hn
-  have hdefs := funDefs_of_funDecls (body := SipHash.fBody) hdecls rfl
+  have hdefs := funDefs_of_funDecls (body := SipHash.fBody SipHash.psStdint) hdecls rfl
   refine ⟨?_, defined_of_funDefs hdefs, ?_, fun area _ => ?_⟩
   · intro u hu
     rcases List.mem_cons.mp hu with rfl | h

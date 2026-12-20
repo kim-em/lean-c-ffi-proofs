@@ -19,6 +19,9 @@ namespace LffiBridge.Examples.SipHash
 
 open LeanCFrontend LeanCFrontend.Ast VerifiedCC.C VerifiedCC.Logic LffiBridge.Logic
 
+-- The source positions of the unit (`SipHash.lean`).
+variable {ps : Nat → Nat → Nat → SrcPos}
+
 theorem sip_not_noreturn (us : List Ast.Program) (pr : Nat → VerifiedCC.C.Profile) (d : FunctionDecl)
     (hsym : d.symbol = "lffi_siphash13") (hnoret : d.noreturn = false)
     (hdecls : Linked.funDecls ⟨T, us, pr⟩ fSym = [(0, d)]) :
@@ -37,8 +40,8 @@ theorem abiInt_u64 (U : UInt64) : abiInt 8 (U.toNat : Int) = .mk 64 U.toBitVec :
 /-- **`lffi_siphash13` implements every specification its result meets**,
 relative to `ConsBelowFn`, in any x86-64 link whose only declaration of
 `lffi_siphash13` is a definition `d` (unit 0) of type `fType`, not
-`_Noreturn`, with body `fBody`, and whose unit 0 defines `lffi_rotl`
-(`dR'`, internal, not `_Noreturn`, of type `rotlFT`, with body `rBody`)
+`_Noreturn`, with body `fBody ps``, and whose unit 0 defines `lffi_rotl`
+(`dR'`, internal, not `_Noreturn`, of type `rotlFT`, with body `rBody ps``)
 at the block its name resolves to: a `spec` whose `post` holds of the
 result `siphash13 k0 k1 m` for an entry with the arguments `k0`, `k1`,
 `m` that meets `spec.pre`. -/
@@ -47,16 +50,16 @@ theorem sip_impl_at (us : List Ast.Program) (pr : Nat → VerifiedCC.C.Profile) 
       spec.post ent (some (.mk 64 (siphash13 (.ofBitVec w₀) (.ofBitVec w₁) (.ofBitVec w₂)).toBitVec)) mf tr)
     (d : FunctionDecl) (hty : d.type = fType) (hsym : d.symbol = "lffi_siphash13") (hnoret : d.noreturn = false)
     (hdecls : Linked.funDecls ⟨T, us, pr⟩ fSym = [(0, d)])
-    (hdefs : Linked.funDefs ⟨T, us, pr⟩ fSym = [(0, d, fBody)])
+    (hdefs : Linked.funDefs ⟨T, us, pr⟩ fSym = [(0, d, (fBody ps))])
     {dR' : FunctionDecl} {bf : BlockId} (hres : Linked.resolve ⟨T, us, pr⟩ 0 "lffi_rotl" = some bf)
-    (hdefR : Linked.funDefIn ⟨T, us, pr⟩ 0 "lffi_rotl" = some (dR', rBody)) (hRty : dR'.type = rotlFT)
+    (hdefR : Linked.funDefIn ⟨T, us, pr⟩ 0 "lffi_rotl" = some (dR', (rBody ps))) (hRty : dR'.type = rotlFT)
     (hRnr : dR'.noreturn = false) (hRlk : dR'.linkage = .internal) :
     CImplementsFrom ⟨T, us, pr⟩ E (fun m => m.EnvClosed ∧ ConsBelowFn ⟨T, us, pr⟩ m) fSym spec := by
-  refine LffiBridge.cImplementsFrom_of_exec (u := 0) (body := fBody) (n := 8) hdefs rfl
+  refine LffiBridge.cImplementsFrom_of_exec (u := 0) (body := (fBody ps)) (n := 8) hdefs rfl
     ⟨sip_not_noreturn us pr d hsym hnoret hdecls, .ulong, by simp only [Act.start, hty]; rfl, rfl⟩ ?_
   intro stk m log fa args ops m₁ m₂ vs a' m₃ bs _ hw hc hcb _ hpre hd hb
-  obtain ⟨blk, hblk, hal, hkind⟩ := hcb.2 0 "lffi_rotl" bf dR' rBody hres hdefR
-  have hR : RotlAt ⟨T, us, pr⟩ m₁ dR' bf :=
+  obtain ⟨blk, hblk, hal, hkind⟩ := hcb.2 0 "lffi_rotl" bf dR' (rBody ps) hres hdefR
+  have hR : (RotlAt ps) ⟨T, us, pr⟩ m₁ dR' bf :=
     ⟨hres, lt_next_of_blocks hw hblk, ⟨blk, hblk, hal, hkind⟩, hdefR, hRty, hRnr, hRlk⟩
   obtain ⟨w₀, w₁, w₂, rfl, hE⟩ := sip_body us pr E d stk log fa args ops m₁ m₂ vs a' m₃ bs hR hw hcb.1 hd hb
   refine hE.mono ?_
@@ -110,7 +113,7 @@ theorem lffi_siphash13_leanCImplementsFrom :
     rw [List.mem_singleton] at hu
     subst hu
     decide +kernel
-  · exact sip_impl_at _ _ _ _ (fun ent w₀ w₁ w₂ _ hargs mf tr => of_sip_post ent w₀ w₁ w₂ hargs mf tr)
+  · exact sip_impl_at (ps := psStdint) _ _ _ _ (fun ent w₀ w₁ w₂ _ hargs mf tr => of_sip_post ent w₀ w₁ w₂ hargs mf tr)
       ((intake SipHash.unit).1.functions[1]!) rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl
 
 end LffiBridge.Examples.SipHashStatement

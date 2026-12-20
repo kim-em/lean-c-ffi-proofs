@@ -99,14 +99,14 @@ theorem noFnMem_consBelow : ConsBelow noFnMem := fun _ hc => nomatch hc
 
 /-- `lffi_siphash13` can be called in at 4096. -/
 theorem noFnMem_callInTarget :
-    ∃ d, CallInTarget (L := linkOf [SipHash.unit]) noFnMem 4096 0 d fBody :=
+    ∃ d, CallInTarget (L := linkOf [SipHash.unit]) noFnMem 4096 0 d (fBody psStdint) :=
   ⟨_, 1, fnBlk, "lffi_siphash13", rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- **`FnBlocks` fails**: `lffi_rotl`, defined in unit 0, resolves to
 block 0, which `noFnMem` lacks. -/
 theorem noFnMem_not_fnBlocks : ¬ FnBlocks (linkOf [SipHash.unit]) noFnMem := by
   intro h
-  obtain ⟨blk, hb, -⟩ := h 0 "lffi_rotl" 0 _ rBody rfl rfl
+  obtain ⟨blk, hb, -⟩ := h 0 "lffi_rotl" 0 _ (rBody psStdint) rfl rfl
   simp [noFnMem] at hb
 
 /-- Every memory that agrees with `noFnMem` lacks block 0. -/
@@ -136,7 +136,7 @@ placement constraint, a call-in target for `lffi_siphash13`, and without
 `lffi_rotl`'s block; `ConsBelowFn` excludes it. -/
 theorem noFnMem_summary :
     MInv noFnMem ∧ noFnMem.EnvClosed ∧ ConsBelow noFnMem ∧
-      (∃ d, CallInTarget (L := linkOf [SipHash.unit]) noFnMem 4096 0 d fBody) ∧
+      (∃ d, CallInTarget (L := linkOf [SipHash.unit]) noFnMem 4096 0 d (fBody psStdint)) ∧
       (linkOf [SipHash.unit]).resolve 0 "lffi_rotl" = some 0 ∧ noFnMem.blocks 0 = none ∧
       ¬ ConsBelowFn (linkOf [SipHash.unit]) noFnMem :=
   ⟨noFnMem_minv, noFnMem_envClosed, noFnMem_consBelow, noFnMem_callInTarget, rfl, rfl,

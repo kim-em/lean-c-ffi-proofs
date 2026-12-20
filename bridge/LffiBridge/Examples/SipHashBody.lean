@@ -16,6 +16,9 @@ import LffiBridge.Bridge
 namespace LffiBridge.Examples.SipHash
 open LeanCFrontend LeanCFrontend.Ast VerifiedCC.C VerifiedCC.Logic LffiBridge.Logic
 
+-- The source positions of the unit (`SipHash.lean`).
+variable {ps : Nat → Nat → Nat → SrcPos}
+
 /-! ### The memory as it is built -/
 
 /-- The entry memory `m₁` with the first `k` of the body's objects
@@ -183,8 +186,8 @@ theorem SM.final8 {m₁ : Mem} {P n : Nat} {V : Nat → UInt64} {M : Mem} (h : S
 /-! ### The body -/
 
 /-- The activation with the parameters bound. -/
-abbrev actP (d : FunctionDecl) (P : Nat) : Act :=
-  (((Act.start 0 d fBody).bind "k0" (P + 0)).bind "k1" (P + 1)).bind "m" (P + 2)
+abbrev actP (ps : Nat → Nat → Nat → SrcPos) (d : FunctionDecl) (P : Nat) : Act :=
+  (((Act.start 0 d (fBody ps)).bind "k0" (P + 0)).bind "k1" (P + 1)).bind "m" (P + 2)
 
 /-- **What the body reaches**: a return of `x` to `stk`, in an activation
 of the same function, in a memory that, once the return frees its
@@ -199,15 +202,15 @@ def SipPost (m : Mem) (a : Act) (stk : List Frame) (x : Int) (st : VerifiedCC.C.
 theorem sip_body (us : List Ast.Program) (pr : Nat → VerifiedCC.C.Profile) (E : EnvSpec)
     (d : FunctionDecl) (stk : List Frame) (log : List Event) (fa : Nat) (args : List AbiVal) (ops : List EnvOp)
     (m₁ m₂ : Mem) (vs : List Val) (a' : Act) (m₃ : Mem) (bs : List BlockId) {dR' : FunctionDecl} {bf : BlockId}
-    (hR : RotlAt ⟨T, us, pr⟩ m₁ dR' bf) (hw : MInv m₁) (hcb : ConsBelow m₁)
+    (hR : (RotlAt ps) ⟨T, us, pr⟩ m₁ dR' bf) (hw : MInv m₁) (hcb : ConsBelow m₁)
     (hd : OfAbiList T (Linked.comps ⟨T, us, pr⟩ 0) (Linked.enums ⟨T, us, pr⟩ 0) m₁
-      (fBody.params.toList.map (·.incoming.ty.nonAtomic)) args m₂ vs)
-    (hb : BindParams ⟨T, us, pr⟩ (Act.start 0 d fBody) m₂ fBody.params.toList vs a' m₃ bs) :
+      ((fBody ps).params.toList.map (·.incoming.ty.nonAtomic)) args m₂ vs)
+    (hb : BindParams ⟨T, us, pr⟩ (Act.start 0 d (fBody ps)) m₂ (fBody ps).params.toList vs a' m₃ bs) :
     ∃ w₀ w₁ w₂ : BitVec 64, args = [.mk 64 w₀, .mk 64 w₁, .mk 64 w₂] ∧
       Exec ⟨T, us, pr⟩ E (log ++ [.callIn fa args ops])
         (SipPost m₁ a' (recordEv stk (.callIn fa args ops))
           (siphash13 (.ofBitVec w₀) (.ofBitVec w₁) (.ofBitVec w₂)).toNat)
-        (.stmt fBody.body (.endBlock bs .stop) a' (recordEv stk (.callIn fa args ops)) m₃) := by
+        (.stmt (fBody ps).body (.endBlock bs .stop) a' (recordEv stk (.callIn fa args ops)) m₃) := by
   change OfAbiList _ _ _ m₁ [.int .ulong, .int .ulong, .int .ulong] args m₂ vs at hd
   obtain _ | ⟨h1, hd⟩ := hd
   obtain ⟨w₀, rfl, rfl, rfl⟩ := ofAbi_u64 h1
@@ -220,8 +223,8 @@ theorem sip_body (us : List Ast.Program) (pr : Nat → VerifiedCC.C.Profile) (E 
   generalize log ++ _ = lg
   generalize recordEv stk _ = S
   -- The parameters.
-  change BindParams _ _ m₁ [{ var := lvK0, incoming := u64, fenvAccess := false },
-    { var := lvK1, incoming := u64, fenvAccess := false }, { var := lvM, incoming := u64, fenvAccess := false }]
+  change BindParams _ _ m₁ [{ var := (lvK0 ps), incoming := u64, fenvAccess := false },
+    { var := (lvK1 ps), incoming := u64, fenvAccess := false }, { var := (lvM ps), incoming := u64, fenvAccess := false }]
     [.int ((UInt64.ofBitVec w₀).toNat : Int), .int ((UInt64.ofBitVec w₁).toNat : Int),
       .int ((UInt64.ofBitVec w₂).toNat : Int)] a' m₃ bs at hb
   obtain ⟨bs, rfl, M, hM, hb⟩ := bind_u64 rfl rfl (.ofBitVec w₀) (PSM.start hw hcb (fun _ => 0)) hb
@@ -230,22 +233,22 @@ theorem sip_body (us : List Ast.Program) (pr : Nat → VerifiedCC.C.Profile) (E 
   cases hb
   generalize hP : m₁.next = P at hM ⊢
   -- The locals.
-  obtain ⟨M, hM, hA₃⟩ := alloc_u64 (us := us) (pr := pr) (x := "v0") (a := actP d P) (by omega) rfl rfl rfl hM
-  obtain ⟨M, hM, hA₄⟩ := alloc_u64 (us := us) (pr := pr) (x := "v1") (a := (actP d P).bind "v0" (P + 3)) (by omega) rfl rfl rfl hM
+  obtain ⟨M, hM, hA₃⟩ := alloc_u64 (us := us) (pr := pr) (x := "v0") (a := (actP ps) d P) (by omega) rfl rfl rfl hM
+  obtain ⟨M, hM, hA₄⟩ := alloc_u64 (us := us) (pr := pr) (x := "v1") (a := ((actP ps) d P).bind "v0" (P + 3)) (by omega) rfl rfl rfl hM
   obtain ⟨M, hM, hA₅⟩ := alloc_u64 (us := us) (pr := pr) (x := "v2")
-    (a := ((actP d P).bind "v0" (P + 3)).bind "v1" (P + 4)) (by omega) rfl rfl rfl hM
+    (a := (((actP ps) d P).bind "v0" (P + 3)).bind "v1" (P + 4)) (by omega) rfl rfl rfl hM
   obtain ⟨M, hM, hA₆⟩ := alloc_u64 (us := us) (pr := pr) (x := "v3")
-    (a := (((actP d P).bind "v0" (P + 3)).bind "v1" (P + 4)).bind "v2" (P + 5)) (by omega) rfl rfl rfl hM
+    (a := ((((actP ps) d P).bind "v0" (P + 3)).bind "v1" (P + 4)).bind "v2" (P + 5)) (by omega) rfl rfl rfl hM
   obtain ⟨M, hM, hA₇⟩ := alloc_u64 (us := us) (pr := pr) (x := "b")
-    (a := ((((actP d P).bind "v0" (P + 3)).bind "v1" (P + 4)).bind "v2" (P + 5)).bind "v3" (P + 6)) (by omega) rfl rfl rfl hM
+    (a := (((((actP ps) d P).bind "v0" (P + 3)).bind "v1" (P + 4)).bind "v2" (P + 5)).bind "v3" (P + 6)) (by omega) rfl rfl rfl hM
   refine exec_block (hA₃ _ _ _ _ (hA₄ _ _ _ _ (hA₅ _ _ _ _ (hA₆ _ _ _ _ (hA₇ _ _ _ _ .nil))))) ?_
   have hS := hM.toSM
   clear hA₃ hA₄ hA₅ hA₆ hA₇ hM
   rw [List.toList_toArray]
   simp only [stmts]
-  generalize hA : ((((((actP d P).bind "v0" (P + 3)).bind "v1" (P + 4)).bind "v2" (P + 5)).bind "v3" (P + 6)).bind
+  generalize hA : (((((((actP ps) d P).bind "v0" (P + 3)).bind "v1" (P + 4)).bind "v2" (P + 5)).bind "v3" (P + 6)).bind
     "b" (P + 7)) = A
-  have ha : A.body = fBody := by rw [← hA]; rfl
+  have ha : A.body = (fBody ps) := by rw [← hA]; rfl
   have hu : A.unit = 0 := by rw [← hA]; rfl
   have hk0 : A.locals "k0" = some (P + 0) := by rw [← hA]; simp [Act.bind]
   have hk1 : A.locals "k1" = some (P + 1) := by rw [← hA]; simp [Act.bind]
@@ -255,7 +258,7 @@ theorem sip_body (us : List Ast.Program) (pr : Nat → VerifiedCC.C.Profile) (E 
   have h2 : A.locals "v2" = some (P + 5) := by rw [← hA]; simp [Act.bind]
   have h3 : A.locals "v3" = some (P + 6) := by rw [← hA]; simp [Act.bind]
   have h7 : A.locals "b" = some (P + 7) := by rw [← hA]; simp [Act.bind]
-  have hl : ∀ x, A.localVar x = (Act.start 0 d fBody).localVar x := by intro x; rw [← hA]; rfl
+  have hl : ∀ x, A.localVar x = (Act.start 0 d (fBody ps)).localVar x := by intro x; rw [← hA]; rfl
   -- The declarations.
   refine exec_nullSeq (st_initXor (C := 0x736f6d6570736575) rfl hS (by omega) ha h0 (hl _) rfl hk0 (by omega)
     fun M hS => ?_)
@@ -268,15 +271,15 @@ theorem sip_body (us : List Ast.Program) (pr : Nat → VerifiedCC.C.Profile) (E 
   refine exec_nullSeq (st_initB hS (by omega) h7 (hl _) rfl fun M hS => ?_)
   -- The compressions and the finalisation.
   refine exec_nullSeq (st_cmpV (.inr rfl) hS ha h3 (by omega) hm (by omega) fun M hS => ?_)
-  refine exec_nullSeq (st_round (rpos 0) hR hcb hS ha hu h0 h1 h2 h3 fun M hS => ?_)
+  refine exec_nullSeq (st_round ((rpos ps) 0) hR hcb hS ha hu h0 h1 h2 h3 fun M hS => ?_)
   refine exec_nullSeq (st_cmpV (.inr rfl) hS ha h0 (by omega) hm (by omega) fun M hS => ?_)
   refine exec_nullSeq (st_cmpV (.inr rfl) hS ha h3 (by omega) h7 (by omega) fun M hS => ?_)
-  refine exec_nullSeq (st_round (rpos 1) hR hcb hS ha hu h0 h1 h2 h3 fun M hS => ?_)
+  refine exec_nullSeq (st_round ((rpos ps) 1) hR hcb hS ha hu h0 h1 h2 h3 fun M hS => ?_)
   refine exec_nullSeq (st_cmpV (.inr rfl) hS ha h0 (by omega) h7 (by omega) fun M hS => ?_)
   refine exec_nullSeq (st_cmpFF hS ha h2 (by omega) fun M hS => ?_)
-  refine exec_nullSeq (st_round (rpos 2) hR hcb hS ha hu h0 h1 h2 h3 fun M hS => ?_)
-  refine exec_nullSeq (st_round (rpos 3) hR hcb hS ha hu h0 h1 h2 h3 fun M hS => ?_)
-  refine exec_nullSeq (st_round (rpos 4) hR hcb hS ha hu h0 h1 h2 h3 fun M hS => ?_)
+  refine exec_nullSeq (st_round ((rpos ps) 2) hR hcb hS ha hu h0 h1 h2 h3 fun M hS => ?_)
+  refine exec_nullSeq (st_round ((rpos ps) 3) hR hcb hS ha hu h0 h1 h2 h3 fun M hS => ?_)
+  refine exec_nullSeq (st_round ((rpos ps) 4) hR hcb hS ha hu h0 h1 h2 h3 fun M hS => ?_)
   -- The return.
   refine exec_nullSeq (exec_ret (x := ((siphash13 (.ofBitVec w₀) (.ofBitVec w₁) (.ofBitVec w₂)).toNat : Int))
     ((pv_retE ha h0 h1 h2 h3 (hS.val 3 (by omega)) (hS.val 4 (by omega)) (hS.val 5 (by omega))
