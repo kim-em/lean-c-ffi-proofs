@@ -31,9 +31,11 @@ admitted` admits more top-level calls than `LeanEnv area [(sym, spec)]`,
 and `transport` needs an lvcc fact that `CImplementsFrom` reads the
 top-level contract only through its entry's `ContractOK`: during an
 invocation every environment response is judged by a pending call's or
-`asm` block's contract (`ContractOK`, `VerifiedCCSpec/C/Step.lean:399`),
+`asm` block's contract (`ContractOK`, `VerifiedCCSpec/C/Step.lean:434`),
 never by `topLevel`, which judges responses only at `.wait []`, after the
-invocation's `retOut`. Neither the pin nor lvcc main has it.
+invocation's `retOut`. The pin has the narrowing direction
+(`CImplementsFrom.topLevel_mono`, `VerifiedCC/Proof/CallSpec/TopLevel.lean`:
+to a top-level caller that permits no more), not this widening one.
 -/
 
 namespace LeanFFI

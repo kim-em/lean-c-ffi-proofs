@@ -57,7 +57,7 @@ theorem sip_impl_at (us : List Ast.Program) (pr : Nat → VerifiedCC.C.Profile) 
     CImplementsFrom ⟨T, us, pr⟩ E (fun m => m.EnvClosed ∧ ConsBelowFn ⟨T, us, pr⟩ m) fSym spec := by
   refine LffiBridge.cImplementsFrom_of_exec (u := 0) (body := (fBody ps)) (n := 8) hdefs rfl
     ⟨sip_not_noreturn us pr d hsym hnoret hdecls, .ulong, by simp only [Act.start, hty]; rfl, rfl⟩ ?_ (fun _ h => h)
-  intro stk m log fa args ops lo top m₁ m₂ vs a' m₃ bs _ hw hc hcb hpre hd hb
+  intro stk m log fa args ops lo top m₁ m₂ vs a' m₃ bs _ hw hc hcb _ hpre hd hb
   obtain ⟨blk, hblk, hal, hkind⟩ := hcb.2 0 "lffi_rotl" bf dR' (rBody ps) hres hdefR
   have hR : (RotlAt ps) ⟨T, us, pr⟩ m₁ dR' bf :=
     ⟨hres, lt_next_of_blocks hw hblk, ⟨blk, hblk, hal, hkind⟩, hdefR, hRty, hRnr, hRlk⟩

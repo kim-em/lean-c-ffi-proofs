@@ -31,9 +31,10 @@ The conversions are `Conv.int` (`intConvKind` kinds), so each is
 
 Written from outside lean-verified-c-compiler against its public rules
 (kim-em/lean-verified-c-compiler#730), in the style of
-`VerifiedCCLogic/IncDec.lean`. lvcc's `VerifiedCCLogic/Compound.lean`
-now has the compound-expression machinery (`CS`, `exec_compound`); the
-rules here for the compound assignment itself (`Cmp`) are not upstream.
+`VerifiedCCLogic/IncDec.lean`. lvcc now has its own form of these rules
+(`VerifiedCCLogic/Compound.lean`, `Cpd`; `VerifiedCCLogic/Rules.lean`,
+the statement and `for`-step rules); this local version (`Cmp`) is the
+one the fixtures still use.
 -/
 
 namespace LffiBridge.Logic

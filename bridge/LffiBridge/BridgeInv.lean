@@ -14,10 +14,13 @@ lvcc's `VerifiedCC.Logic.CallIn.cImplementsFrom_of_exec`
 Post`, whose return condition asks `Post` of every memory the return's
 sharing closure can leave. This file is the adapter the examples use:
 `BodyOKIn Inv` asks for a return whose freed memory is closed (so its
-only closure is itself, `retOK_of_envClosed`) and satisfies `Inv`. A body that declares a local cannot meet
-it at lvcc 16bdb343: entering the local's block is undefined unless the
+only closure is itself, `retOK_of_envClosed`) and satisfies `Inv`.
+
+Why an `Inv` at all: under the baseline invariant `EnvClosed` alone
+(`CImplements`), a body that declares a local has no proof at lvcc
+16bdb343: entering the local's block is undefined unless the
 memory after the allocation has a consistent placement (`AllocLocals`,
-`Step.blockUB`, VerifiedCCSpec/C/Step.lean:562, 1375), and an
+`Step.blockUB`, VerifiedCCSpec/C/Step.lean:600, 1454), and an
 arbitrary entry memory (`MInv`, `EnvClosed`) can record a placement
 constraint (`Mem.constraints`) on the block the local will get that no
 placement meets once it is allocated; `CallInTotal.safe` excuses only
@@ -48,12 +51,15 @@ theorem RetIn.retOK {Inv : Mem → Prop} {a : Act} {stk : List Frame} {n : Nat} 
   exact retOK_of_envClosed he hfn hw hc ⟨hp, hi⟩
 
 /-- **What the examples prove of a body, relative to `Inv`**: lvcc's
-`BodyOKWith Inv Inv`, with `RetIn Inv` for its return condition. -/
+`BodyOKWith Inv Inv`, with `RetIn Inv` for its return condition, from
+the entry's memories and their relation (`EnvOps`), its stack, `spec.pre`,
+the decoding and the binding (the other premises of `BodyOKWith` are
+not passed on). -/
 def BodyOKIn (Inv : Mem → Prop) (L : Linked) (E : EnvSpec) (spec : CallSpec) (u : Nat) (d : FunctionDecl)
     (body : FunctionBody) (n : Nat) : Prop :=
   ∀ (stk : List Frame) (m : Mem) (log : List Event) (fa : Nat) (args : List AbiVal) (ops : List EnvOp) (lo top : Nat)
     (m₁ m₂ : Mem) (vs : List Val) (a' : Act) (m₃ : Mem) (bs : List BlockId), CallerStack stk → MInv m₁ →
-    m₁.EnvClosed → Inv m₁ → spec.pre (entryOf m log args ops) →
+    m₁.EnvClosed → Inv m₁ → m.EnvOps (E.area log) ops m₁ → spec.pre (entryOf m log args ops) →
     OfAbiList L.target (L.comps u) (L.enums u) m₁ (body.params.toList.map (·.incoming.ty.nonAtomic)) args m₂ vs →
     BindParams L (Act.start u d body) m₂ body.params.toList vs a' m₃ bs →
     Exec L E (log ++ [.callIn fa args ops lo top])
@@ -63,8 +69,8 @@ def BodyOKIn (Inv : Mem → Prop) (L : Linked) (E : EnvSpec) (spec : CallSpec) (
 
 theorem BodyOKIn.bodyOKWith {Inv : Mem → Prop} {spec : CallSpec} {u : Nat} {d : FunctionDecl} {body : FunctionBody}
     {n : Nat} (hB : BodyOKIn Inv L E spec u d body n) : BodyOKWith Inv Inv L E spec u d body n :=
-  fun stk m log fa args ops lo top m₁ m₂ vs a' m₃ bs hs _ hw₁ hc hi _ _ _ _ _ hp _ hd hb =>
-    (hB stk m log fa args ops lo top m₁ m₂ vs a' m₃ bs hs hw₁ hc hi hp hd hb).mono fun _ h => h.retOK
+  fun stk m log fa args ops lo top m₁ m₂ vs a' m₃ bs hs _ hw₁ hc hi _ _ hops _ _ hp _ hd hb =>
+    (hB stk m log fa args ops lo top m₁ m₂ vs a' m₃ bs hs hw₁ hc hi hops hp hd hb).mono fun _ h => h.retOK
 
 /-- **The call-in bridge, relative to an invariant `Inv`** that the
 return's recorded mask preserves: lvcc's `cImplementsFrom_of_exec`, from
