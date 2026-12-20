@@ -15,7 +15,7 @@ RC discipline and the runtime contracts) is
 [lean-object-model](https://github.com/kim-em/lean-object-model), Lake
 package `lean_object_model`, namespace `LeanObjectModel`. This
 repository requires it by git, from `c/` and from `bridge/`. Until its
-PR merges, the pin is commit 6d45320 of its branch `object-model-split` (lean-object-model #32).
+PR merges, the pin is commit 4d80782 of its branch `object-model-split` (lean-object-model #32).
 
 See [PLAN.md](PLAN.md) for the plan, [TRUST.md](TRUST.md) for what a
 user trusts, and [STATUS.md](STATUS.md) for what exists.
@@ -23,7 +23,7 @@ user trusts, and [STATUS.md](STATUS.md) for what exists.
 ## Layout
 
 - `c/`: the Lake package `leanffi_c` (library `LeanFFIC`, namespace
-  `LeanFFI`). The header lock (`c/csrc/`), the scalar fixtures
+  `LeanFFIC`; the statement layer, now in `bridge/`, is in `LeanFFI`). The header lock (`c/csrc/`), the scalar fixtures
   SipHash-1-3 and FNV-1a in C, frozen with `include_c`, the frozen
   `lean.h` of the smoke test, and their tests.
 - `bridge/`: a standalone Lake project against lean-verified-c-compiler

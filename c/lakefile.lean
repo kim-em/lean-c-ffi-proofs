@@ -16,7 +16,7 @@ package leanffi_c where
 -- `object-model-split` (the rename to `lean_object_model`, WIP) until it
 -- merges; then to lean-object-model main.
 require lean_object_model from git
-  "https://github.com/kim-em/lean-object-model" @ "6d45320fac777858462b5e122981caadd7acad42"
+  "https://github.com/kim-em/lean-object-model" @ "4d80782ff181f1bea80476ab3c623af39f6394b5"
 
 -- At lean-c-frontend #299 (main, the commit `verified_extern` is to take too:
 -- the minimal `<math.h>` of the manifest's `minimalMath`; after #291, the

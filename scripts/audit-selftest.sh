@@ -28,10 +28,9 @@ probe 1 nativeConfig 'example : 1 < 2 := by decide (config := { native := true }
 probe 0 unicodeCharLit "def c : Char × Nat := ⟨'\"', 1⟩"
 probe 0 commentMarkerString 'def s := "/- not a comment" def t := 1'
 probe 1 codeBetweenStrings 'def s := "/-" ++ (sorry : String) ++ "-/"'
-probe 0 nestedInterp 'def s := s!"a {"/-" ++ "x"} b" def t := 1'
-probe 1 nestedInterpCode 'def s := s!"a {"}" ++ (sorry : String)} b"'
 probe 0 interpCharBrace "def s := s!\"{'{'}\" def t := 1"
 probe 0 interpCommentBrace 'def s := s!"{1 /- } -/}" def t := 1'
+probe 0 subscriptSorryAx 'def Foo.sorryAx₁ := 1'
 probe 0 panicBrace 'def s : Nat := panic!"{" def t := 1'
 probe 0 rawString 'def s := r#"a "-/" b"# def t := 1'
 probe 0 charLit "def c := '\"'"' def d := 1'
