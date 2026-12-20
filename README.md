@@ -14,8 +14,8 @@ The object model itself (the heap model, object layouts, `LeanRepr`, the
 RC discipline and the runtime contracts) is
 [lean-object-model](https://github.com/kim-em/lean-object-model), Lake
 package `lean_object_model`, namespace `LeanObjectModel`. This
-repository requires it by git, from `c/` and from `bridge/`. Until its
-PR merges, the pin is commit 4d80782 of its branch `object-model-split` (lean-object-model #32).
+repository requires it by git, from `c/` and from `bridge/`, pinned to
+commit 6c9b322 of its main.
 
 See [PLAN.md](PLAN.md) for the plan, [TRUST.md](TRUST.md) for what a
 user trusts, and [STATUS.md](STATUS.md) for what exists.
