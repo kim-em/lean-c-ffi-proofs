@@ -14,7 +14,7 @@ Their contents are still scanned, which is conservative: an interpolated
 string's terms are code. It reports these forbidden tokens: `sorry`, `admit`,
 `sorryAx` (also qualified), `axiom`, `opaque`, `native_decide`, `native` (for `+native` and
 `(config := { native := true })`), `extern`, `implemented_by`,
-`ofReduceBool` and `reduceBool`, at identifier boundaries approximated by Python's `\w` (Unicode letters,
+`ofReduceBool` and `reduceBool`, at identifier boundaries approximated by Python's `\\w` (Unicode letters,
 digits and subscripts continue an identifier; a few characters Lean
 allows in identifiers, such as `℘`, end one here, which can only add
 findings). Also checks the licence header. Exits 1 on any finding,
