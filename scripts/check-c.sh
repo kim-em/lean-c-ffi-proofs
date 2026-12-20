@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The `c` package's part of scripts/check.sh (PLAN.md, *CI*):
+# The `c` package's check (PLAN.md, *CI*):
 # - the header lock (PLAN.md, *The packages*, `c`, *Header lock*): the
 #   local binding of the manifest's machine root, the replay of every
 #   expected record (`lean-cfront-embed check`), and its self-test, in an

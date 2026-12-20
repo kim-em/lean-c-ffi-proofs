@@ -6,7 +6,7 @@ import LeanFFIC
 import LeanFFICTests
 import AxiomCheck
 
-/-! The axiom check of `c`'s library and tests (`scripts/check.sh`). -/
+/-! The axiom check of `c`'s library and tests (`scripts/check-c.sh`). -/
 
 #check_axioms_under LeanFFIC
 #check_axioms_under LeanFFICTests
