@@ -932,9 +932,12 @@ e98bdea, 2026-12-21):
   their RC checks see the multi-threaded count (a persistent count-0
   object needs the handoff, not the marking), and each marking walk,
   `lean_mark_mt`'s as `lean_mark_persistent`'s, is one step only if no
-  other thread steps on what it reads or writes while it runs
-  (`Mark.lean`'s quiescence premise; `lean_mark_mt` can inspect an
-  already-shared child of a private parent): milestone 5 needs that
+  other thread steps on what it reads or writes while it runs, and a
+  happens-before edge orders the walk's end before any other thread
+  resumes RC operations on the objects it touched (`Mark.lean`'s
+  quiescence premise; `lean_mark_mt` can inspect an already-shared child
+  of a private parent, whose holder needs that edge, not a new
+  handoff): milestone 5 needs that
   ordering as its own condition, besides the handoff to the call), and
   `Interleaved.valueAt_rc`, by which a call reads, after a run in
   which other threads took `EnvRC` steps, the value `p` held at entry,
@@ -1274,9 +1277,11 @@ Phases are those of the four-repository plan, shared with
      #61 (`LeanRepr IO.Error` for its 19 constructors, `userError` tag
      18 with its `String`; the read lemmas `ValueAt.estOut_*`,
      `EIOResult.ok_reads` and `EIOResult.error_reads`, to the field at
-     `p + 8`). The caller owning the result, its field holding the
-     value or error, is stated here, in `LeanFnSpec.own`'s shape through
-     `RCBalanced.produced`. Not at milestone 1: its scalar results stay
+     `p + 8`). The caller owns the result: `LeanFnSpec.own` and
+     `RCBalanced.produced` count that one reference to the `EST.Out`
+     object (stated here); its field's reference to the value or error
+     is a heap edge, which `edgesFrom` already counts, not a produced
+     reference. Not at milestone 1: its scalar results stay
      pure.
    - lean-object-model states the `m_rc` premise, with its codegen
      check (its decision 32 b; the relaxed-atomic RC proposal is
