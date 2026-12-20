@@ -70,7 +70,9 @@ theorem cImplementsFrom_of_exec {Pre Post : Mem → Prop} …
 condition `RetIn Inv` is a return whose freed memory is closed (so its
 only sharing closure is itself, `retOK_of_envClosed`) and satisfies
 `Inv`, and gives lvcc's `cImplementsFrom_of_exec` with `Pre = Post =
-Inv`.
+Inv`. It also asks `∀ m, Inv m → Inv m.recordRet` (the return's mask
+recorded keeps `Inv`): `fun _ h => h` for the fixtures' invariants,
+which read no return mask.
 
 ## Examples
 
@@ -247,7 +249,7 @@ the statement vacuously, because lvcc's `SymAddr` premise would fail.
    `readVal_eq` gives the read of the parameter, and
    `simp only [pureVal, …]; rw [h]; rfl` gives the returned expression.
 7. **Run the body.** Rewrite the body to its statement and run `c_exec`.
-   Close the goal with `.done ⟨_, _, rfl, rfl, fun _ => ⟨…, rfl, ?_⟩⟩`
+   Close the goal with `.done ⟨_, _, rfl, rfl, fun _ _ => ⟨…, rfl, ?_⟩⟩` (`PostOf` takes a snapshot and its `SnapOK`; see `Xor.xor_impl_at`)
    and `valOf_eq`. Prove the bit-level identity as a separate lemma over
    `BitVec 64`, because the decoded width is
    `8 * (T.intLayout k).size`, which only reduces by defeq.
