@@ -14,6 +14,7 @@ probe() {  # probe EXPECT NAME BODY: EXPECT is 0 (clean) or 1 (finding)
 probe 1 sorry 'theorem t : True := by sorry'
 probe 1 admit 'theorem t : True := by admit'
 probe 1 sorryAx 'theorem t : True := sorryAx True'
+probe 1 rootSorryAx 'theorem t : True := _root_.sorryAx True'
 probe 1 extern '@[extern "f"] def g := 1'
 probe 1 native 'theorem t : 1 < 2 := by decide +native'
 probe 1 nativeDecide 'theorem t : 1 < 2 := by native_decide'
@@ -29,6 +30,9 @@ probe 0 commentMarkerString 'def s := "/- not a comment" def t := 1'
 probe 1 codeBetweenStrings 'def s := "/-" ++ (sorry : String) ++ "-/"'
 probe 0 nestedInterp 'def s := s!"a {"/-" ++ "x"} b" def t := 1'
 probe 1 nestedInterpCode 'def s := s!"a {"}" ++ (sorry : String)} b"'
+probe 0 interpCharBrace "def s := s!\"{'{'}\" def t := 1"
+probe 0 interpCommentBrace 'def s := s!"{1 /- } -/}" def t := 1'
+probe 0 panicBrace 'def s : Nat := panic!"{" def t := 1'
 probe 0 rawString 'def s := r#"a "-/" b"# def t := 1'
 probe 0 charLit "def c := '\"'"' def d := 1'
 probe 0 primedIdent "def h' := 1 def sorryish := h'"

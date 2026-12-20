@@ -63,8 +63,9 @@ None yet.
   (`scripts/c-fixtures.sh`, with self-tests). The axiom check
   covers `LeanFFIC` and `LeanFFICTests`; the audit covers `c/` and `bridge/`.
   The rest of the milestone (`LeanEnv`, `LeanCImplements`,
-  `LeanFnSpec.of` with its coverage proofs, `LeanCImplements.link` and
-  `.transport`, and the exit: `LeanCImplementsAll` for the two fixtures,
+  `LeanFnSpec.of` with its coverage proofs, `link` and `transport` for
+  the two fixture units (the generic `LeanCImplements.link` waits on
+  compiler link monotonicity, kim-em/lean-verified-c-compiler#913), and the exit: `LeanCImplementsAll` for the two fixtures,
   `StartupOK` and `StartupEstablishes`) is drafted and proved in
   `bridge/` against lean-verified-c-compiler 00d3b2ff, for `<stdint.h>`
   copies of the fixtures. It moves into `c` once the compiler repins its

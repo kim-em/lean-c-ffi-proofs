@@ -243,7 +243,7 @@ is, not how much of it remains.
 
 `core`'s section is in
 [lean-object-model's PLAN.md](https://github.com/kim-em/lean-object-model/blob/main/PLAN.md)
-(*The packages*, `core`).
+(*The package*).
 
 ### `c`
 
@@ -286,7 +286,7 @@ is, not how much of it remains.
     therefore needs exactly these builtins, and the wrapper's helper
     bodies, in the frontend and in the
     compiler's intake (its builtins and floats slices). Each missing one
-    is a `[from lean-ffi-proofs]` request, and the list is checked by the
+    is a `[from lean-c-ffi-proofs]` request, and the list is checked by the
     full-header intake test. The rc1 `lean.h` defines `LEAN_ASSUME` as
     `__builtin_assume` under `__clang__` and through
     `__builtin_unreachable` under `__GNUC__`; the profile pins the branch
@@ -386,7 +386,7 @@ is, not how much of it remains.
   decoding gives each pointer argument the provenance of the announced
   block it points into (the request to compiler milestone 14 below),
   and the announcement operation carries the block's allocator, which
-  the view keeps for the block's lifetime (a `[from lean-ffi-proofs]`
+  the view keeps for the block's lifetime (a `[from lean-c-ffi-proofs]`
   request to compiler milestone 14's memory-aware contracts). A block
   announced by an earlier call is reusable only while it is the same
   allocation: Lean can free it after that call returns and reuse its
@@ -410,7 +410,7 @@ is, not how much of it remains.
   pointer a proof dereferences, children read from the shared bytes
   included, is covered by such an announced block. That the call-in
   decoding gives these pointers provenance is a requirement on compiler
-  milestone 14 (a `[from lean-ffi-proofs]` request if its interface
+  milestone 14 (a `[from lean-c-ffi-proofs]` request if its interface
   does not state it).
   `LeanCImplements` admits its own `sym` and `s`, so the call-in it
   proves is never excluded by the top-level contract.
@@ -532,7 +532,7 @@ is, not how much of it remains.
   says that every matching startup's waiting state satisfies `Inv`;
   `StartupOK` proves only that startup is safe. The invariant-relative
   form, the startup obligation and the trace in the process-end outcome
-  are requirements on compiler milestone 14 (`[from lean-ffi-proofs]`
+  are requirements on compiler milestone 14 (`[from lean-c-ffi-proofs]`
   requests where its interface does not give them). Replaying both
   source proofs does not give `toImage`'s call-safety premise for
   entries sharing private state, so the `lvcc` level also needs the
@@ -820,7 +820,7 @@ is, not how much of it remains.
   `AllocView` as one that never allocated, so `reuses`' no-allocation
   guarantee is stated on the call's trace of allocator events, which
   the successful-return outcome must carry as the process-end outcome
-  does (the same `[from lean-ffi-proofs]` request to compiler
+  does (the same `[from lean-c-ffi-proofs]` request to compiler
   milestone 14). The trace must be allocation-complete: a trusted
   runtime call can allocate and free inside (`lean_nat_big_sub` can
   build and destroy a temporary big number and return a tagged
@@ -1056,7 +1056,7 @@ Phases are those of the four-repository plan, shared with
      which the compiler's intake refuses today (`memberOk`, `linkFree` in
      `VerifiedCCSpec/Frontend/Slice.lean`); milestone 9 does not
      specifically lift that, so atomic members are a separate
-     `[from lean-ffi-proofs]` request and a dependency of this
+     `[from lean-c-ffi-proofs]` request and a dependency of this
      milestone's full-header intake. The profile pins the elementwise builtins off, so
      `lean.h`'s float min/max use `isnan` and `signbit` through
      `<math.h>`. The pinned fallback profile puts the frontend's virtual
@@ -1092,7 +1092,7 @@ Phases are those of the four-repository plan, shared with
      `lean_box` casts a tagged integer back to a pointer, which
      `Slice.checkConv` refuses today; their verified intake and lowering
      is a compiler dependency of milestones 2 and 3 (a
-     `[from lean-ffi-proofs]` request), not covered by the generic casts
+     `[from lean-c-ffi-proofs]` request), not covered by the generic casts
      prerequisite. Its prerequisites are the atomics and
      atomic members above, the compiler's `noreturn` intake (milestone
      14), the minimal wrapper (provided, above) and the floats slice. A test retaining
@@ -1100,7 +1100,7 @@ Phases are those of the four-repository plan, shared with
      (`lean_float_array_cptr` returns `double *`, which the floats slice
      excludes, and string-literal bodies such as
      `lean_version_get_special_desc`); it is deferred until those land,
-     each a `[from lean-ffi-proofs]` request. The builtins branch is pinned instead only once
+     each a `[from lean-c-ffi-proofs]` request. The builtins branch is pinned instead only once
      `lean-c-frontend`'s optional builtins and the compiler's support for
      them land.
    - Exit: asm_extern's FNV1a and Utf8Hash examples in C, proved; the
@@ -1118,7 +1118,7 @@ Phases are those of the four-repository plan, shared with
        undeclared foreign object inside the image footprint, so read-only
        allocations alone do not cover them.
      The proofs above stand, but their coverage proofs, and so binding,
-     wait on both in the compiler (two `[from lean-ffi-proofs]`
+     wait on both in the compiler (two `[from lean-c-ffi-proofs]`
      requests). The image-resident case needs checked coverage of local
      backing objects too: `EmitC` emits a literal's backing object as a
      local `static const`, which the compiler's foreign image inventory
@@ -1217,7 +1217,7 @@ Phases are those of the four-repository plan, shared with
      `[from lean-ffi-proofs]` request on #236), not by `toImage`. Also a concurrent per-call image guarantee:
      milestone 14's `CallInTotal` and `toImage` are sequential, so the
      binder needs their concurrent form from `lean-verified-c-compiler`
-     (a `[from lean-ffi-proofs]` request). That form must carry the
+     (a `[from lean-c-ffi-proofs]` request). That form must carry the
      foreign runtime's RC operations, their memory orders and their
      interleavings through the boundary relation: `lean_dec_ref_cold`
      runs in the separately built runtime and decides the final drop with
