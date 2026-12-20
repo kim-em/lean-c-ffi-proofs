@@ -345,7 +345,9 @@ internal `lffi_rotl`). `Examples/SipHash.lean`'s AST takes its positions
 from a function too; `psLeanH` is three lines up and 209759 bytes on for
 `lffi_rotl` but 209752 for `lffi_siphash13`: the frontend's offsets in
 this unit lose 7 bytes more than in the stdint unit across the
-`LFFI_SIPROUND` definition between them, though the text is the same.
+`LFFI_SIPROUND` definition between them, though the text is the same
+(offsets count the preprocessed unit's bytes; lean-c-frontend #402 makes
+them offsets in the original file, and takes this case as a test).
 The kernel checks the bodies of both functions, `funDecls`, `funDefs`,
 `lffi_rotl`'s `funDefIn` and `resolve`, and the declarations' types,
 symbols, linkage and `_Noreturn`. The statement module takes 12 s; its
