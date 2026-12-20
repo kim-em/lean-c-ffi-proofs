@@ -486,8 +486,11 @@ theorem lffi_siphash13_leanCImplementsFrom :
   applies it to FNV-1a, SipHash-1-3 and both linked, and exhibits a
   startup memory of each fixture unit (`fnv_start`, `sip_start`), so
   neither obligation is vacuous.
-- `Link.lean`, `Examples/Link.lean`: lvcc has no link-monotonicity
-  theorem for `CImplementsFrom`, so the generic `link` is not stated.
+- `Link.lean`, `Examples/Link.lean`: lvcc's link-monotonicity theorem,
+  `CImplementsFrom.link` (#951), starts from `BodyOK` in a link whose
+  units make no call (`Linked.NoCalls`) and concludes under
+  `EnvClosed ∧ NB`, so it does not lift the fixtures' `ConsBelow`-relative
+  proofs, and the generic `link` is not stated.
   The fixtures' proofs are parametric in the link, so they hold in larger
   unit lists: `lffi_fnv1a_word_link` (FNV-1a at any position),
   `lffi_siphash13_link` (SipHash-1-3 first), and both linked

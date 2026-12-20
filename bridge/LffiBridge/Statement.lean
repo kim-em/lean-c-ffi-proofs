@@ -207,7 +207,9 @@ core's ABI values and heaps.
 - `Pre vs H`: the arguments `vs`, in the entry heap `H`, are admitted;
 - `Spec vs H r H'`: the result `r`, with the exit heap `H'`, is correct;
 - `ends tr`: the process ends the call may make, given the invocation's
-  trace `tr`, whose last event is the end (`C.CallSpec.ends`). -/
+  trace `tr`, whose last event is the end (`C.CallSpec.ends`), as lvcc
+  projects it (`invView`: layout witnesses erased, a nested return's
+  snapshot restricted to its recorded shared addresses). -/
 structure LeanFnSpec where
   own : List Own × Own
   Pre : List AbiVal → LeanHeap → Prop
@@ -364,8 +366,9 @@ milestone 1: no runtime contracts, every external function under the
 `noCallback` fallback, `asm` blocks under lvcc's default (the binder
 rejects blocks that may touch memory unless their contract admits no
 callback, PLAN.md, *Callbacks*), the image area `area`, and a top-level
-caller that may call in anywhere (`True`, until lvcc #237: module
-documentation, deviation 3). `admitted`, the admitted symbols and their
+caller that may call in anywhere (`True`: module documentation,
+deviation 3; lvcc #237's shared view is at the pin, but restricting the
+called symbols also needs a symbol-to-address map). `admitted`, the admitted symbols and their
 specs, is not read yet. -/
 def LeanEnv (area : Nat → Prop) (admitted : List (String × LeanFnSpec)) : VerifiedCC.C.EnvSpec where
   contract _ := noCallback
