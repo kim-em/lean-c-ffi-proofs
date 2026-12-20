@@ -11,7 +11,7 @@ file, and to the definitions it lists, wait for the human
 [lean-object-model](https://github.com/kim-em/lean-object-model)
 (namespace `LeanObjectModel`). Its trusted definitions, with their
 evidence, are listed in its
-[docs/TRUST.md](https://github.com/kim-em/lean-object-model/blob/main/docs/TRUST.md).
+[docs/TRUST.md](https://github.com/kim-em/lean-object-model/blob/4d80782ff181f1bea80476ab3c623af39f6394b5/docs/TRUST.md) (at the pinned revision until lean-object-model #32 merges).
 They hold at both guarantee levels.
 
 ## Trusted inputs in `c`
