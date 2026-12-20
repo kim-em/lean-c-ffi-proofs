@@ -7,8 +7,11 @@
 # scripts/audit.sh, which covered `c/` before the split.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd); cd "$root"
-listing=$(git ls-files --cached --others --exclude-standard '*.lean') || { echo "audit: cannot list the sources"; exit 2; }
-mapfile -t files < <(grep -E '^(c|bridge)/' <<<"$listing" | sort -u)
+# NUL-delimited, so that no path is quoted (a quoted path would miss the
+# filter below and go unchecked).
+listing=$(mktemp -p /var/tmp audit-listing.XXXXXX); trap 'rm -f "$listing"' EXIT
+git ls-files -z --cached --others --exclude-standard -- '*.lean' > "$listing" || { echo "audit: cannot list the sources"; exit 2; }
+mapfile -d '' -t files < <(grep -zE '^(c|bridge)/' "$listing" | sort -zu)
 [ "${#files[@]}" -gt 0 ] || { echo "audit: no Lean sources found"; exit 2; }
 python3 -I scripts/audit_source.py "${files[@]}"
 echo "audit: ${#files[@]} files clean"

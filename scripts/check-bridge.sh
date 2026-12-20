@@ -9,7 +9,9 @@ lake build
 # `lake lean` leaves a file in $TMPDIR on every call (leanprover/lean4#17238).
 tmp=$(mktemp -d -p /var/tmp lffi-bridge-axioms.XXXXXX); trap 'rm -rf "$tmp"' EXIT
 TMPDIR="$tmp" lake lean Axioms.lean > "$tmp/out.txt" 2>&1 || { cat "$tmp/out.txt"; exit 1; }
-python3 -I - "$tmp/out.txt" "$(grep -c '^#print axioms' Axioms.lean)" <<'PY'
+expected=$(grep -c '^#print axioms' Axioms.lean || true)
+[ "$expected" -gt 0 ] || { echo "bridge axioms: Axioms.lean prints no axioms"; exit 1; }
+python3 -I - "$tmp/out.txt" "$expected" <<'PY'
 import re, sys
 out, expected = open(sys.argv[1]).read(), int(sys.argv[2])
 std = {"propext", "Classical.choice", "Quot.sound"}

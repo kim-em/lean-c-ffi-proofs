@@ -15,7 +15,7 @@ RC discipline and the runtime contracts) is
 [lean-object-model](https://github.com/kim-em/lean-object-model), Lake
 package `lean_object_model`, namespace `LeanObjectModel`. This
 repository requires it by git, from `c/` and from `bridge/`. Until its
-PR merges, the pin is commit bdb654f of its branch `object-model-split`.
+PR merges, the pin is commit a81352f of its branch `object-model-split` (lean-object-model #32).
 
 See [PLAN.md](PLAN.md) for the plan, [TRUST.md](TRUST.md) for what a
 user trusts, and [STATUS.md](STATUS.md) for what exists.
@@ -30,7 +30,10 @@ user trusts, and [STATUS.md](STATUS.md) for what exists.
   00d3b2ff. The call-in bridge, and milestone 1's statement layer
   (`LeanCImplements`, `LeanFnSpec.of`, `LeanEnv`) with its proofs for
   `lffi_xor`, FNV-1a and SipHash-1-3. It moves into `c` once the
-  compiler repins its frontend (lean-verified-c-compiler #728).
+  compiler repins its frontend (lean-verified-c-compiler #728). Its
+  FNV-1a and SipHash-1-3 proofs are of `<stdint.h>` copies of `c`'s
+  fixtures; whether they cover `c`'s `lean.h` fixtures is decision 19
+  (STATUS.md).
   [bridge/README.md](bridge/README.md) describes it.
 - `scripts/`: the checks below.
 

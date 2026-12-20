@@ -62,12 +62,14 @@ None yet.
   regenerates in Lean, agrees with the Lean definitions
   (`scripts/c-fixtures.sh`, with self-tests). The axiom check
   covers `LeanFFIC` and `LeanFFICTests`; the audit covers `c/` and `bridge/`.
-  Waiting on kim-em/lean-verified-c-compiler#236 and #261 (the C-level
-  part of compiler milestone 14: `CImplements`, `CallInTotal`, `c_exec`)
-  for the rest of the milestone: `LeanEnv`, `LeanCImplements`,
+  The rest of the milestone (`LeanEnv`, `LeanCImplements`,
   `LeanFnSpec.of` with its coverage proofs, `LeanCImplements.link` and
-  `.transport`, and the exit (`LeanCImplementsAll` for the two
-  fixtures, `StartupOK` and `StartupEstablishes`); see *Waiting on*.
+  `.transport`, and the exit: `LeanCImplementsAll` for the two fixtures,
+  `StartupOK` and `StartupEstablishes`) is drafted and proved in
+  `bridge/` against lean-verified-c-compiler 00d3b2ff, for `<stdint.h>`
+  copies of the fixtures. It moves into `c` once the compiler repins its
+  frontend (kim-em/lean-verified-c-compiler#728), and covers `c`'s
+  `lean.h` fixtures once decision 19 is settled; see *Waiting on*.
 - **Milestone 2, `c`, the `lean.h` smoke test, its first half:**
   `#include <lean/lean.h>` with `-DNDEBUG` (`c/csrc/src/lean_h.c`)
   elaborates through `include_c` in the pinned environment with no
@@ -141,7 +143,7 @@ None yet.
 ## Waiting on
 
 - **Milestone 5, concurrency:** the relaxed-atomic RC change
-  (`docs/upstream/relaxed-rc.md`) in a Lean release, and
+  (lean-object-model's `docs/upstream/relaxed-rc.md`) in a Lean release, and
   `lean-verified-c-compiler` milestone 10 (the concurrent
   per-invocation source statement, a `[from lean-ffi-proofs]` request
   on kim-em/lean-verified-c-compiler#236). The interference statement in

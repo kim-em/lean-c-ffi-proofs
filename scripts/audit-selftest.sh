@@ -12,6 +12,8 @@ probe() {  # probe EXPECT NAME BODY: EXPECT is 0 (clean) or 1 (finding)
   if [ "$got" != "$1" ]; then echo "audit self-test: $2 gave $got, expected $1"; status=1; fi
 }
 probe 1 sorry 'theorem t : True := by sorry'
+probe 1 admit 'theorem t : True := by admit'
+probe 1 sorryAx 'theorem t : True := sorryAx True'
 probe 1 extern '@[extern "f"] def g := 1'
 probe 1 native 'theorem t : 1 < 2 := by decide +native'
 probe 1 nativeDecide 'theorem t : 1 < 2 := by native_decide'
@@ -25,6 +27,8 @@ probe 1 nativeConfig 'example : 1 < 2 := by decide (config := { native := true }
 probe 0 unicodeCharLit "def c : Char × Nat := ⟨'\"', 1⟩"
 probe 0 commentMarkerString 'def s := "/- not a comment" def t := 1'
 probe 1 codeBetweenStrings 'def s := "/-" ++ (sorry : String) ++ "-/"'
+probe 0 nestedInterp 'def s := s!"a {"/-" ++ "x"} b" def t := 1'
+probe 1 nestedInterpCode 'def s := s!"a {"}" ++ (sorry : String)} b"'
 probe 0 rawString 'def s := r#"a "-/" b"# def t := 1'
 probe 0 charLit "def c := '\"'"' def d := 1'
 probe 0 primedIdent "def h' := 1 def sorryish := h'"
