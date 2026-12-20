@@ -67,7 +67,7 @@ lean_lib LeanFFICTests where
   srcDir := "tests"
   roots := #[`LeanFFICTests]
 
-/-- The axiom check of `LeanFFIC` and its tests (`scripts/check.sh`). -/
+/-- The axiom check of `LeanFFIC` and its tests (`scripts/check-c.sh`). -/
 lean_lib CChecks where
   srcDir := "checks"
   roots := #[`CheckAxiomsC]

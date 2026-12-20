@@ -12,6 +12,10 @@ lake build                 # about 3 s once the dependencies are cached
 lake lean Axioms.lean      # #print axioms for the results
 ```
 
+`scripts/check-bridge.sh`, at the repository's root, runs both and fails
+unless every result printed depends on the standard axioms only; CI's
+`bridge` job runs it.
+
 ## The theorems (`LffiBridge/Bridge.lean`)
 
 ```lean
@@ -72,7 +76,10 @@ The bridge itself handles:
 A draft of milestone 1's `LeanCImplements` (PLAN.md, *The statement*;
 decision 18), in namespace `LeanFFI`, written as it will go into the `c`
 package once lvcc repins its frontend (lvcc #728). It needs core's
-scalar `LeanRepr` and `AbiVal`, so this project now requires `../core`.
+scalar `LeanRepr` and `AbiVal`, so this project also requires
+`lean_object_model` (kim-em/lean-object-model) by git, where they live
+in namespace `LeanObjectModel`; the bridge defines
+`LeanObjectModel.AbiVal.toC`.
 
 ```lean
 inductive LeanTy | uint8 | uint16 | uint32 | uint64 | usize | bool | float
