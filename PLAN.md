@@ -915,10 +915,15 @@ stays with Lean's runtime rows.
 e98bdea, 2026-12-21):
 - the concurrent global invariant (`GlobalCount`, `GlobalInv`: the
   signed ledger of transfers in flight and deletion in progress; #40;
-  unlike the trust row's live counts, `GlobalCount` asks the
-  ledger-adjusted equality of sticky-drop and frozen MT counts too, so a
-  count `lean_mark_mt` clamped to `LEAN_RC_STICKY` before the call is
-  outside it, an entry restriction milestone 5 states),
+  `GlobalCount` is a whole-heap premise, stronger than the trust row's
+  live MT counts: at every step, every object outside the deletion set
+  with a raw count (a single-threaded `rc > 0`, and a multi-threaded
+  count above `LEAN_RC_STUCK_ST`, its sticky-drop and frozen bands
+  included) has the ledger-adjusted count, so an entry state with an
+  unaccounted `lean_mark_mt` reset to `LEAN_RC_STICKY` anywhere in the
+  heap, not only in the call's arguments, is outside the guarantee, as
+  lean-object-model's `docs/TRUST.md` states; milestone 5's trust row
+  and the concurrent binding's coverage proof state it so),
   `lean_mark_mt` and `lean_mark_persistent` contracts and the trusted
   headroom bound (#47);
 - `RelyRC`: other threads' RC primitives as `Rely` steps (`EnvRC`; a
