@@ -3,6 +3,8 @@ Copyright (c) 2026 Lean FRO, LLC.
 Released under the Apache License 2.0; see LICENSE and NOTICE.
 -/
 import LffiBridge.Statement
+import LffiBridge.Examples.Fnv1a
+import LffiBridge.KernelRfl
 
 /-!
 # FNV-1a against `<lean/lean.h>`: the intake, in the kernel
@@ -15,10 +17,9 @@ header's `static inline` bodies), 882 after intake. Its intake check took
 `LeanFFI.intake_eq_intakeL` it takes about 2 s and 1.7 GB, and the
 lookup of the post-intake function about 1 s.
 
-Not here yet: the body proof and the statement (the AST's source
-positions are those of `src/fnv1a.c`), and `WellTyped` of the frozen
-program, 46 s and 7.3 GB in the kernel (bridge/README.md, *The lean.h
-unit*).
+The statement is in `Fnv1aLeanHStatement.lean`, the `WellTyped`
+conjunct, 46 s and 7.3 GB in the kernel, in `Fnv1aLeanHTyped.lean`
+(lean-c-frontend #409 and #410 are to make it cheap).
 -/
 
 namespace LffiBridge.Examples.Fnv1aLeanH
@@ -38,5 +39,30 @@ functions. -/
 theorem unit_fn : ((LeanFFI.intake unit).1.functions.toList.filter (·.symbol == "lffi_fnv1a_word")).length = 1 ∧
     (LeanFFI.intake unit).1.functions.size = 882 := by
   rw [LeanFFI.intake_eq_intakeL]; decide +kernel
+
+end LffiBridge.Examples.Fnv1aLeanH
+
+namespace LffiBridge.Examples.Fnv1aLeanH
+
+open LeanCFrontend LeanCFrontend.Ast LeanFFI
+
+/-- The source positions of `src/fnv1a.c`'s unit, as a shift of
+`src/fnv1a_stdint.c`'s (`Fnv1a.psStdint`): the function's text is the
+same, three lines higher, after lean.h's preprocessed bytes. -/
+def psLeanH (l c o : Nat) : SrcPos := { file := "src/fnv1a.c", line := l - 3, col := c, offset := o + 209759 }
+
+/-- The post-intake program, through `intakeL`. -/
+noncomputable def post : Ast.Program :=
+  (LffiBridge.KernelIntake.intakeL (fun f => (systemFiles unit.record).contains f) unit.elaborated.program).1
+
+theorem intake_fst : (intake unit).1 = post := by rw [intake_eq_intakeL]; rfl
+
+/-- The post-intake definition of `lffi_fnv1a_word`. -/
+noncomputable def dL : FunctionDecl :=
+  (post.functions.toList.filter (·.symbol == "lffi_fnv1a_word")).head!
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+theorem dL_body : dL.body = some (Fnv1a.fBody psLeanH) := by kernel_rfl
 
 end LffiBridge.Examples.Fnv1aLeanH

@@ -82,3 +82,6 @@ import LffiBridge
 #print axioms LeanFFI.intake_eq_intakeL
 #print axioms LffiBridge.Examples.Fnv1aLeanH.unit_intake
 #print axioms LffiBridge.Examples.Fnv1aLeanH.unit_fn
+#print axioms LffiBridge.Examples.Fnv1aLeanH.lffi_fnv1a_word_leanH_leanCImplementsFrom
+#print axioms LffiBridge.Examples.Fnv1aLeanH.unit_wellTyped
+#print axioms LffiBridge.Examples.Fnv1aLeanH.dL_body

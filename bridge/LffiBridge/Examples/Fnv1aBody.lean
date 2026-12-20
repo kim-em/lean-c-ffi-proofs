@@ -12,13 +12,13 @@ open LeanCFrontend LeanCFrontend.Ast VerifiedCC.C VerifiedCC.Logic LffiBridge.Lo
 
 abbrev T : Target := Target.x86_64_linux
 
-variable {u : Nat}
+variable {u : Nat} {ps : Nat → Nat → Nat → SrcPos}
 
 /-- `omega`, with `BlockId` (an abbreviation of `Nat`) unfolded. -/
 macro "bomega" : tactic => `(tactic| (try simp only [VerifiedCC.Spike.BlockId] at *) <;> omega)
 
 /-- The activation after binding the parameter `w` to block `P`. -/
-def actW (u : Nat) (d : FunctionDecl) (P : Nat) : Act := (Act.start u d fBody).bind "w" P
+def actW (ps : Nat → Nat → Nat → SrcPos) (u : Nat) (d : FunctionDecl) (P : Nat) : Act := (Act.start u d (fBody ps)).bind "w" P
 
 /-- **What the body reaches**: a return of `x` to `stk`, in an activation
 of the same function, in a memory that, once the return frees its
@@ -92,23 +92,23 @@ theorem canon_i (X Y Z : Int) :
 end cells
 
 /-- The activation in the loop. -/
-abbrev actI (u : Nat) (d : FunctionDecl) (P : Nat) : Act := ((actW u d P).bind "h" (P + 1)).bind "i" (P + 2)
+abbrev actI (ps : Nat → Nat → Nat → SrcPos) (u : Nat) (d : FunctionDecl) (P : Nat) : Act := ((actW ps u d P).bind "h" (P + 1)).bind "i" (P + 2)
 
 theorem declVol_I (L : Linked) (d : FunctionDecl) (P : Nat) (x : String) (hx : x = "w" ∨ x = "h" ∨ x = "i") :
-    declVol ⟨L, actI u d P⟩ (.local x) = false := by
+    declVol ⟨L, actI ps u d P⟩ (.local x) = false := by
   rcases hx with rfl | rfl | rfl <;>
   · simp [declVol, Act.localVar, Act.bind, actW, Act.start, fBody, lvW, lvH, lvI, u64, tInt]; rfl
 
 theorem read_h {us : List Ast.Program} {pr : Nat → VerifiedCC.C.Profile} (d : FunctionDecl) (P : Nat) (m : Mem) :
-    readVal ⟨⟨T, us, pr⟩, actI u d P⟩ m (.local "h") u64 = cellVal m (P + 1) 8 false 8 :=
+    readVal ⟨⟨T, us, pr⟩, actI ps u d P⟩ m (.local "h") u64 = cellVal m (P + 1) 8 false 8 :=
   readVal_eq rfl (declVol_I _ d P "h" (by simp)) (by simp [refBlock, Act.bind]) rfl
 
 theorem read_i {us : List Ast.Program} {pr : Nat → VerifiedCC.C.Profile} (d : FunctionDecl) (P : Nat) (m : Mem) :
-    readVal ⟨⟨T, us, pr⟩, actI u d P⟩ m (.local "i") tInt = cellVal m (P + 2) 4 true 4 :=
+    readVal ⟨⟨T, us, pr⟩, actI ps u d P⟩ m (.local "i") tInt = cellVal m (P + 2) 4 true 4 :=
   readVal_eq rfl (declVol_I _ d P "i" (by simp)) (by simp [refBlock, Act.bind]) rfl
 
 theorem read_w {us : List Ast.Program} {pr : Nat → VerifiedCC.C.Profile} (d : FunctionDecl) (P : Nat) (m : Mem) :
-    readVal ⟨⟨T, us, pr⟩, actI u d P⟩ m (.local "w") u64 = cellVal m P 8 false 8 :=
+    readVal ⟨⟨T, us, pr⟩, actI ps u d P⟩ m (.local "w") u64 = cellVal m P 8 false 8 :=
   readVal_eq rfl (declVol_I _ d P "w" (by simp)) (by simp [refBlock, Act.bind, actW]) rfl
 
 theorem wrap_u64 (H : UInt64) : wrapInt false 8 (H.toNat : Int) = H.toNat := by
@@ -189,11 +189,11 @@ theorem byte_eq (W : UInt64) (j : Nat) (hj : j < 8) :
   exact Nat.and_two_pow_sub_one_eq_mod _ 8
 theorem pv_cond {us : List Ast.Program} {pr : Nat → VerifiedCC.C.Profile} {d : FunctionDecl} {P : Nat} {m : Mem}
     {j : Int} (hi : cellVal m (P + 2) 4 true 4 = some j) :
-    pureVal ⟨⟨T, us, pr⟩, actI u d P⟩ m condE = some (if j < 8 then 1 else 0) := by
+    pureVal ⟨⟨T, us, pr⟩, actI ps u d P⟩ m (condE ps) = some (if j < 8 then 1 else 0) := by
   simp [pureVal, condE, rd, var, read_i, hi, Ast.Expr.ty, cmpIsInt, cmpNum, intTy_int]
 
 theorem pv_ret {us : List Ast.Program} {pr : Nat → VerifiedCC.C.Profile} {d : FunctionDecl} {P : Nat} {m : Mem} :
-    pureVal ⟨⟨T, us, pr⟩, actI u d P⟩ m retE = cellVal m (P + 1) 8 false 8 := by
+    pureVal ⟨⟨T, us, pr⟩, actI ps u d P⟩ m (retE ps) = cellVal m (P + 1) 8 false 8 := by
   simp [pureVal, retE, rd, var, read_h]
 
 theorem pureVal_arith' {X : Ctx} {m : Mem} {o : ArithOp} {k : ArithKind} {a b : Expr} {f : Bool} {t : QualType}
@@ -205,22 +205,22 @@ theorem pureVal_arith' {X : Ctx} {m : Mem} {o : ArithOp} {k : ArithKind} {a b : 
 theorem pv_byte {us : List Ast.Program} {pr : Nat → VerifiedCC.C.Profile} {d : FunctionDecl} {P : Nat} {m : Mem}
     {W : UInt64} {j : Nat} (hj : j < 8) (hw : cellVal m P 8 false 8 = some (W.toNat : Int))
     (hi : cellVal m (P + 2) 4 true 4 = some (j : Int)) :
-    pureVal ⟨⟨T, us, pr⟩, actI u d P⟩ m byteE = some ((byteAt W j).toNat : Int) := by
+    pureVal ⟨⟨T, us, pr⟩, actI ps u d P⟩ m (byteE ps) = some ((byteAt W j).toNat : Int) := by
   have hm : intArith .mul true 32 8 (j : Int) = some (8 * (j : Int)) := by
     simp only [intArith, ↓reduceIte, checkS, FitsSigned]; rw [ite_eq_left (by constructor <;> omega)]
   have hs : intArith .shr false 64 (W.toNat : Int) (8 * (j : Int)) = some ((W.toNat : Int) / 2 ^ (8 * j)) := by
     simp only [intArith]; rw [ite_eq_right_iff.mpr (fun h => absurd h (by omega))]
     have : (8 * (j : Int)).toNat = 8 * j := by omega
     rw [this]
-  have h8 : pureVal ⟨⟨T, us, pr⟩, actI u d P⟩ m (.mk (.intConst 8) tInt .rvalue (ps 17 17 2331)) = some 8 := rfl
-  have hiv : pureVal ⟨⟨T, us, pr⟩, actI u d P⟩ m (rd "i" tInt (ps 17 21 2335)) = some (j : Int) := by
+  have h8 : pureVal ⟨⟨T, us, pr⟩, actI ps u d P⟩ m (.mk (.intConst 8) tInt .rvalue (ps 17 17 2331)) = some 8 := rfl
+  have hiv : pureVal ⟨⟨T, us, pr⟩, actI ps u d P⟩ m (rd "i" tInt (ps 17 21 2335)) = some (j : Int) := by
     show readVal _ m (.local "i") tInt = _; rw [read_i, hi]
-  have hwv : pureVal ⟨⟨T, us, pr⟩, actI u d P⟩ m (rd "w" u64 (ps 17 11 2325)) = some (W.toNat : Int) := by
+  have hwv : pureVal ⟨⟨T, us, pr⟩, actI ps u d P⟩ m (rd "w" u64 (ps 17 11 2325)) = some (W.toNat : Int) := by
     show readVal _ m (.local "w") u64 = _; rw [read_w, hw]
-  have h255 : pureVal ⟨⟨T, us, pr⟩, actI u d P⟩ m c255E = some 255 := rfl
-  have hmul : pureVal ⟨⟨T, us, pr⟩, actI u d P⟩ m mulIE = some (8 * (j : Int)) := by
+  have h255 : pureVal ⟨⟨T, us, pr⟩, actI ps u d P⟩ m (c255E ps) = some 255 := rfl
+  have hmul : pureVal ⟨⟨T, us, pr⟩, actI ps u d P⟩ m (mulIE ps) = some (8 * (j : Int)) := by
     rw [mulIE, pureVal_arith' rfl rfl rfl h8 hiv, hm]
-  have hsh : pureVal ⟨⟨T, us, pr⟩, actI u d P⟩ m shiftE = some ((W.toNat : Int) / 2 ^ (8 * j)) := by
+  have hsh : pureVal ⟨⟨T, us, pr⟩, actI ps u d P⟩ m (shiftE ps) = some ((W.toNat : Int) / 2 ^ (8 * j)) := by
     rw [shiftE, pureVal_arith' rfl rfl rfl hwv hmul, hs]
   rw [byteE, pureVal_arith' rfl rfl rfl hsh h255]
   simp only [intArith, Bool.false_eq_true, ↓reduceIte, Option.some.injEq]
@@ -263,12 +263,12 @@ theorem fnv_body (us : List Ast.Program) (pr : Nat → VerifiedCC.C.Profile) (E 
     (m₁ m₂ : Mem) (vs : List Val) (a' : Act) (m₃ : Mem) (bs : List BlockId)
     (hw : MInv m₁) (hcb : ConsBelow m₁)
     (hd : OfAbiList T (Linked.comps ⟨T, us, pr⟩ u) (Linked.enums ⟨T, us, pr⟩ u) m₁
-      (fBody.params.toList.map (·.incoming.ty.nonAtomic)) args m₂ vs)
-    (hb : BindParams ⟨T, us, pr⟩ (Act.start u d fBody) m₂ fBody.params.toList vs a' m₃ bs) :
+      ((fBody ps).params.toList.map (·.incoming.ty.nonAtomic)) args m₂ vs)
+    (hb : BindParams ⟨T, us, pr⟩ (Act.start u d (fBody ps)) m₂ (fBody ps).params.toList vs a' m₃ bs) :
     ∃ w : BitVec 64, args = [.mk 64 w] ∧
       Exec ⟨T, us, pr⟩ E (log ++ [.callIn fa args ops])
         (FnvPost m₁ a' (recordEv stk (.callIn fa args ops)) (fnv1aWord (.ofBitVec w)).toNat)
-        (.stmt fBody.body (.endBlock bs .stop) a' (recordEv stk (.callIn fa args ops)) m₃) := by
+        (.stmt (fBody ps).body (.endBlock bs .stop) a' (recordEv stk (.callIn fa args ops)) m₃) := by
   change OfAbiList _ _ _ m₁ [.int .ulong] args m₂ vs at hd
   obtain _ | ⟨h1, h2⟩ := hd
   cases h2
@@ -276,7 +276,7 @@ theorem fnv_body (us : List Ast.Program) (pr : Nat → VerifiedCC.C.Profile) (E 
   rename_i n w _ _ hsz
   cases hsz
   refine ⟨w, rfl, ?_⟩
-  change BindParams _ _ m₁ [{ var := lvW, incoming := u64, fenvAccess := false }] _ a' m₃ bs at hb
+  change BindParams _ _ m₁ [{ var := (lvW ps), incoming := u64, fenvAccess := false }] _ a' m₃ bs at hb
   cases hb
   case consFlt => exact absurd ‹u64.ty.nonAtomic = CType.float _› (fun h => by cases h)
   case cons hsz hacc hroomW hs hrest =>
@@ -291,8 +291,8 @@ theorem fnv_body (us : List Ast.Program) (pr : Nat → VerifiedCC.C.Profile) (E 
     subst hm
     have hroomW' : ∃ pl, Mem.Consistent (m₁.alloc 8 8 [] (.object true)).1 pl := hroomW
     show Exec ⟨T, us, pr⟩ E (log ++ [.callIn fa [.mk 64 w] ops])
-      (FnvPost m₁ ((Act.start u d fBody).bind "w" m₁.next) (recordEv stk (.callIn fa [.mk 64 w] ops)) _)
-      (.stmt bodyStmt (.endBlock [m₁.next] .stop) ((Act.start u d fBody).bind "w" m₁.next)
+      (FnvPost m₁ ((Act.start u d (fBody ps)).bind "w" m₁.next) (recordEv stk (.callIn fa [.mk 64 w] ops)) _)
+      (.stmt (bodyStmt ps) (.endBlock [m₁.next] .stop) ((Act.start u d (fBody ps)).bind "w" m₁.next)
         (recordEv stk (.callIn fa [.mk 64 w] ops))
         (storeMem (m₁.alloc 8 8 [] (.object true)).1 m₁.next 8 (convInt T .ulong (w.toNat : Int))))
     generalize hS : recordEv stk (.callIn fa [.mk 64 w] ops) = S
@@ -302,53 +302,53 @@ theorem fnv_body (us : List Ast.Program) (pr : Nat → VerifiedCC.C.Profile) (E 
     have hcb3 : ConsBelow M3 := hM3 ▸ hcb.alloc.storeMem
     have hn3 : M3.next = m₁.next + 1 := by rw [← hM3, storeMem_fields.2.2.1]; rfl
     clear hs hroomW hs' hroomW'
-    show Exec ⟨T, us, pr⟩ E lg (FnvPost m₁ (actW u d m₁.next) S _) (.stmt bodyStmt (.endBlock [m₁.next] .stop) (actW u d m₁.next) S M3)
-    have hAh : AllocLocals ⟨T, us, pr⟩ (actW u d m₁.next) M3 ["h"] ((actW u d m₁.next).bind "h" M3.next)
-        (M3.alloc 8 8 [] (.object true) .unit (regLikeIn fBody lvH)).1 [M3.next] :=
-      .cons (lv := lvH) (n := 8) rfl rfl (room_alloc hw3 hcb3 (show 0 < 8 by decide) (show 8 + 8 ≤ Mem.addrBound by decide)) .nil
+    show Exec ⟨T, us, pr⟩ E lg (FnvPost m₁ (actW ps u d m₁.next) S _) (.stmt (bodyStmt ps) (.endBlock [m₁.next] .stop) (actW ps u d m₁.next) S M3)
+    have hAh : AllocLocals ⟨T, us, pr⟩ (actW ps u d m₁.next) M3 ["h"] ((actW ps u d m₁.next).bind "h" M3.next)
+        (M3.alloc 8 8 [] (.object true) .unit (regLikeIn (fBody ps) (lvH ps))).1 [M3.next] :=
+      .cons (lv := (lvH ps)) (n := 8) rfl rfl (room_alloc hw3 hcb3 (show 0 < 8 by decide) (show 8 + 8 ≤ Mem.addrBound by decide)) .nil
     have hwh := (VerifiedCC.Proof.CStep.alloc_pres (allocLocals_one hAh |> fun _ =>
-      room_alloc (vol := []) (kind := .object true) (owner := .unit) (rl := regLikeIn fBody lvH) hw3 hcb3
+      room_alloc (vol := []) (kind := .object true) (owner := .unit) (rl := regLikeIn (fBody ps) (lvH ps)) hw3 hcb3
         (show 0 < 8 by decide) (show 8 + 8 ≤ Mem.addrBound by decide)) hw3).1
-    have hcH : CellAt (M3.alloc 8 8 [] (.object true) .unit (regLikeIn fBody lvH)).1 M3.next 8 8 :=
+    have hcH : CellAt (M3.alloc 8 8 [] (.object true) .unit (regLikeIn (fBody ps) (lvH ps))).1 M3.next 8 8 :=
       cellAt_alloc (by decide) (by decide) (by decide) (by decide)
     refine exec_block hAh ?_
-    generalize hMh : (M3.alloc 8 8 [] (.object true) .unit (regLikeIn fBody lvH)).1 = Mh at hwh hcH
+    generalize hMh : (M3.alloc 8 8 [] (.object true) .unit (regLikeIn (fBody ps) (lvH ps))).1 = Mh at hwh hcH
     have hcbh : ConsBelow Mh := hMh ▸ hcb3.alloc
     have hnh : Mh.next = M3.next + 1 := by rw [← hMh]; rfl
     have hw1 := minv_storeMem (v := 14695981039346656037) hcH hwh
     have hcb1 := hcbh.storeMem (b := M3.next) (n := 8) (v := 14695981039346656037)
     have hn1 : (storeMem Mh M3.next 8 14695981039346656037).next = M3.next + 1 := by rw [storeMem_fields.2.2.1, hnh]
     generalize hMh1 : storeMem Mh M3.next 8 14695981039346656037 = Mh1 at hw1 hcb1 hn1
-    have hAi : AllocLocals ⟨T, us, pr⟩ ((actW u d m₁.next).bind "h" M3.next) Mh1 ["i"]
-        (((actW u d m₁.next).bind "h" M3.next).bind "i" Mh1.next)
-        (Mh1.alloc 4 4 [] (.object true) .unit (regLikeIn fBody lvI)).1 [Mh1.next] :=
-      .cons (lv := lvI) (n := 4) rfl rfl (room_alloc hw1 hcb1 (show 0 < 4 by decide) (show 4 + 4 ≤ Mem.addrBound by decide)) .nil
-    have hcI : CellAt (Mh1.alloc 4 4 [] (.object true) .unit (regLikeIn fBody lvI)).1 Mh1.next 4 4 :=
+    have hAi : AllocLocals ⟨T, us, pr⟩ ((actW ps u d m₁.next).bind "h" M3.next) Mh1 ["i"]
+        (((actW ps u d m₁.next).bind "h" M3.next).bind "i" Mh1.next)
+        (Mh1.alloc 4 4 [] (.object true) .unit (regLikeIn (fBody ps) (lvI ps))).1 [Mh1.next] :=
+      .cons (lv := (lvI ps)) (n := 4) rfl rfl (room_alloc hw1 hcb1 (show 0 < 4 by decide) (show 4 + 4 ≤ Mem.addrBound by decide)) .nil
+    have hcI : CellAt (Mh1.alloc 4 4 [] (.object true) .unit (regLikeIn (fBody ps) (lvI ps))).1 Mh1.next 4 4 :=
       cellAt_alloc (by decide) (by decide) (by decide) (by decide)
     -- Through the two declarations, to the loop.
-    refine exec_nullSeq (exec_init (b := M3.next) (lv := lvH) (n := 8) (s := false) (al := 8) (by simp [Act.bind]) rfl rfl rfl rfl rfl hcH
+    refine exec_nullSeq (exec_init (b := M3.next) (lv := (lvH ps)) (n := 8) (s := false) (al := 8) (by simp [Act.bind]) rfl rfl rfl rfl rfl hcH
       (v := 14695981039346656037) rfl ?_)
     rw [hMh1]
-    refine exec_nullSeq (exec_block hAi (exec_nullSeq (exec_init (b := Mh1.next) (lv := lvI) (n := 4) (s := true) (al := 4) (by simp [Act.bind]) rfl
+    refine exec_nullSeq (exec_block hAi (exec_nullSeq (exec_init (b := Mh1.next) (lv := (lvI ps)) (n := 4) (s := true) (al := 4) (by simp [Act.bind]) rfl
       rfl rfl rfl rfl hcI (v := 0) rfl ?_)))
     -- The memory at the loop: `M0`, with `i` stored.
     have hne1 : M3.next ≠ Mh.next := by rw [hnh]; exact Nat.ne_of_lt (Nat.lt_succ_self _)
-    have hM0eq : (Mh1.alloc 4 4 [] (.object true) .unit (regLikeIn fBody lvI)).1 =
-        storeMem (Mh.alloc 4 4 [] (.object true) .unit (regLikeIn fBody lvI)).1 M3.next 8 14695981039346656037 := by
+    have hM0eq : (Mh1.alloc 4 4 [] (.object true) .unit (regLikeIn (fBody ps) (lvI ps))).1 =
+        storeMem (Mh.alloc 4 4 [] (.object true) .unit (regLikeIn (fBody ps) (lvI ps))).1 M3.next 8 14695981039346656037 := by
       rw [← hMh1, alloc_storeMem hne1]
     have hwM0 := (VerifiedCC.Proof.CStep.alloc_pres (room_alloc (vol := []) (kind := .object true) (owner := .unit)
-      (rl := regLikeIn fBody lvI) hw1 hcb1 (show 0 < 4 by decide) (show 4 + 4 ≤ Mem.addrBound by decide)) hw1).1
-    have hag : Agree m₁ (Mh1.alloc 4 4 [] (.object true) .unit (regLikeIn fBody lvI)).1 := by
+      (rl := regLikeIn (fBody ps) (lvI ps)) hw1 hcb1 (show 0 < 4 by decide) (show 4 + 4 ≤ Mem.addrBound by decide)) hw1).1
+    have hag : Agree m₁ (Mh1.alloc 4 4 [] (.object true) .unit (regLikeIn (fBody ps) (lvI ps))).1 := by
       have h1 : Agree m₁ M3 := hM3 ▸ ((Agree.refl m₁).alloc.storeMem (Nat.le_refl _))
       have h2 : Agree m₁ Mh := hMh ▸ h1.alloc
       have h3 : Agree m₁ Mh1 := hMh1 ▸ h2.storeMem (by rw [hn3]; exact Nat.le_succ _)
       exact h3.alloc
-    have hcH0 : CellAt (Mh1.alloc 4 4 [] (.object true) .unit (regLikeIn fBody lvI)).1 M3.next 8 8 :=
+    have hcH0 : CellAt (Mh1.alloc 4 4 [] (.object true) .unit (regLikeIn (fBody ps) (lvI ps))).1 M3.next 8 8 :=
       cellAt_alloc_ne (by rw [hn1]; exact Nat.ne_of_lt (Nat.lt_succ_self _)) (hMh1 ▸ cellAt_storeMem hcH)
-    have hidem : storeMem (Mh1.alloc 4 4 [] (.object true) .unit (regLikeIn fBody lvI)).1 M3.next 8 14695981039346656037
-        = (Mh1.alloc 4 4 [] (.object true) .unit (regLikeIn fBody lvI)).1 := by
+    have hidem : storeMem (Mh1.alloc 4 4 [] (.object true) .unit (regLikeIn (fBody ps) (lvI ps))).1 M3.next 8 14695981039346656037
+        = (Mh1.alloc 4 4 [] (.object true) .unit (regLikeIn (fBody ps) (lvI ps))).1 := by
       rw [hM0eq, storeMem_storeMem]
-    have hcW0 : cellVal (Mh1.alloc 4 4 [] (.object true) .unit (regLikeIn fBody lvI)).1 m₁.next 8 false 8 =
+    have hcW0 : cellVal (Mh1.alloc 4 4 [] (.object true) .unit (regLikeIn (fBody ps) (lvI ps))).1 m₁.next 8 false 8 =
         some (w.toNat : Int) := by
       have h1 : m₁.next ≠ Mh1.next := by rw [hn1, hn3]; bomega
       have h2 : m₁.next ≠ M3.next := by rw [hn3]; bomega
@@ -358,12 +358,12 @@ theorem fnv_body (us : List Ast.Program) (pr : Nat → VerifiedCC.C.Profile) (E 
         rw [convInt_ulong]; have : w.toNat < 2 ^ 64 := w.isLt
         exact Int.emod_eq_of_lt (by omega) (by show (w.toNat : Int) < ((2 ^ 64 : Nat) : Int); omega)
       rw [e1, wrap_u64]; rfl
-    have hn0 : (Mh1.alloc 4 4 [] (.object true) .unit (regLikeIn fBody lvI)).1.next = m₁.next + 3 := by
+    have hn0 : (Mh1.alloc 4 4 [] (.object true) .unit (regLikeIn (fBody ps) (lvI ps))).1.next = m₁.next + 3 := by
       show Mh1.next + 1 = _; rw [hn1, hn3]
     have hiB : Mh1.next = m₁.next + 2 := by rw [hn1, hn3]
     have hhB : M3.next = m₁.next + 1 := hn3
     clear hM0eq hcbh hcb3 hcH hwh hcb1
-    generalize hM0 : (Mh1.alloc 4 4 [] (.object true) .unit (regLikeIn fBody lvI)).1 = M0 at hcI hwM0 hag hcH0 hidem hcW0 hn0
+    generalize hM0 : (Mh1.alloc 4 4 [] (.object true) .unit (regLikeIn (fBody ps) (lvI ps))).1 = M0 at hcI hwM0 hag hcH0 hidem hcW0 hn0
     rw [hiB, hhB] at *
     clear hAh hAi hiB hhB hne1 hn1 hnh hMh hMh1 hM0
     generalize hP : m₁.next = P at *

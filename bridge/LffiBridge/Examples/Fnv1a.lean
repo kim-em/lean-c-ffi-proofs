@@ -62,7 +62,14 @@ theorem unit_wellTyped : Check.WellTyped Target.x86_64_linux unit.elaborated.pro
 
 /-! ### Its AST -/
 
-def ps (l c o : Nat) : SrcPos := { file := "src/fnv1a_stdint.c", line := l, col := c, offset := o }
+/-- The source positions of `src/fnv1a_stdint.c`'s unit, by line, column
+and offset there. The AST below takes its positions from a function of
+these (`ps`), so that the same proofs cover the unit of `src/fnv1a.c`,
+whose positions are a shift of these (`psLeanH`,
+`Examples/Fnv1aLeanH.lean`). -/
+def psStdint (l c o : Nat) : SrcPos := { file := "src/fnv1a_stdint.c", line := l, col := c, offset := o }
+
+variable (ps : Nat → Nat → Nat → SrcPos)
 
 def u64 : QualType := .mk (.int .ulong) {} (some "uint64_t")
 def ulong : QualType := .mk (.int .ulong) {} none
@@ -92,30 +99,30 @@ def mulIE : Expr :=
   .mk (.arith .mul (.signed 32) (.mk (.intConst 8) tInt .rvalue (ps 17 17 2331)) (rd "i" tInt (ps 17 21 2335)) false)
     tInt .rvalue (ps 17 19 2333)
 /-- `w >> (8 * i)`. -/
-def shiftE : Expr := .mk (.arith .shr (.unsigned 64) (rd "w" u64 (ps 17 11 2325)) mulIE false) u64 .rvalue (ps 17 13 2327)
+def shiftE : Expr := .mk (.arith .shr (.unsigned 64) (rd "w" u64 (ps 17 11 2325)) (mulIE ps) false) u64 .rvalue (ps 17 13 2327)
 /-- `0xff`, converted to `uint64_t`. -/
 def c255E : Expr :=
   .mk (.conv .usualArith (.mk (.intConst 255) tInt .rvalue (ps 17 27 2341)) false false) ulong .rvalue (ps 17 27 2341)
 /-- `(w >> (8 * i)) & 0xff`. -/
-def byteE : Expr := .mk (.arith .bitAnd (.unsigned 64) shiftE c255E false) ulong .rvalue (ps 17 25 2339)
+def byteE : Expr := .mk (.arith .bitAnd (.unsigned 64) (shiftE ps) (c255E ps) false) ulong .rvalue (ps 17 25 2339)
 /-- `h ^= (w >> (8 * i)) & 0xff`. -/
 def xorE : Expr :=
-  .mk (.compoundAssign .bitXor (.unsigned 64) (var "h" u64 (ps 17 5 2319)) byteE ulong .usualArith .assign false) ulong
+  .mk (.compoundAssign .bitXor (.unsigned 64) (var "h" u64 (ps 17 5 2319)) (byteE ps) ulong .usualArith .assign false) ulong
     .rvalue (ps 17 7 2321)
 /-- `h *= 0x100000001b3ULL`. -/
 def mulE : Expr :=
   .mk (.compoundAssign .mul (.unsigned 64) (var "h" u64 (ps 18 5 2351))
     (.mk (.intConst 1099511628211) ullong .rvalue (ps 18 10 2356)) ullong .usualArith .assign false) ulong .rvalue
     (ps 18 7 2353)
-def loopBody : Stmt := .block #[] #[.expr xorE, .expr mulE]
-def loop : Stmt := .for (some condE) (some incI) loopBody (.decl #["i"])
+def loopBody : Stmt := .block #[] #[.expr (xorE ps), .expr (mulE ps)]
+def loop : Stmt := .for (some (condE ps)) (some (incI ps)) (loopBody ps) (.decl #["i"])
 def retE : Expr := rd "h" u64 (ps 20 10 2387)
 def bodyStmt : Stmt :=
-  .block #["h"] #[.init "h" #[.store #[] initH], .block #["i"] #[.init "i" #[.store #[] initI], loop], .ret (some retE)]
+  .block #["h"] #[.init "h" #[.store #[] (initH ps)], .block #["i"] #[.init "i" #[.store #[] (initI ps)], (loop ps)], .ret (some (retE ps))]
 
 def fBody : FunctionBody :=
-  { params := #[{ var := lvW, incoming := u64, fenvAccess := false }], locals := #[lvH, lvI], knr := false,
-    body := bodyStmt }
+  { params := #[{ var := (lvW ps), incoming := u64, fenvAccess := false }], locals := #[(lvH ps), (lvI ps)], knr := false,
+    body := (bodyStmt ps) }
 
 def fType : FunType := .mk u64 [u64] false true
 
@@ -126,7 +133,7 @@ def dF : FunctionDecl := prog.functions[0]!
 
 -- It is the unit's one function, with this body, type and linkage.
 #guard prog.functions.size == 1
-#guard (dF.body == some fBody, dF.type == fType, dF.linkage == .external, dF.definition == .external, dF.noreturn,
+#guard (dF.body == some (fBody psStdint), dF.type == fType, dF.linkage == .external, dF.definition == .external, dF.noreturn,
   dF.symbol == "lffi_fnv1a_word") == (true, true, true, true, false, true)
 
 end LffiBridge.Examples.Fnv1a
