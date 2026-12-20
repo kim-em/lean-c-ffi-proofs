@@ -37,7 +37,7 @@ target cRecords : Unit := do
   let dir : System.FilePath := __dir__
   job.mapM fun path => do
     let mut digests := #[]
-    for m in #["c/lffi.json"] do
+    for m in #["c/lffi.json", "c/lean.json"] do
       digests := digests.push (← captureProc
         { cmd := path.toString, args := #["check", "--sysroot", sysroot.toString, m], cwd := dir })
     setTrace (.ofHash (pureHash digests) "cfrontend records")
