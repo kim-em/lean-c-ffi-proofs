@@ -19,7 +19,7 @@ job runs it, in the pinned header environment. Once `usr` is bound, the
 direct commands are
 
 ```
-lake build                 # about 3 s once the dependencies are cached
+lake build                 # about 3 s when the bridge itself is built already
 lake lean Axioms.lean      # #print axioms for the results
 ```
 
@@ -352,6 +352,14 @@ The kernel checks the bodies of both functions, `funDecls`, `funDefs`,
 `lffi_rotl`'s `funDefIn` and `resolve`, and the declarations' types,
 symbols, linkage and `_Noreturn`. The statement module takes 12 s; its
 `WellTyped` conjunct 41 s.
+
+Both lean.h statements are about one unit each. Startup
+(`StartupFixtures`), the combined link (`Link`) and the shared image
+(`FixturesImage`) are proved for the `<stdint.h>` units only.
+`scripts/check-bridge.sh` checks that `c/src/fnv1a.c` and `siphash13.c`
+are `c/csrc/src`'s files byte for byte; they are frozen separately, under
+`c/lean.json`, which (unlike `c/csrc/lean.json`) does not set
+`minimalMath`.
 
 ## Internal calls: the function-block obstruction (`Logic/FnBlocks.lean`, `Examples/NoFnBlock.lean`)
 

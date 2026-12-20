@@ -33,8 +33,9 @@ user trusts, and [STATUS.md](STATUS.md) for what exists.
   compiler repins its frontend (lean-verified-c-compiler #728). Its
   FNV-1a and SipHash-1-3 proofs cover both a `<stdint.h>` copy of each
   fixture and the fixture as written, with `<lean/lean.h>`, each frozen
-  in `bridge/`; neither is about `c`'s own frozen units (decision 19,
-  STATUS.md).
+  in `bridge/`, as single-unit statements (startup, the combined link and
+  the shared image are checked for the `<stdint.h>` units only); neither
+  is about `c`'s own frozen units (decision 19, STATUS.md).
   [bridge/README.md](bridge/README.md) describes it.
 - `scripts/`: the checks below.
 
