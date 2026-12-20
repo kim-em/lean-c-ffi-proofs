@@ -37,7 +37,9 @@ theorem unit_intake : (intake unit).2 = #[] := by
 the same, three lines higher, after lean.h's preprocessed bytes. The
 frontend's offsets after the `LFFI_SIPROUND` definition (stdint lines
 18–24) are 7 bytes lower in this unit than before it, relative to the
-stdint unit's. -/
+stdint unit's: offsets count the preprocessed unit's bytes, which the
+skipped multi-line definition fills in differently (lean-c-frontend #402
+makes them offsets in the original file). -/
 def psLeanH (l c o : Nat) : SrcPos :=
   { file := "src/siphash13.c", line := l - 3, col := c, offset := o + if l ≤ 16 then 209759 else 209752 }
 

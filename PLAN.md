@@ -656,8 +656,11 @@ is, not how much of it remains.
      the same at both commits. Each `<stdint.h>` fixture unit proves it
      with one `decide +kernel` of the frontend's checker, in at most 4 s
      of kernel time (0.4 s for `lffi_xor`, 0.9 s for FNV-1a, 3.7 s for
-     SipHash-1-3). A `lean.h` unit proves it in parts, as `c`'s tests do
-     (about 30 s of wall time).
+     SipHash-1-3). The bridge's `lean.h` units (FNV-1a and SipHash-1-3
+     as written) prove it the same way, in about 41 s each, nearly all
+     of it lean.h's `static inline` bodies (lean-c-frontend #409, #410
+     are to make it cheap); `c`'s tests prove it in parts (about 30 s
+     of wall time).
 
   In the same form, `ends` is a predicate over the invocation's trace,
   whose last event is the process end (`C.CallSpec.ends`'s shape), rather
