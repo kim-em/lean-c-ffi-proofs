@@ -93,7 +93,14 @@ theorem unit_wellTyped : Check.WellTyped Target.x86_64_linux unit.elaborated.pro
 Written with builders whose positions are given in the order the AST
 prints them (post-order). -/
 
-def ps (l c o : Nat) : SrcPos := { file := "src/siphash13_stdint.c", line := l, col := c, offset := o }
+/-- The source positions of `src/siphash13_stdint.c`. -/
+def psStdint (l c o : Nat) : SrcPos := { file := "src/siphash13_stdint.c", line := l, col := c, offset := o }
+
+/- The AST below takes its source positions from `ps` (line, column,
+offset), so that it describes any unit with this text at some place:
+`psStdint` for `src/siphash13_stdint.c`, and `SipHashLeanH.psLeanH` for
+`src/siphash13.c`, which includes `<lean/lean.h>`. -/
+variable (ps : Nat → Nat → Nat → SrcPos)
 
 def u64 : QualType := .mk (.int .ulong) {} (some "uint64_t")
 def ulong : QualType := .mk (.int .ulong) {} none
@@ -127,8 +134,8 @@ def lvX : LocalVar := { name := "x", source := "x", type := u64, align := 8, loc
 def lvB : LocalVar := { name := "b", source := "b", type := tInt, align := 4, loc := ps 16 43 2256 }
 
 def rBody : FunctionBody :=
-  { params := #[{ var := lvX, incoming := u64, fenvAccess := false }, { var := lvB, incoming := tInt, fenvAccess := false }],
-    locals := #[], knr := false, body := .block #[] #[.ret (some rotlE)] }
+  { params := #[{ var := (lvX ps), incoming := u64, fenvAccess := false }, { var := (lvB ps), incoming := tInt, fenvAccess := false }],
+    locals := #[], knr := false, body := .block #[] #[.ret (some (rotlE ps))] }
 
 def rSym : Sym := ⟨some 0, "lffi_rotl"⟩
 
@@ -209,7 +216,7 @@ def rposs : List (List SrcPos) := [
 ]
 
 /-- The positions of round `r`. -/
-def rpos (r : Nat) (i : Nat) : SrcPos := ((rposs.getD r []).getD i default)
+def rpos (r : Nat) (i : Nat) : SrcPos := (((rposs ps).getD r []).getD i default)
 
 /-- The body's statements (`c/src/siphash13_stdint.c`, lines 27–36). -/
 def stmts : List Stmt := [
@@ -219,15 +226,15 @@ def stmts : List Stmt := [
   initXor "v3" "k1" 8387220255154660723 (ps 30 17 2540) (ps 30 17 2540) (ps 30 17 2540) (ps 30 22 2545) (ps 30 20 2543) (ps 30 20 2543),
   initB (ps 31 26 2593) (ps 31 26 2593) (ps 31 31 2598) (ps 31 28 2595),
   cmpV .bitXor "v3" "m" (ps 32 3 2604) (ps 32 9 2610) (ps 32 9 2610) (ps 32 6 2607),
-  roundS (rpos 0),
+  roundS ((rpos ps) 0),
   cmpV .bitXor "v0" "m" (ps 32 27 2855) (ps 32 33 2861) (ps 32 33 2861) (ps 32 30 2858),
   cmpV .bitXor "v3" "b" (ps 33 3 2866) (ps 33 9 2872) (ps 33 9 2872) (ps 33 6 2869),
-  roundS (rpos 1),
+  roundS ((rpos ps) 1),
   cmpV .bitXor "v0" "b" (ps 33 27 3117) (ps 33 33 3123) (ps 33 33 3123) (ps 33 30 3120),
   cmpFF (ps 34 3 3128) (ps 34 9 3134) (ps 34 9 3134) (ps 34 6 3131),
-  roundS (rpos 2),
-  roundS (rpos 3),
-  roundS (rpos 4),
+  roundS ((rpos ps) 2),
+  roundS ((rpos ps) 3),
+  roundS ((rpos ps) 4),
   retS (ps 36 10 3877) (ps 36 10 3877) (ps 36 15 3882) (ps 36 15 3882) (ps 36 13 3880) (ps 36 20 3887) (ps 36 20 3887) (ps 36 18 3885) (ps 36 25 3892) (ps 36 25 3892) (ps 36 23 3890)
 ]
 
@@ -240,12 +247,12 @@ def lvV2 : LocalVar := { name := "v2", source := "v2", type := u64, align := 8, 
 def lvV3 : LocalVar := { name := "v3", source := "v3", type := u64, align := 8, loc := ps 30 12 2535 }
 def lvBB : LocalVar := { name := "b", source := "b", type := u64, align := 8, loc := ps 31 12 2579 }
 
-def bodyStmt : Stmt := .block #["v0", "v1", "v2", "v3", "b"] stmts.toArray
+def bodyStmt : Stmt := .block #["v0", "v1", "v2", "v3", "b"] (stmts ps).toArray
 
 def fBody : FunctionBody :=
-  { params := #[{ var := lvK0, incoming := u64, fenvAccess := false }, { var := lvK1, incoming := u64, fenvAccess := false },
-      { var := lvM, incoming := u64, fenvAccess := false }],
-    locals := #[lvV0, lvV1, lvV2, lvV3, lvBB], knr := false, body := bodyStmt }
+  { params := #[{ var := (lvK0 ps), incoming := u64, fenvAccess := false }, { var := (lvK1 ps), incoming := u64, fenvAccess := false },
+      { var := (lvM ps), incoming := u64, fenvAccess := false }],
+    locals := #[(lvV0 ps), (lvV1 ps), (lvV2 ps), (lvV3 ps), (lvBB ps)], knr := false, body := (bodyStmt ps) }
 
 def fType : FunType := .mk u64 [u64, u64, u64] false true
 
@@ -258,9 +265,9 @@ def dF : FunctionDecl := prog.functions[1]!
 -- They are `lffi_rotl` (static) and `lffi_siphash13`, with these bodies, types and linkages.
 #guard prog.functions.size == 2
 #guard prog.globals.size == 0
-#guard (dR.body == some rBody, dR.type == rotlFT, dR.linkage == .internal, dR.noreturn,
+#guard (dR.body == some (rBody psStdint), dR.type == rotlFT, dR.linkage == .internal, dR.noreturn,
   dR.symbol == "lffi_rotl") == (true, true, true, false, true)
-#guard (dF.body == some fBody, dF.type == fType, dF.linkage == .external, dF.definition == .external, dF.noreturn,
+#guard (dF.body == some (fBody psStdint), dF.type == fType, dF.linkage == .external, dF.definition == .external, dF.noreturn,
   dF.symbol == "lffi_siphash13") == (true, true, true, true, false, true)
 
 end LffiBridge.Examples.SipHash

@@ -13,6 +13,9 @@ import LffiBridge.Examples.SipHashStmts
 namespace LffiBridge.Examples.SipHash
 open LeanCFrontend LeanCFrontend.Ast VerifiedCC.C VerifiedCC.Logic LffiBridge.Logic
 
+-- The source positions of the unit (`SipHash.lean`).
+variable {ps : Nat → Nat → Nat → SrcPos}
+
 /-- The words after a round: `v0`–`v3` (words 3–6) through `sipRound`. -/
 def roundV (V : Nat → UInt64) : Nat → UInt64 := fun j =>
   if j = 3 then (sipRound ⟨V 3, V 4, V 5, V 6⟩).v0 else
@@ -26,8 +29,8 @@ variable {us : List Ast.Program} {pr : Nat → VerifiedCC.C.Profile} {E : EnvSpe
   {m₁ : Mem} {P : Nat} {V : Nat → UInt64} {M : Mem} {d : FunctionDecl} {bf : BlockId}
 
 /-- **One `LFFI_SIPROUND`.** -/
-theorem st_round (Pp : Nat → SrcPos) (hR : RotlAt ⟨T, us, pr⟩ m₁ d bf) (hcb : ConsBelow m₁)
-    (hM : SM m₁ P 8 V M) (ha : a.body = fBody) (hu : a.unit = 0)
+theorem st_round (Pp : Nat → SrcPos) (hR : (RotlAt ps) ⟨T, us, pr⟩ m₁ d bf) (hcb : ConsBelow m₁)
+    (hM : SM m₁ P 8 V M) (ha : a.body = (fBody ps)) (hu : a.unit = 0)
     (h0 : a.locals "v0" = some (P + 3)) (h1 : a.locals "v1" = some (P + 4))
     (h2 : a.locals "v2" = some (P + 5)) (h3 : a.locals "v3" = some (P + 6))
     (h : ∀ M', SM m₁ P 8 (roundV V) M' → Exec ⟨T, us, pr⟩ E log Q (.stmt .null kk a stk M')) :

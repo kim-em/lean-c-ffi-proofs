@@ -18,6 +18,9 @@ import LffiBridge.Logic.Calls.AssignInternal
 namespace LffiBridge.Examples.SipHash
 open LeanCFrontend LeanCFrontend.Ast VerifiedCC.C VerifiedCC.Logic LffiBridge.Logic
 
+-- The source positions of the unit (`SipHash.lean`).
+variable {ps : Nat → Nat → Nat → SrcPos}
+
 /-! ### The memory -/
 
 /-- `V` with word `i` replaced by `x`. -/
@@ -150,9 +153,9 @@ section
 variable {us : List Ast.Program} {pr : Nat → VerifiedCC.C.Profile} {a : Act}
 
 /-- No object of `lffi_siphash13` is `volatile`. -/
-theorem declVol_f (ha : a.body = fBody) (x : String) : declVol ⟨⟨T, us, pr⟩, a⟩ (.local x) = false := by
+theorem declVol_f (ha : a.body = (fBody ps)) (x : String) : declVol ⟨⟨T, us, pr⟩, a⟩ (.local x) = false := by
   simp only [declVol, Act.localVar, ha]
-  cases h : List.find? (fun lv => lv.name == x) (fBody.params.toList.map (·.var) ++ fBody.locals.toList) with
+  cases h : List.find? (fun lv => lv.name == x) ((fBody ps).params.toList.map (·.var) ++ (fBody ps).locals.toList) with
   | none => rfl
   | some lv =>
     have hm := List.mem_of_find?_eq_some h
@@ -160,11 +163,11 @@ theorem declVol_f (ha : a.body = fBody) (x : String) : declVol ⟨⟨T, us, pr�
       List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hm
     rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
 
-theorem read_f (ha : a.body = fBody) {x : String} {b : Nat} (hb : a.locals x = some b) (m : Mem) :
+theorem read_f (ha : a.body = (fBody ps)) {x : String} {b : Nat} (hb : a.locals x = some b) (m : Mem) :
     readVal ⟨⟨T, us, pr⟩, a⟩ m (.local x) u64 = cellVal m b 8 false 8 :=
   readVal_eq rfl (declVol_f ha x) (by simp [refBlock, hb]) rfl
 
-theorem pv_rdP (ha : a.body = fBody) {x : String} {b : Nat} (hb : a.locals x = some b) {m : Mem} {w : Int}
+theorem pv_rdP (ha : a.body = (fBody ps)) {x : String} {b : Nat} (hb : a.locals x = some b) {m : Mem} {w : Int}
     (hc : cellVal m b 8 false 8 = some w) (p₁ p₂ : SrcPos) :
     pureVal ⟨⟨T, us, pr⟩, a⟩ m (rdP x p₁ p₂) = some w := by
   show readVal _ m (.local x) u64 = _; rw [read_f ha hb, hc]
@@ -180,7 +183,7 @@ variable {us : List Ast.Program} {pr : Nat → VerifiedCC.C.Profile} {E : EnvSpe
 
 /-- **`x op= e`** for a word `e`. -/
 theorem st_cmpE {o : ArithOp} (ho : o = .add ∨ o = .bitXor) {x : String} {i : Nat} {rhs : Ast.Expr} {Y : UInt64}
-    {p₀ p₃ : SrcPos} (hM : SM m₁ P 8 V M) (ha : a.body = fBody) (hx : a.locals x = some (P + i)) (hi : i < 8)
+    {p₀ p₃ : SrcPos} (hM : SM m₁ P 8 V M) (ha : a.body = (fBody ps)) (hx : a.locals x = some (P + i)) (hi : i < 8)
     (hv : pureVal ⟨⟨T, us, pr⟩, a⟩ M rhs = some (Y.toNat : Int))
     (h : ∀ M', SM m₁ P 8 (upd V i (uop o (V i) Y)) M' → Exec ⟨T, us, pr⟩ E log Q (.stmt .null kk a stk M')) :
     Exec ⟨T, us, pr⟩ E log Q (.stmt (.expr (.mk (.compoundAssign o (.unsigned 64) (var x u64 p₀) rhs ulong .usualArith
@@ -199,7 +202,7 @@ theorem st_cmpE {o : ArithOp} (ho : o = .add ∨ o = .bitXor) {x : String} {i : 
 
 /-- **`x op= y`** (`cmpV`). -/
 theorem st_cmpV {o : ArithOp} (ho : o = .add ∨ o = .bitXor) {x y : String} {i j : Nat} {p₀ p₁ p₂ p₃ : SrcPos}
-    (hM : SM m₁ P 8 V M) (ha : a.body = fBody) (hx : a.locals x = some (P + i)) (hi : i < 8)
+    (hM : SM m₁ P 8 V M) (ha : a.body = (fBody ps)) (hx : a.locals x = some (P + i)) (hi : i < 8)
     (hy : a.locals y = some (P + j)) (hj : j < 8)
     (h : ∀ M', SM m₁ P 8 (upd V i (uop o (V i) (V j))) M' → Exec ⟨T, us, pr⟩ E log Q (.stmt .null kk a stk M')) :
     Exec ⟨T, us, pr⟩ E log Q (.stmt (cmpV o x y p₀ p₁ p₂ p₃) kk a stk M) :=
@@ -207,7 +210,7 @@ theorem st_cmpV {o : ArithOp} (ho : o = .add ∨ o = .bitXor) {x y : String} {i 
 
 /-- **`v2 ^= 0xff`** (`cmpFF`). -/
 theorem st_cmpFF {i : Nat} {p₀ p₁ p₂ p₃ : SrcPos}
-    (hM : SM m₁ P 8 V M) (ha : a.body = fBody) (hx : a.locals "v2" = some (P + i)) (hi : i < 8)
+    (hM : SM m₁ P 8 V M) (ha : a.body = (fBody ps)) (hx : a.locals "v2" = some (P + i)) (hi : i < 8)
     (h : ∀ M', SM m₁ P 8 (upd V i (V i ^^^ 255)) M' → Exec ⟨T, us, pr⟩ E log Q (.stmt .null kk a stk M')) :
     Exec ⟨T, us, pr⟩ E log Q (.stmt (cmpFF p₀ p₁ p₂ p₃) kk a stk M) :=
   st_cmpE (Y := 255) (.inr rfl) hM ha hx hi (by
@@ -218,7 +221,7 @@ theorem st_cmpFF {i : Nat} {p₀ p₁ p₂ p₃ : SrcPos}
 
 /-- **`uint64_t x = k ^ C;`** (`initXor`), the `n`-th object. -/
 theorem st_initXor {x k : String} {c : Int} {C : UInt64} (hC : c = (C.toNat : Int)) {n j : Nat} {lv : LocalVar}
-    {p₀ p₁ p₂ p₃ p₄ p₅ : SrcPos} (hM : SM m₁ P n V M) (hn : n < 8) (ha : a.body = fBody)
+    {p₀ p₁ p₂ p₃ p₄ p₅ : SrcPos} (hM : SM m₁ P n V M) (hn : n < 8) (ha : a.body = (fBody ps))
     (hx : a.locals x = some (P + n)) (hlv : a.localVar x = some lv) (hlt : lv.type = u64)
     (hk : a.locals k = some (P + j)) (hj : j < n)
     (h : ∀ M', SM m₁ P (n + 1) (upd V n (V j ^^^ C)) M' → Exec ⟨T, us, pr⟩ E log Q (.stmt .null kk a stk M')) :
@@ -266,7 +269,7 @@ theorem st_initB {n : Nat} {lv : LocalVar} {p₀ p₁ p₂ p₃ : SrcPos} (hM : 
     (h _ (hM.init hn _))
 
 /-- The return's value, `v0 ^ v1 ^ v2 ^ v3`. -/
-theorem pv_retE (ha : a.body = fBody) {b₀ b₁ b₂ b₃ : Nat} (h₀ : a.locals "v0" = some b₀) (h₁ : a.locals "v1" = some b₁)
+theorem pv_retE (ha : a.body = (fBody ps)) {b₀ b₁ b₂ b₃ : Nat} (h₀ : a.locals "v0" = some b₀) (h₁ : a.locals "v1" = some b₁)
     (h₂ : a.locals "v2" = some b₂) (h₃ : a.locals "v3" = some b₃) {W₀ W₁ W₂ W₃ : UInt64}
     (c₀ : cellVal M b₀ 8 false 8 = some (W₀.toNat : Int)) (c₁ : cellVal M b₁ 8 false 8 = some (W₁.toNat : Int))
     (c₂ : cellVal M b₂ 8 false 8 = some (W₂.toNat : Int)) (c₃ : cellVal M b₃ 8 false 8 = some (W₃.toNat : Int))
@@ -288,13 +291,13 @@ end
 /-- **Where `lffi_rotl` is**: in unit 0 of the link its name resolves to
 the block `bf`, below the entry memory's `next`, which in that memory is
 a live function block of `lffi_rotl`; its definition `d` there has the
-type `rotlFT` and the body `rBody`, internal linkage, and is not
+type `rotlFT` and the body `rBody ps``, internal linkage, and is not
 `_Noreturn`. -/
-structure RotlAt (L : Linked) (m₁ : Mem) (d : FunctionDecl) (bf : BlockId) : Prop where
+structure RotlAt (ps : Nat → Nat → Nat → SrcPos) (L : Linked) (m₁ : Mem) (d : FunctionDecl) (bf : BlockId) : Prop where
   res : L.resolve 0 "lffi_rotl" = some bf
   lt : bf < m₁.next
   blk : ∃ blk, m₁.blocks bf = some blk ∧ blk.alive = true ∧ blk.kind = .function (some 0) "lffi_rotl"
-  defn : L.funDefIn 0 "lffi_rotl" = some (d, rBody)
+  defn : L.funDefIn 0 "lffi_rotl" = some (d, (rBody ps))
   ty : d.type = rotlFT
   nr : d.noreturn = false
   lk : d.linkage = .internal
@@ -306,7 +309,7 @@ variable {us : List Ast.Program} {pr : Nat → VerifiedCC.C.Profile} {E : EnvSpe
 
 /-- The room for `lffi_rotl`'s parameters, bound to `X` and `K`. -/
 theorem rotl_bind (hw : MInv M) (hcb : ConsBelow M) (X K : Int) :
-    ∃ a' m' bs, BindParams ⟨T, us, pr⟩ (Act.start 0 d rBody) M rBody.params.toList [.int X, .int K] a' m' bs := by
+    ∃ a' m' bs, BindParams ⟨T, us, pr⟩ (Act.start 0 d (rBody ps)) M (rBody ps).params.toList [.int X, .int K] a' m' bs := by
   have hroom1 := room_alloc (size := 8) (align := 8) (vol := []) (kind := .object true) (owner := .unit) (rl := false)
     hw hcb (by decide) (by decide)
   have hcX : CellAt (M.alloc 8 8 [] (.object true)).1 M.next 8 8 :=
@@ -326,8 +329,8 @@ theorem rotl_bind (hw : MInv M) (hcb : ConsBelow M) (X K : Int) :
 
 /-- **`x = lffi_rotl(x, K);`** (`callS`), for `13 ≤ K ≤ 32`. -/
 theorem st_callS {x : String} {i : Nat} {c : Int} (K : Nat) (hc : c = K) (hK0 : 13 ≤ K) (hK1 : K ≤ 32)
-    {p₀ p₁ p₂ p₃ p₄ p₅ p₆ p₇ : SrcPos} (hR : RotlAt ⟨T, us, pr⟩ m₁ d bf) (hcb : ConsBelow m₁)
-    (hM : SM m₁ P 8 V M) (ha : a.body = fBody) (hu : a.unit = 0) (hx : a.locals x = some (P + i)) (hi : i < 8)
+    {p₀ p₁ p₂ p₃ p₄ p₅ p₆ p₇ : SrcPos} (hR : (RotlAt ps) ⟨T, us, pr⟩ m₁ d bf) (hcb : ConsBelow m₁)
+    (hM : SM m₁ P 8 V M) (ha : a.body = (fBody ps)) (hu : a.unit = 0) (hx : a.locals x = some (P + i)) (hi : i < 8)
     (h : ∀ M', SM m₁ P 8 (upd V i (rotl (V i) K.toUInt64)) M' → Exec ⟨T, us, pr⟩ E log Q (.stmt .null kk a stk M')) :
     Exec ⟨T, us, pr⟩ E log Q (.stmt (callS x c p₀ p₁ p₂ p₃ p₄ p₅ p₆ p₇) kk a stk M) := by
   subst hc
@@ -339,9 +342,9 @@ theorem st_callS {x : String} {i : Nat} {c : Int} (K : Nat) (hc : c = K) (hK0 : 
     simp only [refBlock, hu]; exact hR.res
   have hcompat : Linked.CompatTy ⟨T, us, pr⟩ 0 a.unit (.function d.type) (.function rotlFT) := by
     rw [hu, hR.ty]; exact Linked.compatTy_none rfl
-  have hargs : ArgsOK T (Linked.CompatTy ⟨T, us, pr⟩ a.unit 0) (!rotlFT.prototyped && rBody.knr) d.type.variadic
+  have hargs : ArgsOK T (Linked.CompatTy ⟨T, us, pr⟩ a.unit 0) (!rotlFT.prototyped && (rBody ps).knr) d.type.variadic
       (#[rdP x p₃ p₄, .mk (.intConst (K : Int)) tInt .rvalue p₅].toList.map (·.ty.ty))
-      (rBody.params.toList.map (·.incoming.ty.nonAtomic)) [.int ((V i).toNat : Int), .int (K : Int)] := by
+      ((rBody ps).params.toList.map (·.incoming.ty.nonAtomic)) [.int ((V i).toNat : Int), .int (K : Int)] := by
     rw [hu, hR.ty]
     exact .cons (.inl (Linked.compatTy_none rfl)) (.cons (.inl (Linked.compatTy_none rfl)) .nil)
   have hcall := assignCall_internal (L := ⟨T, us, pr⟩) (a := a) (E := E) (log := log) (c := .discard) (k := kk)
