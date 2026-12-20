@@ -1218,8 +1218,13 @@ Phases are those of the four-repository plan, shared with
      owned by the caller with its field transferred; `Spec` relates the
      decoded value or error to the Lean function's outcome. On
      lean-object-model #39 (the export boundary of these monads) and
-     its `IO.Error` `LeanRepr` (at least `userError`'s `String`). Not at
-     milestone 1: its scalar results stay pure.
+     #61 (`LeanRepr IO.Error` for its 19 constructors, `userError` tag
+     18 with its `String`; the read lemmas `ValueAt.estOut_*`,
+     `EIOResult.ok_reads` and `EIOResult.error_reads`, to the field at
+     `p + 8`). The caller owning the result, its field holding the
+     value or error, is stated here, in `LeanFnSpec.own`'s shape through
+     `RCBalanced.produced`. Not at milestone 1: its scalar results stay
+     pure.
    - lean-object-model states the `m_rc` premise, with its codegen
      check (its decision 32 b; the relaxed-atomic RC proposal is
      drafted, not to be opened).
