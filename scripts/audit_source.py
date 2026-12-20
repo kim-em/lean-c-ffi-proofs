@@ -12,7 +12,7 @@ string literals (including raw strings r"..." / r#"..."#) and character
 literals only so that comment markers inside them do not start comments.
 Their contents are still scanned, which is conservative: an interpolated
 string's terms are code. An interpolated string's terms may hold strings
-of their own (`string_end`). It reports these forbidden tokens: `sorry`,
+of their own (`string_end`), as the terms of `s!`, `m!` and `f!` strings. It reports these forbidden tokens: `sorry`,
 `sorryAx`, `admit`, `axiom`, `opaque`, `native_decide`, `native` (for `+native` and
 `(config := { native := true })`), `extern`, `implemented_by`,
 `ofReduceBool` and `reduceBool`. Also checks the licence header. Exits 1 on any finding,
@@ -23,7 +23,9 @@ import sys
 
 HEADER = "/-\nCopyright (c) 2026 Lean FRO, LLC.\nReleased under the Apache License 2.0; see LICENSE and NOTICE.\n-/\n"
 FORBIDDEN = re.compile(
-    r"(?<![A-Za-z0-9_.'!?])(sorry|sorryAx|admit|axiom|opaque|native_decide|native|extern|implemented_by|ofReduceBool|reduceBool)(?![A-Za-z0-9_'!?])")
+    r"(?<![A-Za-z0-9_.'!?])(sorry|admit|axiom|opaque|native_decide|native|extern|implemented_by|ofReduceBool|reduceBool)(?![A-Za-z0-9_'!?])"
+    # `sorryAx` also as the last component of a qualified name (`_root_.sorryAx`).
+    r"|(?<![A-Za-z0-9_'!?])sorryAx(?![A-Za-z0-9_'!?])")
 
 
 def ident_char(c):
@@ -37,11 +39,41 @@ class LexError(Exception):
     pass
 
 
-def string_end(src, i, interp):
+INTERP = re.compile(r"(?<![A-Za-z0-9_'!?.])[smf]!$")
+
+
+def skip_trivia(src, j):
+    """If a comment or a character literal starts at `src[j]`, its end;
+    else `j`."""
+    n = len(src)
+    if src.startswith("--", j):
+        k = src.find("\n", j)
+        return n if k < 0 else k
+    if src.startswith("/-", j):
+        depth, k = 1, j + 2
+        while depth > 0:
+            if k >= n:
+                raise LexError(f"unterminated comment at offset {j}")
+            if src.startswith("/-", k):
+                depth += 1; k += 2
+            elif src.startswith("-/", k):
+                depth -= 1; k += 2
+            else:
+                k += 1
+        return k
+    if src[j] == "'" and (j == 0 or not ident_char(src[j - 1])):
+        m = re.match(r"'(\\(x[0-9a-fA-F]{2}|u\{[0-9a-fA-F]+\}|.)|[^\\'])'", src[j:])
+        if m:
+            return j + len(m.group(0))
+    return j
+
+
+def string_end(src, i):
     """The end of the string literal opening at `src[i]`. In an
-    interpolated string (`s!"…"`, `m!"…"`, ...) a `{…}` is a term, which
-    may hold string literals of its own, so its braces and strings are
-    matched; `\\{` is a literal brace."""
+    interpolated string (`s!"…"`, `m!"…"`, `f!"…"`) a `{…}` is a term,
+    which may hold strings, character literals and comments of its own, so
+    they are matched; `\\{` is a literal brace."""
+    interp = INTERP.search(src, 0, i) is not None
     n, j = len(src), i + 1
     while True:
         if j >= n:
@@ -55,8 +87,12 @@ def string_end(src, i, interp):
             while depth > 0:
                 if j >= n:
                     raise LexError(f"unterminated interpolation at offset {i}")
+                k = skip_trivia(src, j)
+                if k != j:
+                    j = k
+                    continue
                 if src[j] == '"':
-                    j = string_end(src, j, src[j - 1] == "!")
+                    j = string_end(src, j)
                     continue
                 if src[j] == "{":
                     depth += 1
@@ -102,7 +138,7 @@ def strip(src):
             j += len(close)
             out.append(src[i:j]); i = j
         elif c == '"':
-            j = string_end(src, i, i > 0 and src[i - 1] == "!")
+            j = string_end(src, i)
             out.append(src[i:j]); i = j
         elif c == "'" and (i == 0 or not ident_char(src[i - 1])):
             m = re.match(r"'(\\(x[0-9a-fA-F]{2}|u\{[0-9a-fA-F]+\}|.)|[^\\'])'", src[i:])

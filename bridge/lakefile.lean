@@ -20,7 +20,7 @@ require «verified-c-compiler» from git
 -- pinned to branch `object-model-split` (the rename to `lean_object_model`,
 -- WIP) until it merges; then to lean-object-model main.
 require lean_object_model from git
-  "https://github.com/kim-em/lean-object-model" @ "a81352f469bac710b19b91afe6d2f2fcb54d888a"
+  "https://github.com/kim-em/lean-object-model" @ "6d45320fac777858462b5e122981caadd7acad42"
 
 /-- The header lock of the units the library freezes with `include_c`
 (as `c`'s `cRecords`; the frontend's docs/INTERFACE.md, *Embedding C in
