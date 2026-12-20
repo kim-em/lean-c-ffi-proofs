@@ -1118,7 +1118,11 @@ Phases are those of the four-repository plan, shared with
      (`lean_float_array_cptr` returns `double *`, which the floats slice
      excludes, and string-literal bodies such as
      `lean_version_get_special_desc`); it is deferred until those land,
-     each a `[from lean-c-ffi-proofs]` request. The builtins branch is pinned instead only once
+     each a `[from lean-c-ffi-proofs]` request. At compiler 16bdb343 (the
+     bridge's pin) the intake has the floats slice (`Slice.checkAt
+     true`) and accepts supported string literals (`checkStrings`), so
+     these may no longer block the intake itself; passing intake is not
+     a proof or a passing test, and neither is rechecked yet. The builtins branch is pinned instead only once
      `lean-c-frontend`'s optional builtins and the compiler's support for
      them land.
    - Exit: asm_extern's FNV1a and Utf8Hash examples in C, proved; the
