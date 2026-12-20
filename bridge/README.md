@@ -297,16 +297,29 @@ theorem lffi_fnv1a_word_leanCImplementsFrom :
 - `Fnv1aStatement.lean`: the statement. Intake is checked by
   `decide +kernel`.
 
-**Why not the lean.h unit.** `c/lean.json` (with a machine-local
-`c/lean.local.json` giving the `usr` root, for example
-`{"format":"cfrontend/roots","version":1,"roots":{"usr":"/usr/include"}}`;
-`*.local.json` is ignored) and `c/lean.records/fnv1a.c.json` include the
-fixture unchanged. It has 1531 functions, 882 after intake, 59 system
-files. Its intake check, `(intake unit).2 = #[]` by `decide +kernel`,
-took 124 s to type check (137 s wall) at 21.5 GB peak RSS, and the
-unit's definition must be `noncomputable` (otherwise `maxRecDepth`). A
-proof against it would redo that in every check, so the statement is
-proved for the stdint copy.
+**The lean.h unit** (`Examples/Fnv1aLeanH.lean`). `c/lean.json` (with a
+machine-local `c/lean.local.json` giving the `usr` root, for example
+`{"format":"cfrontend/roots","version":1,"roots":{"usr":"/usr/include"}}`,
+which `scripts/check-bridge.sh` writes if no binding exists; `*.local.json`
+is ignored) and `c/lean.records/fnv1a.c.json` freeze the fixture
+unchanged, with `<lean/lean.h>`. It has 1531 functions (650 of them the
+header's `static inline` bodies), 882 after intake, 59 system files.
+Lvcc's `Slice.intake` loops over the unit with `Array.filter` and
+`Array.foldl`, which the kernel reduces in quadratic time (it reads
+element `i` of an array by walking `i` list cells): its intake check,
+`(intake unit).2 = #[]` by `decide +kernel`, took 124 s at 21.5 GB.
+`KernelIntake.lean`'s `intakeL` is the same function with list loops,
+and `LeanFFI.intake_eq_intakeL` proves them equal; rewriting with it
+first, the check takes about 2 s at 1.7 GB, and the lookup of the
+post-intake function about 1 s. The unit's definition is
+`noncomputable` (otherwise compiling it takes 42 s instead of 16 s).
+
+Not yet against this unit: the body proof and the statement (the AST's
+source positions are those of `src/fnv1a.c`), and `WellTyped` of the
+frozen program, which takes 46 s at 7.3 GB in the kernel (3.6 s for the
+post-intake program; lean-c-frontend #325's header reuse needs lvcc to
+repin its frontend, lvcc #728). The FNV-1a and SipHash-1-3 statements
+are proved for the stdint copies (decision 19).
 
 ## Internal calls: the function-block obstruction (`Logic/FnBlocks.lean`, `Examples/NoFnBlock.lean`)
 

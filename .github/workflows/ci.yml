@@ -61,7 +61,16 @@ jobs:
   # its proofs against lean-verified-c-compiler, and their axioms.
   bridge:
     runs-on: ubuntu-latest
+    # `c/lean.json`'s records hash the C library headers lean.h reaches,
+    # so this job runs in the `c` job's image, with its glibc.
+    container:
+      image: public.ecr.aws/amazonlinux/amazonlinux:2023@sha256:e21d9648cbc2158506b0f7568656266afcdc76d9cc2d122b4161ac5f3c549f89
     steps:
+      - name: Install the C library headers and tools
+        run: |
+          dnf install -y -q git tar gzip zstd findutils which gcc python3 \
+            glibc-devel-2.34-231.amzn2023.0.8 kernel-headers
+          rpm -q glibc-devel glibc-headers-x86 kernel-headers gcc
       - uses: actions/checkout@v4
       - name: Install elan
         run: |

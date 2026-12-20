@@ -8,6 +8,7 @@ import LeanCFrontend.Check.WellTyped
 import VerifiedCCSpec.Correctness
 import VerifiedCCSpec.Frontend.Slice
 import VerifiedCCSpec.C.CallSpec
+import LffiBridge.KernelIntake
 
 /-!
 # The milestone-1 statement: `LeanCImplements`
@@ -392,6 +393,13 @@ def systemFiles (r : Pinned.Record) : List String :=
 rejections (`Slice.intake`, with `systemFiles`). -/
 def intake (u : Embed.Included) : Ast.Program × Array VerifiedCC.Frontend.Slice.Rejection :=
   VerifiedCC.Frontend.Slice.intake (fun f => (systemFiles u.record).contains f) u.elaborated.program
+
+/-- **The intake is `intakeL`** (`KernelIntake.lean`), the same function
+with list loops, which the kernel reduces in linear time: rewrite with it
+before `decide +kernel` on a unit with many functions. -/
+theorem intake_eq_intakeL (u : Embed.Included) :
+    intake u = LffiBridge.KernelIntake.intakeL (fun f => (systemFiles u.record).contains f) u.elaborated.program :=
+  LffiBridge.KernelIntake.intake_eq_intakeL _ _
 
 /-- The first exit's compilation options of a unit. `srcOf` reads only
 the profile. -/

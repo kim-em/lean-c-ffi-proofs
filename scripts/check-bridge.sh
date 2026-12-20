@@ -2,9 +2,20 @@
 # The bridge's check: build it, then elaborate bridge/Axioms.lean (its
 # `#print axioms` of the results) and fail unless every result depends on
 # the standard axioms only (`propext`, `Classical.choice`, `Quot.sound`).
+#
+# `c/lean.json`'s units (`Examples/Fnv1aLeanH.lean`) include lean.h, which
+# reaches the host's C library headers: the root `usr`, bound by
+# bridge/c/lean.local.json, which is not checked in. It is written here,
+# to $LEANFFI_C_USR_INCLUDE (default /usr/include), unless a binding file
+# exists. The records hash those headers, so another host's headers are a
+# drift (as for `c`: scripts/check-c.sh).
 set -euo pipefail
+unset CFRONTEND_ROOTS
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root/bridge"
+if [ ! -e c/lean.local.json ] && [ ! -e c/cfrontend-roots.local.json ] && [ ! -e cfrontend-roots.local.json ]; then
+  printf '{"format":"cfrontend/roots","version":1,"roots":{"usr":"%s"}}\n' "${LEANFFI_C_USR_INCLUDE:-/usr/include}" > c/lean.local.json
+fi
 lake build
 # `lake lean` leaves a file in $TMPDIR on every call (leanprover/lean4#17238).
 tmp=$(mktemp -d -p /var/tmp lffi-bridge-axioms.XXXXXX); trap 'rm -rf "$tmp"' EXIT
