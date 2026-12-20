@@ -34,9 +34,11 @@ noncomputable def unit : Embed.Included := include_c "fnv1a.c" using "../../c/le
 theorem unit_intake : (LeanFFI.intake unit).2 = #[] := by
   rw [LeanFFI.intake_eq_intakeL]; decide +kernel
 
-/-- The post-intake unit defines `lffi_fnv1a_word` once, among 882
-functions. -/
-theorem unit_fn : ((LeanFFI.intake unit).1.functions.toList.filter (·.symbol == "lffi_fnv1a_word")).length = 1 ∧
+/-- The post-intake unit has one declaration of `lffi_fnv1a_word`, a
+definition (with a body), among 882 functions. -/
+theorem unit_fn : ((LeanFFI.intake unit).1.functions.toList.filter
+      (fun d => d.symbol == "lffi_fnv1a_word" && d.body.isSome)).length = 1 ∧
+    ((LeanFFI.intake unit).1.functions.toList.filter (·.symbol == "lffi_fnv1a_word")).length = 1 ∧
     (LeanFFI.intake unit).1.functions.size = 882 := by
   rw [LeanFFI.intake_eq_intakeL]; decide +kernel
 
