@@ -18,9 +18,11 @@ link `L'` (more units, disjoint symbols, every external reference of
 `openLTS L E` and `openLTS L' E`. lvcc 16bdb343 proves it for a body the
 call-in bridge proves in a link whose units make no call
 (`VerifiedCC.Logic.Link`, `TrackerTheorems/Logic/LinkBridge.lean`, #951
-for #913, premise `Linked.NoCalls`), relative to an invariant that also
-bounds the variadic slots' units. SipHash-1-3 calls `lffi_rotl`, so it
-does not apply to it until lvcc #944; adopting it is milestone 2's. The
+for #913, premise `Linked.NoCalls`), from `BodyOK` (not the
+invariant-relative `BodyOKWith`), concluding `CImplementsFrom` under
+`EnvClosed ∧ NB L.units.length`. So it carries neither fixture's proof:
+both are relative to `ConsBelow`, and SipHash-1-3 also calls `lffi_rotl`
+(`NoCalls`, lvcc #944). Adopting it is milestone 2's. The
 generic `link` is therefore not stated here. What is proved:
 * here, the parts of the statement that are about the units' syntax:
   the intake and typing conjuncts of a concatenation (`intake_append`,

@@ -610,9 +610,12 @@ is, not how much of it remains.
        the bridge first built against (00d3b2ff), `EnvSpec.topLevel` saw
        no memory, so it could not restrict the called symbols or check
        `Pre`. Compiler #237's memory-aware contracts give `topLevel` the
-       shared view, and the bridge's pin (16bdb343) has them, so the gate
-       can now restrict the called symbols and check `Pre`; that is the
-       next change to `LeanEnv`. The scalar placement admission of
+       shared view, and the bridge's pin (16bdb343) has them. The view
+       alone does not name the callee (`Block.shKind` erases a function
+       block's name and unit, and a first call has no history), so the
+       gate also needs a resolved symbol-to-address map to select the
+       callee's `Pre`; with it, restricting the called symbols and
+       checking `Pre` is the next change to `LeanEnv`. The scalar placement admission of
        milestone 1's gate is a different condition: the shared view does
        not show the private blocks and placement constraints it depends
        on, and until a top-level check can state it, the statement relies
@@ -659,8 +662,10 @@ is, not how much of it remains.
      (at the compiler's next bump, to a467f1b), since `c` must have one
      frontend before it requires the compiler (*Language and
      dependencies*). The
-     `WellTyped` conjunct is the frontend's `Check.WellTyped`, which is
-     the same at both commits. Each `<stdint.h>` fixture unit proves it
+     `WellTyped` conjunct is the frontend's `Check.WellTyped`, which
+     differs between the two pins (lean-c-frontend #371's scoping and
+     #377's `alloca` builtins are in 9d5795b, not 85c8b06), so it is
+     rechecked when `c` moves. Each `<stdint.h>` fixture unit proves it
      with one `decide +kernel` of the frontend's checker, in at most 4 s
      of kernel time (0.4 s for `lffi_xor`, 0.9 s for FNV-1a, 3.7 s for
      SipHash-1-3). The bridge's `lean.h` units (FNV-1a and SipHash-1-3
@@ -1011,8 +1016,10 @@ Phases are those of the four-repository plan, shared with
      occurrence-aware, taking the frozen occurrence-keyed `systemFiles`
      (a header with both user and system occurrences cannot be
      classified by a filename predicate), which compiler milestone 14's
-     first exit includes (#236). Until that intake is in the compiler's
-     specification (compiler #731), milestone 1's form classifies by
+     first exit includes (#236). That intake is now in the compiler's
+     specification (compiler #853, for #731: `SystemFiles.intake`), but
+     it takes the unit's manifest, which `Embed.Included` does not hold;
+     until the statement has it, milestone 1's form classifies by
      filename (its item 2). `WellTyped` (an accepted frozen AST
      need not describe valid C) is required at both levels: the clang
      facet prints the AST without re-elaborating it, so `FrozenUnits`
@@ -1041,7 +1048,8 @@ Phases are those of the four-repository plan, shared with
      `LeanCImplementsFrom (ConsBelowFn (linkOf units))`, with
      `StartupEstablishes` of `EnvClosed ∧ ConsBelowFn`
      (`startupEstablishes_consBelowFn`; milestone 1's form, item 4). They are published from
-     `c` once compiler #728 repins the compiler's frontend (its item 5).
+     `c` once `c` pins the compiler's frontend (its item 5; compiler
+     #728 is closed).
 2. **The heap model and borrowed reads** (phase 2).
    - `c`: layouts proved from `lean.h`; `DecodesC`; the memory-aware
      top-level contract, with the borrowed-entry part of `RCSound` it

@@ -92,7 +92,8 @@ Inv`.
 
 A draft of milestone 1's `LeanCImplements` (PLAN.md, *The statement*;
 decision 18), in namespace `LeanFFI`, written as it will go into the `c`
-package once lvcc repins its frontend (lvcc #728). It needs core's
+package once `c` pins lvcc's frontend (lvcc #728, closed, moved lvcc's
+past `c`'s; `c` moves at lvcc's next frontend bump). It needs core's
 scalar `LeanRepr` and `AbiVal`, so this project also requires
 `lean_object_model` (kim-em/lean-object-model) by git, where they live
 in namespace `LeanObjectModel`; the bridge defines
@@ -185,8 +186,13 @@ the details.
 2. **Intake.** System headers are classified by a filename set read
    from the record: files found by an angle-bracket `#include`,
    `#include_next` or `#import`, other than the primary file. This
-   stands in for the occurrence-keyed `systemFiles` until lvcc #731.
-3. **`topLevel` is `True`**, until lvcc #237.
+   stands in for the occurrence-keyed `systemFiles`, which lvcc #853
+   (for #731) put in lvcc's specification but which takes the unit's
+   manifest, which `Embed.Included` does not hold.
+3. **`topLevel` is `True`.** lvcc #237 (at the pin) gives `topLevel`
+   the shared view; restricting the called symbols also needs the
+   symbols' addresses, which the shared view does not show (it erases
+   function blocks' names).
 4. **`AreaAdmissible` is `True`.** No milestone-1 C-level proof uses
    the area.
 5. **`toCSpec` reads `Pre`/`Spec` at `LeanHeap.empty`**, since
