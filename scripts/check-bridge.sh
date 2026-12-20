@@ -11,8 +11,8 @@
 # bridge/c/ or bridge/ (as scripts/check-c.sh does for `c`). The records
 # hash those headers, so they must be the recorded ones (CI's image's):
 # another host's headers are a drift, which the build reports. To use
-# other headers, edit `usr` in bridge/c/lean.local.json (an existing
-# binding is never rewritten, $LEANFFI_C_USR_INCLUDE included).
+# other headers, edit `usr` in the file that binds it (an existing binding
+# is never rewritten, $LEANFFI_C_USR_INCLUDE included).
 set -euo pipefail
 unset CFRONTEND_ROOTS
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -30,8 +30,8 @@ PY
 # Bind `usr` unless it is bound, by the local binding or a roots file. An
 # existing file is never rewritten: one that is not a regular file or
 # cannot be parsed, or a local binding without `usr`, stops the check;
-# the local binding is created exclusively, so a concurrent check's is
-# kept.
+# the local binding is published atomically and never over another, so a
+# concurrent check's is kept.
 python3 -I - "${LEANFFI_C_USR_INCLUDE:-/usr/include}" c/lean.local.json c/cfrontend-roots.local.json cfrontend-roots.local.json <<'PY'
 import json, os, stat, sys
 usr, files = sys.argv[1], sys.argv[2:]
@@ -48,11 +48,20 @@ if any("usr" in roots(f) for f in present):
     sys.exit(0)
 if files[0] in present:
     sys.exit(f"check-bridge: bridge/{files[0]} binds no usr; add it there")
+# Written in full to a temporary file, then published with link(2), which
+# never replaces an existing file: a concurrent check sees no binding or a
+# whole one.
+import tempfile
+fd, tmp = tempfile.mkstemp(dir=os.path.dirname(files[0]), prefix=".lean.local.json.")
 try:
-    with open(files[0], "x") as out:
+    with os.fdopen(fd, "w") as out:
         out.write(json.dumps({"format": "cfrontend/roots", "version": 1, "roots": {"usr": usr}}) + "\n")
-except FileExistsError:
-    pass  # written meanwhile by another check: the frontend reads it as it is
+    try:
+        os.link(tmp, files[0])
+    except FileExistsError:
+        pass  # published meanwhile by another check: the frontend reads it as it is
+finally:
+    os.unlink(tmp)
 PY
 lake build
 # `lake lean` leaves a file in $TMPDIR on every call (leanprover/lean4#17238).

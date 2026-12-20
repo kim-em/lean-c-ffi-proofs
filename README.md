@@ -34,8 +34,8 @@ user trusts, and [STATUS.md](STATUS.md) for what exists.
   FNV-1a and SipHash-1-3 proofs cover both a `<stdint.h>` copy of each
   fixture and the fixture as written, with `<lean/lean.h>`, each frozen
   in `bridge/`, as single-unit statements with their startup
-  obligations (the combined link, the shared image and concrete startup
-  memories are checked for the `<stdint.h>` units only); neither
+  obligations and startup memories (the combined link and the shared
+  image are checked for the `<stdint.h>` units only); neither
   is about `c`'s own frozen units (decision 19, STATUS.md).
   [bridge/README.md](bridge/README.md) describes it.
 - `scripts/`: the checks below.

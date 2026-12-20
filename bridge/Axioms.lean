@@ -93,3 +93,5 @@ import LffiBridge
 #print axioms LffiBridge.Examples.SipHashLeanH.lffi_siphash13_leanH_leanCImplementsFrom
 #print axioms LffiBridge.Examples.LeanHStartup.fnv_leanH_leanStartup
 #print axioms LffiBridge.Examples.LeanHStartup.sip_leanH_leanStartup
+#print axioms LffiBridge.Examples.LeanHStartup.fnv_leanH_start
+#print axioms LffiBridge.Examples.LeanHStartup.sip_leanH_start

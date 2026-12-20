@@ -62,27 +62,32 @@ theorem mF_cases (b : BlockId) (blk : Block) (h : mF.blocks b = some blk) : b = 
 theorem syms_F : (linkOf [Fnv1a.unit]).syms = [⟨none, "lffi_fnv1a_word"⟩] := by decide +kernel
 theorem strs_F : (linkOf [Fnv1a.unit]).strs = [] := by decide +kernel
 
-theorem mF_init : InitMem (linkOf [Fnv1a.unit]) mF := by
-  refine ⟨by rw [syms_F, strs_F]; decide, rfl, fun b s h => ?_, fun i x h => by simp [strs_F] at h,
+/-- `mF` is a startup memory of any link whose symbols are
+`lffi_fnv1a_word` alone, defined in unit 0, with no string literals (so
+of FNV-1a's lean.h unit too, `LeanHStartup.lean`). -/
+theorem mF_init_of {L : Linked} {f : LeanCFrontend.Ast.FunctionDecl} {body : LeanCFrontend.Ast.FunctionBody}
+    (hsy : L.syms = [⟨none, "lffi_fnv1a_word"⟩]) (hst : L.strs = [])
+    (hd : L.funDefs ⟨none, "lffi_fnv1a_word"⟩ = [(0, f, body)]) : InitMem L mF := by
+  refine ⟨by rw [hsy, hst]; decide, rfl, fun b s h => ?_, fun i x h => by simp [hst] at h,
     fun b h₁ h₂ => ?_, fun b h => ?_, fun b blk hb _ _ => ?_,
     fun b blk hb => ?_, fun b blk hb => ?_, fun b blk hb => ?_, fun _ => rfl, fun _ => rfl, rfl, rfl, fun _ => rfl,
     ⟨fun _ => 0x401000, ?_, ?_, by simp [mF]⟩, fun _ _ => rfl, fun _ _ => rfl,
     fun b blk hb => by obtain ⟨rfl, rfl⟩ := mF_cases b blk hb; rfl⟩
-  · rw [syms_F] at h
+  · rw [hsy] at h
     match b, h with
     | 0, h =>
       cases h
-      exact ⟨bF, rfl, .fnUnit (u := 0) (f := (intake Fnv1a.unit).1.functions[0]!) rfl
+      exact ⟨bF, rfl, .fnUnit hd
         rfl rfl rfl rfl rfl, rfl, rfl, rfl⟩
     | _ + 1, h => cases h
-  · rw [syms_F, strs_F] at h₁
+  · rw [hsy, hst] at h₁
     have : mF.next = 1 := rfl
     rw [this] at h₂; simp only [List.length_singleton, List.length_nil] at h₁; omega
   · have hb : b ≠ 0 := by intro hb; subst hb; exact absurd h (by decide)
     simp [mF, hb]
   · obtain ⟨rfl, rfl⟩ := mF_cases b blk hb; cases ‹bF.isObject = true›
   · obtain ⟨rfl, rfl⟩ := mF_cases b blk hb
-    exact ⟨fun _ => .sym (s := ⟨none, "lffi_fnv1a_word"⟩) (by rw [syms_F]; rfl) rfl, fun _ => rfl⟩
+    exact ⟨fun _ => .sym (s := ⟨none, "lffi_fnv1a_word"⟩) (by rw [hsy]; rfl) rfl, fun _ => rfl⟩
   · obtain ⟨rfl, rfl⟩ := mF_cases b blk hb; rfl
   · obtain ⟨rfl, rfl⟩ := mF_cases b blk hb; rfl
   · intro b blk hb
@@ -92,6 +97,9 @@ theorem mF_init : InitMem (linkOf [Fnv1a.unit]) mF := by
     obtain ⟨rfl, rfl⟩ := mF_cases b blk hb
     obtain ⟨rfl, rfl⟩ := mF_cases b' blk' hb'
     exact absurd rfl hne
+
+theorem mF_init : InitMem (linkOf [Fnv1a.unit]) mF :=
+  mF_init_of (f := (intake Fnv1a.unit).1.functions[0]!) syms_F strs_F rfl
 
 /-- **FNV-1a's unit has a defined startup, and it meets the invariant**:
 a startup memory exists, its initialisers are defined (so `openInit`
@@ -134,10 +142,11 @@ theorem strs_S : (linkOf [SipHash.unit]).strs = [] := by decide +kernel
 /-- The environment reaches only `lffi_siphash13`'s block: `lffi_rotl` is
 internal, no block is the environment's, and no block is large enough to
 hold a pointer. -/
-theorem mS_reach {b : BlockId} (h : ExportReach (linkOf [SipHash.unit]) mS b) : b = 1 := by
+theorem mS_reach {L : Linked} (hsy : L.syms = [⟨some 0, "lffi_rotl"⟩, ⟨none, "lffi_siphash13"⟩])
+    {b : BlockId} (h : ExportReach L mS b) : b = 1 := by
   cases h with
   | sym hs hu =>
-    rw [syms_S] at hs
+    rw [hsy] at hs
     match b, hs with
     | 0, hs => cases hs; cases hu
     | 1, _ => rfl
@@ -145,24 +154,30 @@ theorem mS_reach {b : BlockId} (h : ExportReach (linkOf [SipHash.unit]) mS b) : 
   | env hb ho => rcases mS_cases _ _ hb with ⟨-, rfl⟩ | ⟨-, rfl⟩ <;> cases ho
   | word _ hb hi => rcases mS_cases _ _ hb with ⟨-, rfl⟩ | ⟨-, rfl⟩ <;> simp [bR, bS] at hi
 
-theorem mS_init : InitMem (linkOf [SipHash.unit]) mS := by
-  refine ⟨by rw [syms_S, strs_S]; decide, rfl, fun b s h => ?_, fun i x h => by simp [strs_S] at h,
+/-- `mS` is a startup memory of any link whose symbols are `lffi_rotl`
+(internal to unit 0) and `lffi_siphash13`, both defined in unit 0, with
+no string literals (so of SipHash's lean.h unit too). -/
+theorem mS_init_of {L : Linked} {fR fS : LeanCFrontend.Ast.FunctionDecl} {bodyR bodyS : LeanCFrontend.Ast.FunctionBody}
+    (hsy : L.syms = [⟨some 0, "lffi_rotl"⟩, ⟨none, "lffi_siphash13"⟩]) (hst : L.strs = [])
+    (hdR : L.funDefs ⟨some 0, "lffi_rotl"⟩ = [(0, fR, bodyR)])
+    (hdS : L.funDefs ⟨none, "lffi_siphash13"⟩ = [(0, fS, bodyS)]) : InitMem L mS := by
+  refine ⟨by rw [hsy, hst]; decide, rfl, fun b s h => ?_, fun i x h => by simp [hst] at h,
     fun b h₁ h₂ => ?_, fun b h => ?_, fun b blk hb _ _ => ?_,
     fun b blk hb => ?_, fun b blk hb => ?_, fun b blk hb => ?_, fun _ => rfl, fun _ => rfl, rfl, rfl, fun _ => rfl,
     ⟨fun b => if b = 0 then 0x402000 else 0x401000, ?_, ?_, by simp [mS]⟩, fun _ _ => rfl, fun _ _ => rfl,
     fun b blk hb => by rcases mS_cases b blk hb with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> rfl⟩
-  · rw [syms_S] at h
+  · rw [hsy] at h
     match b, h with
     | 0, h =>
       cases h
-      exact ⟨bR, rfl, .fnUnit (u := 0) (f := (intake SipHash.unit).1.functions[0]!) rfl
+      exact ⟨bR, rfl, .fnUnit hdR
         rfl rfl rfl rfl rfl, rfl, rfl, rfl⟩
     | 1, h =>
       cases h
-      exact ⟨bS, rfl, .fnUnit (u := 0) (f := (intake SipHash.unit).1.functions[1]!) rfl
+      exact ⟨bS, rfl, .fnUnit hdS
         rfl rfl rfl rfl rfl, rfl, rfl, rfl⟩
     | _ + 2, h => cases h
-  · rw [syms_S, strs_S] at h₁
+  · rw [hsy, hst] at h₁
     have : mS.next = 2 := rfl
     rw [this] at h₂; simp only [List.length_cons, List.length_nil] at h₁; omega
   · have h0 : b ≠ 0 := by intro hb; subst hb; exact absurd h (by decide)
@@ -170,8 +185,8 @@ theorem mS_init : InitMem (linkOf [SipHash.unit]) mS := by
     simp [mS, h0, h1]
   · rcases mS_cases b blk hb with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> cases ‹Block.isObject _ = true›
   · rcases mS_cases b blk hb with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · exact ⟨fun h => (by cases h), fun h => absurd (mS_reach h) (by decide)⟩
-    · exact ⟨fun _ => .sym (s := ⟨none, "lffi_siphash13"⟩) (by rw [syms_S]; rfl) rfl, fun _ => rfl⟩
+    · exact ⟨fun h => (by cases h), fun h => absurd (mS_reach hsy h) (by decide)⟩
+    · exact ⟨fun _ => .sym (s := ⟨none, "lffi_siphash13"⟩) (by rw [hsy]; rfl) rfl, fun _ => rfl⟩
   · rcases mS_cases b blk hb with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> rfl
   · rcases mS_cases b blk hb with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> rfl
   · intro b blk hb
@@ -185,6 +200,10 @@ theorem mS_init : InitMem (linkOf [SipHash.unit]) mS := by
     · right; decide
     · left; decide
     · exact absurd rfl hne
+
+theorem mS_init : InitMem (linkOf [SipHash.unit]) mS :=
+  mS_init_of (fR := (intake SipHash.unit).1.functions[0]!) (fS := (intake SipHash.unit).1.functions[1]!)
+    syms_S strs_S rfl rfl
 
 /-- **SipHash-1-3's unit has a defined startup, and it meets the
 invariant** of `lffi_siphash13_leanCImplementsFrom`. -/

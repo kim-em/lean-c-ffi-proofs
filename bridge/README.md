@@ -16,8 +16,12 @@ runs the checks. It needs the C library headers the records hash
 elsewhere the build reports the first header that differs). It binds the
 root `usr` (those headers, which the lean.h units include; *The lean.h
 unit*, below) to `$LEANFFI_C_USR_INCLUDE` (default `/usr/include`) in
-`c/lean.local.json` unless `usr` is bound already; it never rewrites an
-existing binding, so to point it elsewhere, edit or delete that file. It then builds the bridge, and fails unless every result
+`c/lean.local.json` unless `usr` is bound already, there or by a roots
+file `cfrontend-roots.local.json` in `c/` or the bridge's root. It never
+rewrites an existing binding: to point `usr` elsewhere, edit the file
+that binds it (or remove that binding and rerun with
+`LEANFFI_C_USR_INCLUDE`); binding it in two files with different paths
+is an ambiguity the frontend rejects. It then builds the bridge, and fails unless every result
 `Axioms.lean` prints depends on the standard axioms only. CI's `bridge`
 job runs it, in the pinned header environment. Once `usr` is bound, the
 direct commands are
@@ -357,15 +361,20 @@ The kernel checks the bodies of both functions, `funDecls`, `funDefs`,
 symbols, linkage and `_Noreturn`. The statement module takes 12 s; its
 `WellTyped` conjunct 41 s.
 
-Both lean.h statements are about one unit each. Each unit's startup
-obligation, `LeanStartup` of `ConsBelowFn` (`Examples/LeanHStartup.lean`:
-every startup memory is a waiting state the statement covers), is proved
-by kernel evaluation of `noStaticsCheck` and `fnBlocksCheck` on the
-post-intake link, in about 160 s for the two; unlike the `<stdint.h>`
-units (`StartupFixtures.fnv_start`, `sip_start`), no concrete startup
-memory is exhibited (each link has hundreds of function blocks). The
-combined link (`Link`) and the shared image (`FixturesImage`) are proved
-for the `<stdint.h>` units only.
+Both lean.h statements are about one unit each. For each unit,
+`Examples/LeanHStartup.lean` proves `LeanStartup` of `ConsBelowFn`
+(startup supplies the statement's invariant: `StartupOK`, and
+`EnvClosed ∧ ConsBelowFn` in every startup memory), by kernel evaluation
+of `noStaticsCheck` and `fnBlocksCheck` on the post-intake link, in about
+160 s for the two, and exhibits a startup memory meeting it
+(`fnv_leanH_start`, `sip_leanH_start`). The link's symbols are only the
+definitions and the declarations they use, the same as the `<stdint.h>`
+units', so the memories are `StartupFixtures`' (`mF_init_of`,
+`mS_init_of`, for any link with those symbols). That the link meets
+`openInit`'s `Linked.WF`, and that a call from such a memory meets the
+admission premises, is not shown. The combined link (`Link`) and the
+shared image (`FixturesImage`) are proved for the `<stdint.h>` units
+only.
 `scripts/check-bridge.sh` checks that `c/src/fnv1a.c` and `siphash13.c`
 are `c/csrc/src`'s files byte for byte; they are frozen separately, under
 `c/lean.json`, which (unlike `c/csrc/lean.json`) does not set
