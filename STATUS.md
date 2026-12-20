@@ -141,13 +141,15 @@ None yet.
 
 ## Waiting on
 
-- **Milestone 5, concurrency:** the relaxed-atomic RC change
-  (lean-object-model's `docs/upstream/relaxed-rc.md`) in a Lean release, and
-  `lean-verified-c-compiler` milestone 10 (the concurrent
+- **Milestone 5, concurrency:** `lean-verified-c-compiler` milestone 10 (the concurrent
   per-invocation source statement, a `[from lean-ffi-proofs]` request
   on kim-em/lean-verified-c-compiler#236). The interference statement in
-  `core`'s `LeanObjectModel/Interference.lean` depends on neither; the theorems
-  about calls made from several threads wait on both.
+  lean-object-model's `Interference.lean`, and its concurrent interface
+  (`GlobalInv`, `RelyRC`, the `GlobalInv` domains; main e98bdea), do not depend on
+  it; the theorems about calls made from several threads, and the derivation of
+  `SafelyPublished` (PLAN.md, *Concurrency*), wait on it. No Lean release is
+  waited on: the `m_rc` premise (lean-object-model's decision 32 b) replaces the
+  relaxed-atomic RC change.
 
 - **`c` package, milestone 1's statement and proofs.**
   lean-verified-c-compiler (lvcc) has published `CImplements`, `CallInTotal`, `CImplementsFrom` (#495) and `c_exec` (#704). The statement layer and proofs are drafted in `bridge/`, a standalone project against lvcc ba49515d:

@@ -148,10 +148,11 @@ guarantee levels; *Guarantee levels*, below, says what each level adds.
 | the runtime-function contracts (about ten, *Runtime contracts*) | fixtures per allocator path; the RC model in Lean's tests |
 | `LeanEnv.topLevel`: Lean code calls in with valid objects and sound counts, and with `AllocView` at entry: every heap-backed object reachable from the arguments is a live block of the runtime's allocator, with the base and extent its allocation recorded (the tag and field counts do not fix a constructor's scalar payload size), its represented fields fitting that extent and exact size agreement where a sized free needs it, persistent ones included; compacted and image-resident objects have count 0 and no entry; only non-persistent objects may be freed | Lean's compiler and runtime, as every extern trusts; the allocator contracts' responses keep `AllocView` up to date during the call |
 | no other thread acts during a call (the compiler's sequential target). An MT-tagged argument is allowed, concurrent interference is not. This stays the premise of every certificate without a concurrent one covering both its private state and the heap, after milestone 5 too (a scalar extern mutating a private `static` can race with itself); and state an entry reads that another thread initialised reaches it through a happens-before edge (safe publication), and conflicting accesses of calls on different threads (two write-only calls to one private `static` included) are ordered by happens-before, in a multithreaded host with only sequential certificates too, at both levels | the compiler's sequential theorem; from milestone 5 the next rows replace it only for concurrent certificates |
-| from milestone 4, at entry: a live (not sticky) MT object's logical count is the global number of its outstanding references, in the heap and held by every thread, corrected, at sequential entry as during interference, by the one signed ledger, which milestone 4 defines with its entry cases (a sequential call can begin with another thread paused mid-transfer) and milestone 5 proves preserved by interference, with all its cases (deletion in progress included) (a thread paused inside `lean_del_core` before the call can leave a decremented child still in its parent): minus each physical edge already written but awaiting its increment (`lean_copy_expand_array` writes a child pointer into its fresh result before incrementing the child), plus each obligation whose physical edge has gone but whose decrement is still pending; each call owns a portion; a fully frozen MT count (`LEAN_RC_STICKY`, not a snapshot inside the drop band, which a drop that passed its check can move back out of) is never freed, given lean.h's own bound on the sum of the adjustments that have passed the sticky check but not yet done their RMW (one `lean_inc_ref_n` can subtract up to `LEAN_RC_INC_MAX`): that sum stays below the headroom that keeps a frozen MT count multi-threaded, out of the single-threaded overflow range and away from wraparound, as `frozen_shared_count_stays_shared` states | Lean's runtime, kept after the relaxed-atomic RC proposal and `lean-verified-c-compiler` milestone 10 too, which do not show that the separately built runtime starts with the right ledger or bounds pending adjustments; stated in lean-object-model's `docs/TRUST.md` until a runtime proof discharges it |
-| from milestone 5: during a call, on the objects reachable from the call's references, other threads change only RC fields of MT objects, by the modelled primitives, preserving that global count, and free none of them; elsewhere they may free, allocate and write objects they hold exclusively (milestone 5) | Lean's runtime, kept after the relaxed-atomic RC proposal and `lean-verified-c-compiler` milestone 10 too, which supply atomic operations and a refinement theorem but no proof that the separately built runtime's threads keep this discipline; stated in lean-object-model's `docs/TRUST.md` until a runtime proof discharges it |
+| from milestone 4, at entry: a live (not sticky) MT object's logical count is the global number of its outstanding references, in the heap and held by every thread, corrected, at sequential entry as during interference, by the one signed ledger, which milestone 4 defines with its entry cases (a sequential call can begin with another thread paused mid-transfer) and milestone 5 proves preserved by interference, with all its cases (deletion in progress included) (a thread paused inside `lean_del_core` before the call can leave a decremented child still in its parent): minus each physical edge already written but awaiting its increment (`lean_copy_expand_array` writes a child pointer into its fresh result before incrementing the child), plus each obligation whose physical edge has gone but whose decrement is still pending; each call owns a portion; a fully frozen MT count (`LEAN_RC_STICKY`, not a snapshot inside the drop band, which a drop that passed its check can move back out of) is never freed, given lean.h's own bound on the sum of the adjustments that have passed the sticky check but not yet done their RMW (one `lean_inc_ref_n` can subtract up to `LEAN_RC_INC_MAX`): that sum stays below the headroom that keeps a frozen MT count multi-threaded, out of the single-threaded overflow range and away from wraparound, as `frozen_shared_count_stays_shared` states | Lean's runtime, kept after the `m_rc` premise and `lean-verified-c-compiler` milestone 10 too, which do not show that the separately built runtime starts with the right ledger or bounds pending adjustments; stated in lean-object-model's `docs/TRUST.md` until a runtime proof discharges it |
+| from milestone 5: during a call, on the objects reachable from the call's references, other threads change only RC fields of MT objects, by the modelled primitives, preserving that global count, and free none of them; elsewhere they may free, allocate and write objects they hold exclusively (milestone 5) | Lean's runtime, kept after the `m_rc` premise and `lean-verified-c-compiler` milestone 10 too, which supply atomic operations and a refinement theorem but no proof that the separately built runtime's threads keep this discipline; stated in lean-object-model's `docs/TRUST.md` until a runtime proof discharges it |
 | from milestone 5, for closure-argument bindings: the closure's application stays within the modelled operations: it does not re-enter a verified symbol, reaches no promise or `external` object, forces no unforced thunk and waits on no task; it meets the runtime effect contract a call would (RC balance, frame, allocation lifetime, permitted ends); its entry heap consists of supported reachable objects in valid runtime storage (decoding in the compiler model, `DecodesC` with its provenance, stays a coverage obligation, not part of this premise); and a supplied closure's code computes the Lean function it represents (as Lean's compiler produces it; an ordinary `@[extern]` it calls is trusted as every extern is), since `lean_apply_*` only dispatches to the stored function pointer | a premise of the conditional binding, stated to users |
 | allocation provenance is separate from the right to free: a heap-backed object marked persistent (`lean_mark_persistent` sets its count to 0 and keeps the mimalloc block) keeps its `AllocView` entry but may not be freed; compacted and image-resident persistent objects have no entry | the runtime's behaviour; the `lean_mark_persistent` contract records it |
+| from milestone 5, the `m_rc` premise (lean-object-model's decision 32 b): `lean.h`'s plain (non-atomic) reads and writes of `m_rc` behave as `memory_order_relaxed` atomic loads and stores (whole aligned 32-bit accesses, and whatever the compiler does with them a behaviour the relaxed-atomic program allows); header initialisation and `LEAN_ASSUME` act on fresh objects and are outside it, as is the separately built runtime | lean-object-model's `scripts/rc-codegen-check.sh`, a fact about the compilers it checks, not about C11; stated in lean-object-model's `docs/TRUST.md`, with the exact accesses it covers |
 | from milestone 5, for totality of concurrent calls: the invocation's thread is scheduled fairly and the runtime makes progress (without it, the concurrent guarantee is safety and correctness on return) | a premise stated to users |
 | `LEAN_ABORT_ON_NONLINEAR` is unset in the environment, since the runtime reads it with `getenv` and then panics on copying a linear-marked array | a condition of the guarantee, stated to users |
 
@@ -851,7 +852,7 @@ is, not how much of it remains.
   through `include_c` at the pinned toolchain, elaborates with no errors,
   and the layout lemmas still hold. CI runs it at every toolchain bump.
 
-## Concurrency, and the upstream proposal (decision Q-E a)
+## Concurrency, and the `m_rc` premise (decisions Q-E a and 32 b)
 
 Through milestone 4 the guarantee is sequential: no other thread acts
 during a call. A multi-threaded-tagged argument is covered, through the
@@ -867,25 +868,40 @@ the extern touches RC fields only through `lean.h`'s RC primitives.
 multi-threaded objects. Under C11 that is a data race, which a
 data-race-free concurrency theorem does not cover.
 
-**Tracked item: relaxed-atomic RC in `lean.h`.** A proposal to
-`leanprover/lean4`: make every access to `m_rc` in `lean.h` atomic
-(lean.h:393-442). Outside TSan builds, `lean_internal_get_rc` and
-`lean_internal_set_rc` become relaxed atomic loads and stores (TSan
-builds keep their seq_cst accesses). The inline single-threaded
-increment and decrement paths become a load, plain arithmetic and a
-store, not an RMW, reading `m_rc` once and branching on that value. On
-x86-64 and AArch64 a relaxed load or store is a plain move, so the cost
-is near nil: the draft records the few places where the generated code
-differs (an extra instruction in `lean_is_exclusive` and
-`lean_is_shared` on x86-64, a reload in `lean_dec_ref_known`), and
-`lean.h` becomes data-race-free.
-- Drafted in lean-object-model as `docs/upstream/relaxed-rc.md`: the
-  patch, the codegen comparison on x86-64 and AArch64 at `-O3`, and a benchmark of Lean's
-  test suite.
-- Agents only draft it. The human opens it on `leanprover/lean4`, once
-  milestone 3 has the proof that motivates it.
-- `STATUS.md` records it under `Waiting on` from milestone 3 until it
-  lands in a release. Milestone 5 uses it.
+**The `m_rc` premise (lean-object-model's decision 32 b).** The
+relaxed-atomic RC change to `lean.h` is drafted, not to be proposed
+(its measured cost: the exclusivity check returns to every iteration of
+`ByteArray` update loops; lean-object-model #46, #52). Instead a trusted
+premise, stated in lean-object-model's `docs/TRUST.md`, says that
+`lean.h`'s plain reads and writes of `m_rc` behave as relaxed atomic
+loads and stores, so that in that model `lean.h`'s inline RC code has no
+data race. Its evidence is lean-object-model's
+`scripts/rc-codegen-check.sh`, which compares the code each RC function
+compiles to against the relaxed-atomic patch. Milestone 5 applies
+`lean-verified-c-compiler` milestone 10's data-race-free theorem to the
+model in which these accesses are relaxed atomics. The separately built
+runtime is not covered: that it meets its contracts under concurrency
+stays with Lean's runtime rows.
+
+**The interface milestone 5 builds on** (lean-object-model main
+e98bdea, 2026-12-21):
+- the concurrent global invariant (`GlobalCount`, `GlobalInv`: the
+  signed ledger of transfers in flight and deletion in progress; #40),
+  `lean_mark_mt` and `lean_mark_persistent` contracts and the trusted
+  headroom bound (#47);
+- `RelyRC`: other threads' RC primitives as `Rely` steps (`EnvRC`), and
+  `Interleaved.valueAt_rc` / `Interleaved.reads_valueAt`, by which a
+  call holding a reference reads, after other threads' RC steps, the
+  value it held at entry (#49);
+- the drop's, frees', `ByteArray`/`String` copies' and
+  `ensure_exclusive`'s domains over `GlobalInv` (`DropPreGlobal`,
+  `GlobalExclusive`, `StaleOnly`; #55, #56).
+`SafelyPublished H p rd` is a premise of those theorems: the call's
+thread reads, along the footprint of `p`, what `H` encodes. It is this
+repository's to derive (lean-object-model's decision 35 a), from
+compiler milestone 10's happens-before edges from each object's
+initialisation and each ownership handoff to the call (the safe
+publication need of milestone 5 below).
 
 ## Open for the implementing PRs
 
@@ -1157,14 +1173,17 @@ Phases are those of the four-repository plan, shared with
      results; `lean_inc` of borrowed children.
    - `BaseIO`, `EIO ε` and `IO` results (decision 9, 2026-12-21): a
      result mode of `LeanFnSpec` for externs returning in these monads,
-     whose C result is an `EStateM.Result` object (`ok` with the value,
-     `error` with the error, as the pinned toolchain lays them out), owned
+     whose C result is the pinned toolchain's `ST.Out` (`BaseIO`) or
+     `EST.Out` (`EIO ε`, `IO`: `ok` with the value, `error` with the
+     error) object, as lean-object-model #39 represents them, owned
      by the caller with its field transferred; `Spec` relates the
      decoded value or error to the Lean function's outcome. On
      lean-object-model #39 (the export boundary of these monads) and
      its `IO.Error` `LeanRepr` (at least `userError`'s `String`). Not at
      milestone 1: its scalar results stay pure.
-   - Draft the relaxed-atomic RC proposal.
+   - lean-object-model states the `m_rc` premise, with its codegen
+     check (its decision 32 b; the relaxed-atomic RC proposal is
+     drafted, not to be opened).
    - Needs: the compiler's checked declaration-based contract libraries
      (milestone 14, separate from the memory-aware slice milestone 2
      needs), through which the allocator and panic contracts are
@@ -1211,17 +1230,17 @@ Phases are those of the four-repository plan, shared with
      and `AllocView` as an allocation-free call). Only the image-side
      transport of that evidence is deferred, as above.
 5. **Shared, persistent and big objects; closures** (phase 5).
-   - Multi-threaded and persistent objects under the relaxed-atomic RC
-     mode, with `lean-verified-c-compiler` milestone 10 replacing the
+   - Multi-threaded and persistent objects under the `m_rc` premise
+     (*Concurrency*), with `lean-verified-c-compiler` milestone 10 replacing the
      no-interference premise for concurrent certificates (not the
      premise that the separately built runtime keeps the count ledger
      and the heap invariant, which stays trusted).
-   - Needs: the relaxed-atomic RC change in a Lean release; the
-     compiler's milestone 10 concurrency fragment, whose design already
+   - Needs: the compiler's milestone 10 concurrency fragment, whose design already
      includes relaxed and acquire-release operations and ordered foreign
      loads, stores and RMWs (`docs/design/CONCURRENCY.md` there), landed,
      with the concurrent per-call theorem below preserving that
-     evidence; safe publication of the objects a call reads: sound counts
+     evidence; safe publication of the objects a call reads (lean-object-model's
+     `SafelyPublished` premise, derived here): sound counts
      and valid bytes do not give the compiler's data-race-free premise
      (a `ByteArray` initialised by one thread and handed off through a
      relaxed store races with the extern's payload reads), so the
