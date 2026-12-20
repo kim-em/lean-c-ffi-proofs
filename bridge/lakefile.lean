@@ -17,11 +17,10 @@ require «verified-c-compiler» from git
   "https://github.com/kim-em/lean-verified-c-compiler" @ "00d3b2ff50046cff0f56e0ec4a4b511c197b58e0"
 
 -- The object model (scalar `LeanRepr`, `AbiVal`, `Own`), for the
--- milestone-1 statement layer (`LffiBridge/Statement.lean`). Temporarily
--- pinned to branch `object-model-split` (the rename to `lean_object_model`,
--- WIP) until it merges; then to lean-object-model main.
+-- milestone-1 statement layer (`LffiBridge/Statement.lean`), pinned to a commit
+-- of its main.
 require lean_object_model from git
-  "https://github.com/kim-em/lean-object-model" @ "4d80782ff181f1bea80476ab3c623af39f6394b5"
+  "https://github.com/kim-em/lean-object-model" @ "6c9b322117483ebd5d322508f376278f63e8812d"
 
 /-- The header lock of the units the library freezes with `include_c`
 (as `c`'s `cRecords`; the frontend's docs/INTERFACE.md, *Embedding C in

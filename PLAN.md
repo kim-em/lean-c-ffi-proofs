@@ -242,7 +242,7 @@ is, not how much of it remains.
 ## The packages
 
 `core`'s section is in
-[lean-object-model's PLAN.md](https://github.com/kim-em/lean-object-model/blob/4d80782ff181f1bea80476ab3c623af39f6394b5/PLAN.md#the-package) (at the pinned revision until lean-object-model #32 merges)
+[lean-object-model's PLAN.md](https://github.com/kim-em/lean-object-model/blob/6c9b322117483ebd5d322508f376278f63e8812d/PLAN.md#the-package) (at the pinned revision)
 (*The package*).
 
 ### `c`
