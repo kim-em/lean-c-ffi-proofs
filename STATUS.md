@@ -165,7 +165,7 @@ None yet.
 
   Until lvcc #799 is fixed, plain `CImplements` is false for any function with a local or an internal call. So FNV-1a and SipHash are proved under `CImplementsFrom (EnvClosed ∧ ConsBelow ∧ FnBlocks)`.
 
-  lvcc #913's bridge-only `link` (carrying a single-unit statement to a larger image) is deferred to milestone 2 (Kim, 2026-12-20; PLAN.md, *One admitted environment per image*); milestone 1's two-unit links are proved directly (`bridge/LffiBridge/Examples/Link.lean`). Its final premises (the #913 comment of 2026-12-20, 10:16 UTC) need no change to `LeanEnv`: call-free source units (`L.NoCalls`, which SipHash-1-3's internal call fails until lvcc #944), and an invariant `NVa` on `va_arg` slots beside `ConsBelowFn`.
+  lvcc #913's bridge-only `link` (carrying a single-unit statement to a larger image) is deferred to milestone 2 (Kim, 2026-12-20; PLAN.md, *One admitted environment per image*); milestone 1's two-unit links are proved directly (`bridge/LffiBridge/Examples/Link.lean`). Its final premises (https://github.com/kim-em/lean-verified-c-compiler/issues/913#issuecomment-7884850274) need no change to `LeanEnv`: call-free source units (`L.NoCalls`, which SipHash-1-3's internal call fails until lvcc #944), and an invariant `NVa` on `va_arg` slots beside `ConsBelowFn`.
 - **`c` package:** `lean-c-frontend` milestone 16 (kim-em/lean-c-frontend#225:
   `include_c`, pinned environments, the frozen AST, typedef names; and
   declaration provenance, kim-em/lean-c-frontend#194) is published and
