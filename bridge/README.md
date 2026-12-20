@@ -11,9 +11,13 @@ prints them.
 scripts/check-bridge.sh    # at the repository's root
 ```
 
-runs the checks: it binds the root `usr` (the host's C library headers,
-which the lean.h units include; *The lean.h unit*, below) unless it is
-bound already, builds the bridge, and fails unless every result
+runs the checks. It needs the C library headers the records hash
+(glibc-devel 2.34-231.amzn2023.0.8 on Amazon Linux 2023, CI's image;
+elsewhere the build reports the first header that differs). It binds the
+root `usr` (those headers, which the lean.h units include; *The lean.h
+unit*, below) to `$LEANFFI_C_USR_INCLUDE` (default `/usr/include`) in
+`c/lean.local.json` unless `usr` is bound already; it never rewrites an
+existing binding, so to point it elsewhere, edit or delete that file. It then builds the bridge, and fails unless every result
 `Axioms.lean` prints depends on the standard axioms only. CI's `bridge`
 job runs it, in the pinned header environment. Once `usr` is bound, the
 direct commands are
@@ -353,9 +357,15 @@ The kernel checks the bodies of both functions, `funDecls`, `funDefs`,
 symbols, linkage and `_Noreturn`. The statement module takes 12 s; its
 `WellTyped` conjunct 41 s.
 
-Both lean.h statements are about one unit each. Startup
-(`StartupFixtures`), the combined link (`Link`) and the shared image
-(`FixturesImage`) are proved for the `<stdint.h>` units only.
+Both lean.h statements are about one unit each. Each unit's startup
+obligation, `LeanStartup` of `ConsBelowFn` (`Examples/LeanHStartup.lean`:
+every startup memory is a waiting state the statement covers), is proved
+by kernel evaluation of `noStaticsCheck` and `fnBlocksCheck` on the
+post-intake link, in about 160 s for the two; unlike the `<stdint.h>`
+units (`StartupFixtures.fnv_start`, `sip_start`), no concrete startup
+memory is exhibited (each link has hundreds of function blocks). The
+combined link (`Link`) and the shared image (`FixturesImage`) are proved
+for the `<stdint.h>` units only.
 `scripts/check-bridge.sh` checks that `c/src/fnv1a.c` and `siphash13.c`
 are `c/csrc/src`'s files byte for byte; they are frozen separately, under
 `c/lean.json`, which (unlike `c/csrc/lean.json`) does not set
