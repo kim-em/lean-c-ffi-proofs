@@ -137,8 +137,10 @@ definitions.
 What a user of `LeanCImplements` trusts from this repository and from
 `core`, listed with each item's evidence in `TRUST.md` and in
 lean-object-model's `docs/TRUST.md`. The rows hold at both
-guarantee levels, except that the `m_rc` premise's row is, at the
-`lvcc` level, conditional on milestone 5's choice (*Concurrency*);
+guarantee levels, except that the `m_rc` premise's row, at the `lvcc`
+level, covers the frozen units' own accesses only if milestone 5 does
+not give the proof and `lean-cc` the relaxed program; it covers
+separately compiled code sharing the heap either way (*Concurrency*);
 *Guarantee levels*, below, says what each level adds.
 
 | Trusted | Evidence |
@@ -912,13 +914,18 @@ stays with Lean's runtime rows.
 **The interface milestone 5 builds on** (lean-object-model main
 e98bdea, 2026-12-21):
 - the concurrent global invariant (`GlobalCount`, `GlobalInv`: the
-  signed ledger of transfers in flight and deletion in progress; #40),
+  signed ledger of transfers in flight and deletion in progress; #40;
+  unlike the trust row's live counts, `GlobalCount` asks the
+  ledger-adjusted equality of sticky-drop and frozen MT counts too, so a
+  count `lean_mark_mt` clamped to `LEAN_RC_STICKY` before the call is
+  outside it, an entry restriction milestone 5 states),
   `lean_mark_mt` and `lean_mark_persistent` contracts and the trusted
   headroom bound (#47);
 - `RelyRC`: other threads' RC primitives as `Rely` steps (`EnvRC`; a
-  trusted coverage claim that holds only for objects that reached other
-  threads after `lean_mark_mt` and a synchronized handoff, so that their
-  RC checks see the multi-threaded count: milestone 5 needs that
+  trusted coverage claim that holds only for MT objects that reached
+  other threads after `lean_mark_mt` and a synchronized handoff, so that
+  their RC checks see the multi-threaded count (a persistent count-0
+  object needs the handoff, not the marking): milestone 5 needs that
   ordering as its own condition, besides the handoff to the call), and
   `Interleaved.valueAt_rc`, by which a call reads, after a run in
   which other threads took `EnvRC` steps, the value `p` held at entry,
