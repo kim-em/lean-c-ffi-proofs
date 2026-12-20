@@ -152,7 +152,7 @@ guarantee levels; *Guarantee levels*, below, says what each level adds.
 | from milestone 5: during a call, on the objects reachable from the call's references, other threads change only RC fields of MT objects, by the modelled primitives, preserving that global count, and free none of them; elsewhere they may free, allocate and write objects they hold exclusively (milestone 5) | Lean's runtime, kept after the `m_rc` premise and `lean-verified-c-compiler` milestone 10 too, which supply atomic operations and a refinement theorem but no proof that the separately built runtime's threads keep this discipline; stated in lean-object-model's `docs/TRUST.md` until a runtime proof discharges it |
 | from milestone 5, for closure-argument bindings: the closure's application stays within the modelled operations: it does not re-enter a verified symbol, reaches no promise or `external` object, forces no unforced thunk and waits on no task; it meets the runtime effect contract a call would (RC balance, frame, allocation lifetime, permitted ends); its entry heap consists of supported reachable objects in valid runtime storage (decoding in the compiler model, `DecodesC` with its provenance, stays a coverage obligation, not part of this premise); and a supplied closure's code computes the Lean function it represents (as Lean's compiler produces it; an ordinary `@[extern]` it calls is trusted as every extern is), since `lean_apply_*` only dispatches to the stored function pointer | a premise of the conditional binding, stated to users |
 | allocation provenance is separate from the right to free: a heap-backed object marked persistent (`lean_mark_persistent` sets its count to 0 and keeps the mimalloc block) keeps its `AllocView` entry but may not be freed; compacted and image-resident persistent objects have no entry | the runtime's behaviour; the `lean_mark_persistent` contract records it |
-| from milestone 5, the `m_rc` premise (lean-object-model's decision 32 b): `lean.h`'s plain (non-atomic) reads and writes of `m_rc` behave as `memory_order_relaxed` atomic loads and stores (whole aligned 32-bit accesses, and whatever the compiler does with them a behaviour the relaxed-atomic program allows); header initialisation and `LEAN_ASSUME` act on fresh objects and are outside it, as is the separately built runtime | lean-object-model's `scripts/rc-codegen-check.sh`, a fact about the compilers it checks, not about C11; stated in lean-object-model's `docs/TRUST.md`, with the exact accesses it covers |
+| from milestone 5, the `m_rc` premise (lean-object-model's decision 32 b): `lean.h`'s plain (non-atomic) reads and writes of `m_rc` behave as `memory_order_relaxed` atomic loads and stores (every store one access of the whole aligned 32-bit word, every load one access of the word or of a part whose other bytes are unused, and whatever the compiler does with them a behaviour the relaxed-atomic program allows); header initialisation and `LEAN_ASSUME` act on fresh objects and are outside it, as is the separately built runtime | lean-object-model's `scripts/rc-codegen-check.sh`, a fact about the compilers it checks, not about C11; stated in lean-object-model's `docs/TRUST.md`, with the exact accesses it covers |
 | from milestone 5, for totality of concurrent calls: the invocation's thread is scheduled fairly and the runtime makes progress (without it, the concurrent guarantee is safety and correctness on return) | a premise stated to users |
 | `LEAN_ABORT_ON_NONLINEAR` is unset in the environment, since the runtime reads it with `getenv` and then panics on copying a linear-marked array | a condition of the guarantee, stated to users |
 
@@ -876,8 +876,12 @@ premise, stated in lean-object-model's `docs/TRUST.md`, says that
 `lean.h`'s plain reads and writes of `m_rc` behave as relaxed atomic
 loads and stores, so that in that model `lean.h`'s inline RC code has no
 data race. Its evidence is lean-object-model's
-`scripts/rc-codegen-check.sh`, which compares the code each RC function
-compiles to against the relaxed-atomic patch. Milestone 5 applies
+`scripts/rc-codegen-check.sh`: for the toolchain's clang on x86-64 and
+AArch64 at `-O2` and `-O3`, the whole code of each fixture RC function
+against the relaxed-atomic patch's, up to reviewed differences; for the
+host's GCC and clang, the accesses' shape only. Other compilers,
+targets and inlining contexts (an extern's own, say) are covered by
+the premise, not by the evidence. Milestone 5 applies
 `lean-verified-c-compiler` milestone 10's data-race-free theorem to the
 model in which these accesses are relaxed atomics. The separately built
 runtime is not covered: that it meets its contracts under concurrency
@@ -890,18 +894,30 @@ e98bdea, 2026-12-21):
   `lean_mark_mt` and `lean_mark_persistent` contracts and the trusted
   headroom bound (#47);
 - `RelyRC`: other threads' RC primitives as `Rely` steps (`EnvRC`), and
-  `Interleaved.valueAt_rc` / `Interleaved.reads_valueAt`, by which a
-  call holding a reference reads, after other threads' RC steps, the
-  value it held at entry (#49);
-- the drop's, frees', `ByteArray`/`String` copies' and
-  `ensure_exclusive`'s domains over `GlobalInv` (`DropPreGlobal`,
-  `GlobalExclusive`, `StaleOnly`; #55, #56).
-`SafelyPublished H p rd` is a premise of those theorems: the call's
-thread reads, along the footprint of `p`, what `H` encodes. It is this
-repository's to derive (lean-object-model's decision 35 a), from
-compiler milestone 10's happens-before edges from each object's
-initialisation and each ownership handoff to the call (the safe
-publication need of milestone 5 below).
+  `Interleaved.valueAt_rc`, by which a call reads, after a run in
+  which other threads took `EnvRC` steps, the value `p` held at entry,
+  for a `LeanRepr.Local` type and only when the call's own steps are
+  `Rely` steps on `p`'s footprint (a call that updates a held object's
+  payload in place needs its own frame argument), and
+  `Interleaved.reads_valueAt`, its case for a call whose steps leave
+  the heap unchanged (#49);
+- domains over `GlobalInv` for the drop (`DropPreGlobal`, #55), for
+  `lean_free_object` and `mi_free`'s object arm (its raw-block arm is
+  not restated), for the scalar-array and string copies, and for the
+  scalar-array and string `ensure_exclusive` (not
+  `lean_ensure_exclusive_array`), with `GlobalExclusive` and
+  `StaleOnly` (#56).
+`SafelyPublished H p rd` is a premise of the read theorems, with two
+parts: that the heap cut down to `p`'s physical footprint encodes at
+all (closed, disjoint, each object laid out: a structural fact about
+`H`, which a dangling slot behind an opaque edge breaks even with
+every write synchronised), and that the call's reader agrees with that
+encoding along it (visibility). It is this repository's to derive
+(lean-object-model's decision 35 a): the structural part from the
+entry heap invariant, the visibility part from compiler milestone 10's
+happens-before edges from each object's initialisation and each
+ownership handoff to the call (the safe publication need of
+milestone 5 below).
 
 ## Open for the implementing PRs
 
@@ -1173,10 +1189,13 @@ Phases are those of the four-repository plan, shared with
      results; `lean_inc` of borrowed children.
    - `BaseIO`, `EIO ε` and `IO` results (decision 9, 2026-12-21): a
      result mode of `LeanFnSpec` for externs returning in these monads,
-     whose C result is the pinned toolchain's `ST.Out` (`BaseIO`) or
-     `EST.Out` (`EIO ε`, `IO`: `ok` with the value, `error` with the
-     error) object, as lean-object-model #39 represents them, owned
-     by the caller with its field transferred; `Spec` relates the
+     as lean-object-model #39 represents them on the pinned toolchain
+     (no world argument): a `BaseIO α` result is `α`'s own C
+     representation (the compiler erases `ST.Out`'s wrapper, so a
+     `BaseIO UInt64` extern returns a `uint64_t`); an `EIO ε α` or
+     `IO α` result is an `EST.Out` constructor object with one boxed
+     field (tag 0 `ok` with the value, tag 1 `error` with the error),
+     owned by the caller with its field transferred; `Spec` relates the
      decoded value or error to the Lean function's outcome. On
      lean-object-model #39 (the export boundary of these monads) and
      its `IO.Error` `LeanRepr` (at least `userError`'s `String`). Not at
