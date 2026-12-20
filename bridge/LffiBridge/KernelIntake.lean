@@ -112,15 +112,14 @@ def checkAtL (floats : Bool) (p : Program) : Array Rejection :=
       if f.body.isNone && f.definition == .none && used f.symbol then acc ++ checkFunction f floats else acc) ok
   let asms : Result := p.fileAsms.toList.foldl (fun acc a =>
     acc ++ reject "slice.asm" a.loc "a file-scope asm statement is outside the slice") ok
-  let strs : Array Rejection := if p.strings.isEmpty then #[] else
-    #[{ id := "slice.string", message := "string literals are outside the slice" }]
+  let strs : Array Rejection := checkStrings p
   tgt.rejections ++ asms.rejections ++ defs.rejections ++ decls.rejections ++
     (checkCompsL p used floats).rejections ++ (strs ++ (checkD72L p used).rejections)
 
 /-- `Slice.intake`, with list loops. -/
 def intakeL (sys : String → Bool) (p : Program) : Program × Array Rejection :=
   let q := pruneL sys p
-  (q, checkAtL false q)
+  (q, checkAtL true q)
 
 theorem prune_eq_pruneL (sys : String → Bool) (p : Program) : prune sys p = pruneL sys p := by
   simp only [prune, pruneL]

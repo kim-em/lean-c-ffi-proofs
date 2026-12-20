@@ -42,7 +42,7 @@ theorem AsgL.mem {m' : Mem} (h : AsgL X m lhs b n s al) (hc : CellAt m' b n al) 
 theorem AsgL.pe_mem (h : AsgL X m lhs b n s al) {m₁ m₂ : Mem} {kl : RExpr} (hl : PE X m₁ lhs kl) : PE X m₂ lhs kl := by
   obtain ⟨r, t, l, rfl, hb, -⟩ := h.var
   rcases hl.var_cases with rfl | ⟨b', hb', rfl⟩
-  · exact .src (.inr ⟨r, t, l, rfl, by simp [hb]⟩)
+  · exact .src (.inr (.inl ⟨r, t, l, rfl, by simp [hb]⟩))
   · exact .loc hb'
 
 theorem AsgL.red_val (h : AsgL X m lhs b n s al) {ty : QualType} {kl : RExpr} (hl : PE X m lhs kl)
@@ -356,7 +356,7 @@ arguments' values `x` and `y`); every call step from there is silent and
 reaches the node over the call's value `v` in some memory `M` meeting
 `Mr` (`hcall`, from the callee's specification), where the cell is still
 one; and the store of `v` is made in `M`. -/
-theorem exec_assignCall (hc : NotAsm c) (hA : AsgL ⟨L, a⟩ m lhs b n s al) (hAr : ∀ M, Mr M → CellAt M b n al)
+theorem exec_assignCall [E.PreTrue] (hc : NotAsm c) (hA : AsgL ⟨L, a⟩ m lhs b n s al) (hAr : ∀ M, Mr M → CellAt M b n al)
     (hbf : refBlock ⟨L, a⟩ rf = some bf) (hx : pureVal ⟨L, a⟩ m e₁ = some x) (hy : pureVal ⟨L, a⟩ m e₂ = some y)
     (hcall : ∀ kl fpa fpb, PE ⟨L, a⟩ m lhs kl → Reads fpa → Reads fpb →
       (∃ l st, CallStep L E log (.op (.assign lhs (call2E rf tf lv pT lf e₁ e₂ fty gen cty ccat cl)) ty
@@ -469,7 +469,7 @@ theorem exec_assignCall (hc : NotAsm c) (hA : AsgL ⟨L, a⟩ m lhs b n s al) (h
       | unfold hk =>
         simp [kidsOf] at hk; subst hk
         obtain ⟨rr, tt, ll, rfl, hb, -⟩ := hA.var
-        refine ⟨.node (.src (.inr ⟨rr, tt, ll, rfl, by simp [hb]⟩)) .src, ?_⟩
+        refine ⟨.node (.src (.inr (.inl ⟨rr, tt, ll, rfl, by simp [hb]⟩))) .src, ?_⟩
         simp [acμ, μ]
       | vmUnfold hk => simp [vmKids] at hk
     | node hl hkr =>

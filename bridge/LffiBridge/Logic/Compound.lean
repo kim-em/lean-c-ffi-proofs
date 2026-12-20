@@ -29,9 +29,11 @@ and then made by `Red.pendFire`; either way the memory is `storeMem`.
 The conversions are `Conv.int` (`intConvKind` kinds), so each is
 `convInt` and leaves the memory as it is.
 
-Not part of lean-verified-c-compiler at 00d3b2ff (kim-em/lean-verified-c-compiler#730);
-written from outside against its public rules, in the style of
-`VerifiedCCLogic/IncDec.lean`.
+Written from outside lean-verified-c-compiler against its public rules
+(kim-em/lean-verified-c-compiler#730), in the style of
+`VerifiedCCLogic/IncDec.lean`. lvcc's `VerifiedCCLogic/Compound.lean`
+now has the compound-expression machinery (`CS`, `exec_compound`); the
+rules here for the compound assignment itself (`Cmp`) are not upstream.
 -/
 
 namespace LffiBridge.Logic
@@ -730,7 +732,7 @@ theorem step_CS {E : EnvSpec} {log : List Event} (ha : Cmp ⟨L, a⟩ m o k lhs 
     refine ⟨rfl, _, _, rfl, ?_⟩
     have hl : Good ⟨L, a⟩ m lhs := by
       obtain ⟨rr, t, l, rfl, hb, -⟩ := ha.var
-      exact .inr ⟨rr, t, l, rfl, by simp [hb]⟩
+      exact .inr (.inl ⟨rr, t, l, rfl, by simp [hb]⟩)
     have hr : Good ⟨L, a⟩ m rhs := .inl (by simp [ha.val])
     cases hred with
     | unfold hk =>

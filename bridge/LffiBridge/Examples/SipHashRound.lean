@@ -11,7 +11,7 @@ them (`roundV`).
 import LffiBridge.Examples.SipHashStmts
 
 namespace LffiBridge.Examples.SipHash
-open LeanCFrontend LeanCFrontend.Ast VerifiedCC.C VerifiedCC.Logic LffiBridge.Logic
+open LeanCFrontend LeanCFrontend.Ast VerifiedCC.C VerifiedCC.Logic VerifiedCC.Logic.CallIn LffiBridge.Logic
 
 -- The source positions of the unit (`SipHash.lean`).
 variable {ps : Nat → Nat → Nat → SrcPos}
@@ -24,7 +24,7 @@ def roundV (V : Nat → UInt64) : Nat → UInt64 := fun j =>
   if j = 6 then (sipRound ⟨V 3, V 4, V 5, V 6⟩).v3 else V j
 
 section
-variable {us : List Ast.Program} {pr : Nat → VerifiedCC.C.Profile} {E : EnvSpec} {log : List Event}
+variable {us : List Ast.Program} {pr : Nat → VerifiedCC.C.Profile} {E : EnvSpec} [E.PreTrue] {log : List Event}
   {Q : VerifiedCC.C.State → Prop} {a : Act} {stk : List Frame} {kk : Cont}
   {m₁ : Mem} {P : Nat} {V : Nat → UInt64} {M : Mem} {d : FunctionDecl} {bf : BlockId}
 

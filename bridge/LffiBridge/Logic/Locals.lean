@@ -5,7 +5,7 @@ Released under the Apache License 2.0; see LICENSE and NOTICE.
 import VerifiedCCLogic
 import VerifiedCC.Proof.CStep.Mem
 import VerifiedCC.Proof.CStep.Alloc
-import LffiBridge.Bridge
+import TrackerTheorems.Logic.CallIn
 
 /-!
 # Memory facts for bodies with locals
@@ -26,7 +26,7 @@ import LffiBridge.Bridge
 
 namespace LffiBridge.Logic
 
-open VerifiedCC.C VerifiedCC.Logic
+open VerifiedCC.C VerifiedCC.Logic VerifiedCC.Logic.CallIn
 
 /-! ### `storeMem` -/
 
@@ -235,7 +235,7 @@ theorem ConsBelow.agree {m M : Mem} (hc : ConsBelow m) (h : Agree m M) : ConsBel
 `M` agrees with `m`, and no block of `M` at or above `m.next` is live. -/
 theorem envClosed_of_agree {m M : Mem} (h : Agree m M) (hw : MInv m) (hc : m.EnvClosed)
     (hdead : ∀ b, m.next ≤ b → M.aliveB b = false) : M.EnvClosed := by
-  refine LffiBridge.envClosed_agree (fun i => by simp [Mem.choiceOf, h.choice, h.rep]) (fun b => ?_)
+  refine VerifiedCC.Logic.CallIn.envClosed_agree (fun i => by simp [Mem.choiceOf, h.choice, h.rep]) (fun b => ?_)
     (fun b blk hb ha => ?_) hc
   · by_cases hlt : b < m.next
     · simp [Mem.aliveB, h.low b hlt]
@@ -252,7 +252,7 @@ theorem freeAll_dead {m M : Mem} (hw : MInv M) {bs : List BlockId}
     (hbs : ∀ b, m.next ≤ b → b ∉ bs → M.next ≤ b) : ∀ b, m.next ≤ b → (M.freeAll bs).aliveB b = false := by
   intro b hb
   by_cases hin : b ∈ bs
-  · exact LffiBridge.freeAll_aliveB_mem M bs hin
-  · simp [Mem.aliveB, LffiBridge.freeAll_blocks_not_mem M bs hin, hw.bounded b (hbs b hb hin)]
+  · exact VerifiedCC.Logic.CallIn.freeAll_aliveB_mem M bs hin
+  · simp [Mem.aliveB, VerifiedCC.Logic.CallIn.freeAll_blocks_not_mem M bs hin, hw.bounded b (hbs b hb hin)]
 
 end LffiBridge.Logic

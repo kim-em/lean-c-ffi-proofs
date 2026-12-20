@@ -13,7 +13,7 @@ import VerifiedCC.C.SemTestsCallSpec
 
 namespace LffiBridge.Examples.XorNonVacuity
 
-open LeanCFrontend LeanCFrontend.Ast VerifiedCC.C VerifiedCC.Sem VerifiedCC.Logic
+open LeanCFrontend LeanCFrontend.Ast VerifiedCC.C VerifiedCC.Sem VerifiedCC.Logic VerifiedCC.Logic.CallIn
 open LffiBridge LffiBridge.Examples.Xor VerifiedCC.C.SemTests VerifiedCC.C.SemTestsCallSpec
 
 /-- The identity on `UInt64`, which `lffi_xor` does not implement. -/
@@ -112,14 +112,14 @@ theorem exec_star {L : Linked} {E : EnvSpec} {log : List Event} {Q : State → P
 
 /-- **The call in at 64 with the argument 0 returns `0 ^^^ xorConst`.** -/
 theorem runs : ∃ sn c, Star (openLTS LXi EXi) (.wait [] m0, [])
-    [.callIn 64 [.mk 64 0] [], .retOut (some (.mk 64 (0 ^^^ xorConst))) sn] c ∧ ∃ stk' m', c.1 = .wait stk' m' := by
+    [.callIn 64 [.mk 64 0] [] 0 0, .retOut (some (.mk 64 (0 ^^^ xorConst))) sn] c ∧ ∃ stk' m', c.1 = .wait stk' m' := by
   obtain ⟨a', m₃, bs, hb⟩ := bind
-  have h1 : (openLTS LXi EXi).step (.wait [] m0, []) (some (.callIn 64 [.mk 64 0] []))
-      (.stmt bXi.body (.endBlock bs .stop) a' (recordEv [] (.callIn 64 [.mk 64 0] [])) m₃,
-        [.callIn 64 [.mk 64 0] []]) :=
-    ⟨Step.callIn trivial ⟨0, _, "lffi_xor", rfl, rfl, rfl, rfl, rfl, hdef, rfl⟩ (by decide +kernel) .nil decode rfl hb,
-      rfl⟩
-  obtain ⟨w, hw, hE⟩ := xor_body "src/lffi_xor.c" 2195 _ _ EXi dXi [] [] 64 [.mk 64 0] [] m0 m0 [.int 0] a' m₃ bs
+  have h1 : (openLTS LXi EXi).step (.wait [] m0, []) (some (.callIn 64 [.mk 64 0] [] 0 0))
+      (.stmt bXi.body (.endBlock bs .stop) a' (recordEv [] (.callIn 64 [.mk 64 0] [] 0 0)) m₃,
+        [.callIn 64 [.mk 64 0] [] 0 0]) :=
+    ⟨Step.callIn trivial ⟨0, _, "lffi_xor", rfl, rfl, rfl, rfl, rfl, hdef, rfl⟩ (by decide +kernel) .nil decode rfl hb
+      (Mem.not_envMeets_zero _ _), rfl⟩
+  obtain ⟨w, hw, hE⟩ := xor_body "src/lffi_xor.c" 2195 _ _ EXi dXi [] [] 64 [.mk 64 0] [] 0 0 m0 m0 [.int 0] a' m₃ bs
     decode hb
   simp only [List.cons.injEq, VerifiedCC.C.AbiVal.mk.injEq, heq_eq_eq, true_and, and_true] at hw
   subst hw
@@ -131,13 +131,13 @@ theorem runs : ∃ sn c, Star (openLTS LXi EXi) (.wait [] m0, [])
     exact ⟨xor_not_noreturn _ _ dXi rfl rfl hdecls, .ulong, rfl, rfl⟩
   obtain ⟨hw₃, hc₃⟩ := bindParams_freeAll hb (fnMem_minv _) (fnMem_closed _)
   rw [← hk] at hw₃ hc₃
-  have hs : CallerStack (recordEv [] (.callIn 64 [.mk 64 0] [])) := callerStack_recordEv (stk := []) trivial _
-  obtain ⟨l, s', h3⟩ := ret_has_step (log := [] ++ [.callIn 64 [.mk 64 0] []]) (E := EXi) (x := x) hs hf hw₃ hc₃
-  obtain ⟨sn, rfl, rfl⟩ := ret_step hs hf hc₃ h3
+  have hs : CallerStack (recordEv [] (.callIn 64 [.mk 64 0] [] 0 0)) := CallIn.callerStack_recordEv (stk := []) trivial _
+  obtain ⟨l, s', h3⟩ := ret_has_step (log := [] ++ [.callIn 64 [.mk 64 0] [] 0 0]) (E := EXi) (x := x) hs hf hw₃ ⟨_, expose_int_done hc₃⟩
+  obtain ⟨sn, m₄, rfl, -, -, rfl⟩ := ret_step hs hf ⟨_, expose_int_done hc₃⟩ h3
   rw [hx] at h3
-  have h3' : (openLTS LXi EXi).step (.ret (.int x) k a' (recordEv [] (.callIn 64 [.mk 64 0] [])) m₃,
-      [] ++ [.callIn 64 [.mk 64 0] []]) (some (.retOut (some (.mk 64 (0 ^^^ xorConst))) sn))
-      (_, [.callIn 64 [.mk 64 0] [], .retOut (some (.mk 64 (0 ^^^ xorConst))) sn]) := ⟨h3, rfl⟩
+  have h3' : (openLTS LXi EXi).step (.ret (.int x) k a' (recordEv [] (.callIn 64 [.mk 64 0] [] 0 0)) m₃,
+      [] ++ [.callIn 64 [.mk 64 0] [] 0 0]) (some (.retOut (some (.mk 64 (0 ^^^ xorConst))) sn))
+      (_, [.callIn 64 [.mk 64 0] [] 0 0, .retOut (some (.mk 64 (0 ^^^ xorConst))) sn]) := ⟨h3, rfl⟩
   have hstar := Star.step h1 (Star.trans h2 (Star.single h3'))
   simp only [Option.toList_some, List.nil_append, List.cons_append] at hstar
   exact ⟨sn, _, hstar, _, _, rfl⟩
@@ -146,10 +146,10 @@ theorem runs : ∃ sn c, Star (openLTS LXi EXi) (.wait [] m0, [])
 not implement the identity on `UInt64`. -/
 theorem not_leanCImplements_id : ¬ LeanFFI.LeanCImplements [XorIncluded.unit] "lffi_xor" idSpec := by
   rintro ⟨-, -, -, hI⟩
-  have hpre : idSpec.toCSpec.pre ⟨[], [.mk 64 0], [], m0.envView⟩ :=
+  have hpre : idSpec.toCSpec.pre ⟨Event.eraseLog (m0.histView []), [.mk 64 0], [], m0.sharedView⟩ :=
     LeanFFI.LeanFnSpec.of_pre.mpr ⟨[.u64 0], ((0 : UInt64), ()), rfl, ⟨rfl, trivial⟩, ⟨trivial, trivial⟩⟩
-  obtain ⟨hT, -⟩ := hI (fun _ => False) trivial [] m0 [] 64 [.mk 64 0] [] trivial (fnMem_minv _)
-    (fun _ h => by cases h; exact fnMem_closed _) symAddr trivial hpre admits
+  obtain ⟨hT, -⟩ := hI (fun _ => False) trivial [] m0 [] 64 [.mk 64 0] [] 0 0 trivial (fnMem_minv _)
+    (fun _ h => by cases h; exact fnMem_closed _) symAddr ⟨_, .nil, trivial⟩ hpre admits
   obtain ⟨sn, c, hst, stk', m', hc⟩ := runs
   have hpost := hT.ret [] _ sn c stk' m' hst rfl hc
   obtain ⟨r', hr', hspec⟩ := hpost [.u64 0] rfl ⟨((0 : UInt64), ()), ⟨rfl, trivial⟩, ⟨trivial, trivial⟩⟩

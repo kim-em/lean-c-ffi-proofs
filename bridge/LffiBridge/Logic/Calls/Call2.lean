@@ -2,7 +2,7 @@
 Copyright (c) 2026 Lean FRO, LLC.
 Released under the Apache License 2.0; see LICENSE and NOTICE.
 -/
-import LffiBridge.Logic.Calls.Call1
+import TrackerTheorems.Logic.Call1
 
 /-!
 # A direct call with two pure arguments, up to the call
@@ -31,18 +31,7 @@ abbrev ready2 (r : VarRef) (t : QualType) (lv : SrcPos) (pT : QualType) (lf : Sr
 
 /-! ### Positions in a node with three operands -/
 
-theorem plug_triple {nd : ExprNode} {ty : QualType} {k₁ k₂ k₃ r₀ x r' : RExpr}
-    (h : Plug (.op nd ty [k₁, k₂, k₃]) r₀ x r') :
-    (r₀ = .op nd ty [k₁, k₂, k₃] ∧ r' = x) ∨ (∃ k', Plug k₁ r₀ x k' ∧ r' = .op nd ty [k', k₂, k₃]) ∨
-      (∃ k', Plug k₂ r₀ x k' ∧ r' = .op nd ty [k₁, k', k₃]) ∨
-      (∃ k', Plug k₃ r₀ x k' ∧ r' = .op nd ty [k₁, k₂, k']) := by
-  cases h with
-  | here => exact .inl ⟨rfl, rfl⟩
-  | @kid _ _ _ i _ _ _ _ hk hp =>
-    match i, hk with
-    | 0, hk => simp at hk; subst hk; exact .inr (.inl ⟨_, hp, rfl⟩)
-    | 1, hk => simp at hk; subst hk; exact .inr (.inr (.inl ⟨_, hp, rfl⟩))
-    | 2, hk => simp at hk; subst hk; exact .inr (.inr (.inr ⟨_, hp, rfl⟩))
+-- `plug_triple` is upstream (`VerifiedCCLogic/Compound.lean`).
 
 theorem plugRet_triple_eq {nd : ExprNode} {ty : QualType} {k₁ k₂ k₃ r₀ x r' : RExpr}
     (h : PlugRet (.op nd ty [k₁, k₂, k₃]) r₀ x r') :

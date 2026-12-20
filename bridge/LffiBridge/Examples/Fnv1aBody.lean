@@ -5,10 +5,10 @@ Released under the Apache License 2.0; see LICENSE and NOTICE.
 import LffiBridge.Examples.Fnv1a
 import LffiBridge.Logic.Tactic
 import LffiBridge.Logic.Locals
-import LffiBridge.Bridge
+import TrackerTheorems.Logic.CallIn
 
 namespace LffiBridge.Examples.Fnv1a
-open LeanCFrontend LeanCFrontend.Ast VerifiedCC.C VerifiedCC.Logic LffiBridge.Logic
+open LeanCFrontend LeanCFrontend.Ast VerifiedCC.C VerifiedCC.Logic VerifiedCC.Logic.CallIn LffiBridge.Logic
 
 abbrev T : Target := Target.x86_64_linux
 
@@ -242,7 +242,7 @@ theorem inc_val {j : Nat} (hj : j < 8) :
 
 theorem cellVal_freeAll_ne {m : Mem} {bs : List BlockId} {b : BlockId} (hb : b ∉ bs) (n : Nat) (s : Bool) (al : Nat) :
     cellVal (m.freeAll bs) b n s al = cellVal m b n s al := by
-  simp only [cellVal, LffiBridge.freeAll_blocks_not_mem m bs hb]
+  simp only [cellVal, VerifiedCC.Logic.CallIn.freeAll_blocks_not_mem m bs hb]
 
 theorem cell_iN {M0 : Mem} {P : Nat} (hcI : CellAt M0 (P + 2) 4 4) (X : Int) {j : Nat} (hj : j ≤ 8) :
     cellVal (storeMem (storeMem M0 (P + 1) 8 X) (P + 2) 4 j) (P + 2) 4 true 4 = some (j : Int) := by
@@ -259,16 +259,16 @@ theorem eq_of_ite {j : Nat} (h : (if (j : Int) < 8 then (1 : Int) else 0) = 0) (
   · omega
 
 theorem fnv_body (us : List Ast.Program) (pr : Nat → VerifiedCC.C.Profile) (E : EnvSpec)
-    (d : FunctionDecl) (stk : List Frame) (log : List Event) (fa : Nat) (args : List AbiVal) (ops : List EnvOp)
+    (d : FunctionDecl) (stk : List Frame) (log : List Event) (fa : Nat) (args : List AbiVal) (ops : List EnvOp) (lo top : Nat)
     (m₁ m₂ : Mem) (vs : List Val) (a' : Act) (m₃ : Mem) (bs : List BlockId)
     (hw : MInv m₁) (hcb : ConsBelow m₁)
     (hd : OfAbiList T (Linked.comps ⟨T, us, pr⟩ u) (Linked.enums ⟨T, us, pr⟩ u) m₁
       ((fBody ps).params.toList.map (·.incoming.ty.nonAtomic)) args m₂ vs)
     (hb : BindParams ⟨T, us, pr⟩ (Act.start u d (fBody ps)) m₂ (fBody ps).params.toList vs a' m₃ bs) :
     ∃ w : BitVec 64, args = [.mk 64 w] ∧
-      Exec ⟨T, us, pr⟩ E (log ++ [.callIn fa args ops])
-        (FnvPost m₁ a' (recordEv stk (.callIn fa args ops)) (fnv1aWord (.ofBitVec w)).toNat)
-        (.stmt (fBody ps).body (.endBlock bs .stop) a' (recordEv stk (.callIn fa args ops)) m₃) := by
+      Exec ⟨T, us, pr⟩ E (log ++ [.callIn fa args ops lo top])
+        (FnvPost m₁ a' (recordEv stk (.callIn fa args ops lo top)) (fnv1aWord (.ofBitVec w)).toNat)
+        (.stmt (fBody ps).body (.endBlock bs .stop) a' (recordEv stk (.callIn fa args ops lo top)) m₃) := by
   change OfAbiList _ _ _ m₁ [.int .ulong] args m₂ vs at hd
   obtain _ | ⟨h1, h2⟩ := hd
   cases h2
@@ -290,13 +290,13 @@ theorem fnv_body (us : List Ast.Program) (pr : Nat → VerifiedCC.C.Profile) (E 
     have hm := initialise_cell_inv hcW hs'
     subst hm
     have hroomW' : ∃ pl, Mem.Consistent (m₁.alloc 8 8 [] (.object true)).1 pl := hroomW
-    show Exec ⟨T, us, pr⟩ E (log ++ [.callIn fa [.mk 64 w] ops])
-      (FnvPost m₁ ((Act.start u d (fBody ps)).bind "w" m₁.next) (recordEv stk (.callIn fa [.mk 64 w] ops)) _)
+    show Exec ⟨T, us, pr⟩ E (log ++ [.callIn fa [.mk 64 w] ops lo top])
+      (FnvPost m₁ ((Act.start u d (fBody ps)).bind "w" m₁.next) (recordEv stk (.callIn fa [.mk 64 w] ops lo top)) _)
       (.stmt (bodyStmt ps) (.endBlock [m₁.next] .stop) ((Act.start u d (fBody ps)).bind "w" m₁.next)
-        (recordEv stk (.callIn fa [.mk 64 w] ops))
+        (recordEv stk (.callIn fa [.mk 64 w] ops lo top))
         (storeMem (m₁.alloc 8 8 [] (.object true)).1 m₁.next 8 (convInt T .ulong (w.toNat : Int))))
-    generalize hS : recordEv stk (.callIn fa [.mk 64 w] ops) = S
-    generalize hlg : log ++ [.callIn fa [.mk 64 w] ops] = lg
+    generalize hS : recordEv stk (.callIn fa [.mk 64 w] ops lo top) = S
+    generalize hlg : log ++ [.callIn fa [.mk 64 w] ops lo top] = lg
     generalize hM3 : storeMem (m₁.alloc 8 8 [] (.object true)).1 m₁.next 8 (convInt T .ulong (w.toNat : Int)) = M3
     have hw3 : MInv M3 := hM3 ▸ minv_storeMem hcW ((VerifiedCC.Proof.CStep.alloc_pres hroomW') hw).1
     have hcb3 : ConsBelow M3 := hM3 ▸ hcb.alloc.storeMem

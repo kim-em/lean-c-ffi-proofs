@@ -11,10 +11,10 @@ return frees the eight objects is well formed, closed if the entry
 memory was, and agrees with the entry memory (`SipPost`).
 -/
 import LffiBridge.Examples.SipHashRound
-import LffiBridge.Bridge
+import TrackerTheorems.Logic.CallIn
 
 namespace LffiBridge.Examples.SipHash
-open LeanCFrontend LeanCFrontend.Ast VerifiedCC.C VerifiedCC.Logic LffiBridge.Logic
+open LeanCFrontend LeanCFrontend.Ast VerifiedCC.C VerifiedCC.Logic VerifiedCC.Logic.CallIn LffiBridge.Logic
 
 -- The source positions of the unit (`SipHash.lean`).
 variable {ps : Nat → Nat → Nat → SrcPos}
@@ -156,8 +156,8 @@ theorem SM.final {m₁ : Mem} {P n : Nat} {V : Nat → UInt64} {M : Mem} (h : SM
     hcb.agree hag, hag⟩
   intro b hb
   by_cases hin : b ∈ bs
-  · exact LffiBridge.freeAll_aliveB_mem M bs hin
-  · simp only [Mem.aliveB, LffiBridge.freeAll_blocks_not_mem M bs hin]
+  · exact VerifiedCC.Logic.CallIn.freeAll_aliveB_mem M bs hin
+  · simp only [Mem.aliveB, VerifiedCC.Logic.CallIn.freeAll_blocks_not_mem M bs hin]
     have hPb : P ≤ b := h.base ▸ hb
     have h8 : P + 8 ≤ b := by
       refine Nat.le_of_not_lt fun hlt => hin ?_
@@ -199,18 +199,18 @@ def SipPost (m : Mem) (a : Act) (stk : List Frame) (x : Int) (st : VerifiedCC.C.
     MInv (M.freeAll k.scopes) ∧ (m.EnvClosed → (M.freeAll k.scopes).EnvClosed) ∧ ConsBelow (M.freeAll k.scopes) ∧
     Agree m (M.freeAll k.scopes)
 
-theorem sip_body (us : List Ast.Program) (pr : Nat → VerifiedCC.C.Profile) (E : EnvSpec)
-    (d : FunctionDecl) (stk : List Frame) (log : List Event) (fa : Nat) (args : List AbiVal) (ops : List EnvOp)
+theorem sip_body (us : List Ast.Program) (pr : Nat → VerifiedCC.C.Profile) (E : EnvSpec) [E.PreTrue]
+    (d : FunctionDecl) (stk : List Frame) (log : List Event) (fa : Nat) (args : List AbiVal) (ops : List EnvOp) (lo top : Nat)
     (m₁ m₂ : Mem) (vs : List Val) (a' : Act) (m₃ : Mem) (bs : List BlockId) {dR' : FunctionDecl} {bf : BlockId}
     (hR : (RotlAt ps) ⟨T, us, pr⟩ m₁ dR' bf) (hw : MInv m₁) (hcb : ConsBelow m₁)
     (hd : OfAbiList T (Linked.comps ⟨T, us, pr⟩ 0) (Linked.enums ⟨T, us, pr⟩ 0) m₁
       ((fBody ps).params.toList.map (·.incoming.ty.nonAtomic)) args m₂ vs)
     (hb : BindParams ⟨T, us, pr⟩ (Act.start 0 d (fBody ps)) m₂ (fBody ps).params.toList vs a' m₃ bs) :
     ∃ w₀ w₁ w₂ : BitVec 64, args = [.mk 64 w₀, .mk 64 w₁, .mk 64 w₂] ∧
-      Exec ⟨T, us, pr⟩ E (log ++ [.callIn fa args ops])
-        (SipPost m₁ a' (recordEv stk (.callIn fa args ops))
+      Exec ⟨T, us, pr⟩ E (log ++ [.callIn fa args ops lo top])
+        (SipPost m₁ a' (recordEv stk (.callIn fa args ops lo top))
           (siphash13 (.ofBitVec w₀) (.ofBitVec w₁) (.ofBitVec w₂)).toNat)
-        (.stmt (fBody ps).body (.endBlock bs .stop) a' (recordEv stk (.callIn fa args ops)) m₃) := by
+        (.stmt (fBody ps).body (.endBlock bs .stop) a' (recordEv stk (.callIn fa args ops lo top)) m₃) := by
   change OfAbiList _ _ _ m₁ [.int .ulong, .int .ulong, .int .ulong] args m₂ vs at hd
   obtain _ | ⟨h1, hd⟩ := hd
   obtain ⟨w₀, rfl, rfl, rfl⟩ := ofAbi_u64 h1

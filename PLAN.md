@@ -591,8 +591,12 @@ is, not how much of it remains.
      `Slice.intake` with system headers classified by a filename set read
      from the unit's record (the files an angle-bracket `#include`,
      `#include_next` or `#import` found, other than the primary file),
-     not the occurrence-keyed `systemFiles`. The occurrence-keyed intake
-     is only in the compiler's untrusted driver until compiler #731. The
+     not the occurrence-keyed `systemFiles`. Compiler #853 (for #731)
+     moved the occurrence-keyed intake into the compiler's specification
+     (`VerifiedCCSpec/Frontend/SystemFiles.lean`, `intake m r p`), but it
+     takes the unit's manifest `m`, which an `Embed.Included` names and
+     does not hold, so the statement cannot use it until it has the
+     manifest. The
      classification errs both ways. A user header included with `<…>` is
      taken as a system header, so intake prunes its unused
      internal-linkage definitions rather than checking them (definitions
@@ -603,12 +607,12 @@ is, not how much of it remains.
   3. **Simplifications, sound at milestone 1** (compiler #237 for the
      first).
      - `LeanEnv`'s top-level contract is `True`. At the compiler pin
-       the bridge builds against (00d3b2ff), `EnvSpec.topLevel` sees no
-       memory, so it cannot restrict the called symbols or check `Pre`.
-       Compiler #237's memory-aware contracts have since landed on its
-       main (790795e): they give `topLevel` the shared view, so at the
-       first compiler pin with them the gate can restrict the called
-       symbols and check `Pre`. The scalar placement admission of
+       the bridge first built against (00d3b2ff), `EnvSpec.topLevel` saw
+       no memory, so it could not restrict the called symbols or check
+       `Pre`. Compiler #237's memory-aware contracts give `topLevel` the
+       shared view, and the bridge's pin (16bdb343) has them, so the gate
+       can now restrict the called symbols and check `Pre`; that is the
+       next change to `LeanEnv`. The scalar placement admission of
        milestone 1's gate is a different condition: the shared view does
        not show the private blocks and placement constraints it depends
        on, and until a top-level check can state it, the statement relies
@@ -649,10 +653,12 @@ is, not how much of it remains.
      definition's body changes, not the bindings' statements.
   5. **Where it lives** (compiler #728). The definitions belong to the C
      package, `c`. They are drafted in `bridge/`, a standalone project
-     against compiler 00d3b2ff, and so against its frontend pin 92db491. They
-     move into `c` once compiler #728 repins the compiler's frontend to
-     `c`'s (85c8b06 or later), since `c` must have one frontend before it
-     requires the compiler (*Language and dependencies*). The
+     against compiler 16bdb343, and so against its frontend pin 9d5795b.
+     Compiler #728 (closed) moved the compiler's frontend past `c`'s
+     85c8b06; they move into `c` once `c` pins the compiler's frontend
+     (at the compiler's next bump, to a467f1b), since `c` must have one
+     frontend before it requires the compiler (*Language and
+     dependencies*). The
      `WellTyped` conjunct is the frontend's `Check.WellTyped`, which is
      the same at both commits. Each `<stdint.h>` fixture unit proves it
      with one `decide +kernel` of the frontend's checker, in at most 4 s

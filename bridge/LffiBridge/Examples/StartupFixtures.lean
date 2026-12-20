@@ -52,7 +52,7 @@ def bF : Block :=
 
 def mF : Mem :=
   { blocks := fun b => if b = 0 then some bF else none, next := 1, clock := 1, vaSlots := fun _ _ => none,
-    ambRep := id, vaLive := fun _ _ => false }
+    ambRep := id, vaLive := fun _ _ => false, retMasks := [] }
 
 theorem mF_cases (b : BlockId) (blk : Block) (h : mF.blocks b = some blk) : b = 0 ∧ blk = bF := by
   by_cases hb : b = 0
@@ -70,7 +70,7 @@ theorem mF_init_of {L : Linked} {f : LeanCFrontend.Ast.FunctionDecl} {body : Lea
     (hd : L.funDefs ⟨none, "lffi_fnv1a_word"⟩ = [(0, f, body)]) : InitMem L mF := by
   refine ⟨by rw [hsy, hst]; decide, rfl, fun b s h => ?_, fun i x h => by simp [hst] at h,
     fun b h₁ h₂ => ?_, fun b h => ?_, fun b blk hb _ _ => ?_,
-    fun b blk hb => ?_, fun b blk hb => ?_, fun b blk hb => ?_, fun _ => rfl, fun _ => rfl, rfl, rfl, fun _ => rfl,
+    fun b blk hb => ?_, fun b blk hb => ?_, fun b blk hb => ?_, fun _ => rfl, fun _ => rfl, rfl, rfl, fun _ => rfl, rfl,
     ⟨fun _ => 0x401000, ?_, ?_, by simp [mF]⟩, fun _ _ => rfl, fun _ _ => rfl,
     fun b blk hb => by obtain ⟨rfl, rfl⟩ := mF_cases b blk hb; rfl⟩
   · rw [hsy] at h
@@ -125,7 +125,7 @@ def bS : Block :=
 
 def mS : Mem :=
   { blocks := fun b => if b = 0 then some bR else if b = 1 then some bS else none, next := 2, clock := 1,
-    vaSlots := fun _ _ => none, ambRep := id, vaLive := fun _ _ => false }
+    vaSlots := fun _ _ => none, ambRep := id, vaLive := fun _ _ => false, retMasks := [] }
 
 theorem mS_cases (b : BlockId) (blk : Block) (h : mS.blocks b = some blk) :
     (b = 0 ∧ blk = bR) ∨ (b = 1 ∧ blk = bS) := by
@@ -163,7 +163,7 @@ theorem mS_init_of {L : Linked} {fR fS : LeanCFrontend.Ast.FunctionDecl} {bodyR 
     (hdS : L.funDefs ⟨none, "lffi_siphash13"⟩ = [(0, fS, bodyS)]) : InitMem L mS := by
   refine ⟨by rw [hsy, hst]; decide, rfl, fun b s h => ?_, fun i x h => by simp [hst] at h,
     fun b h₁ h₂ => ?_, fun b h => ?_, fun b blk hb _ _ => ?_,
-    fun b blk hb => ?_, fun b blk hb => ?_, fun b blk hb => ?_, fun _ => rfl, fun _ => rfl, rfl, rfl, fun _ => rfl,
+    fun b blk hb => ?_, fun b blk hb => ?_, fun b blk hb => ?_, fun _ => rfl, fun _ => rfl, rfl, rfl, fun _ => rfl, rfl,
     ⟨fun b => if b = 0 then 0x402000 else 0x401000, ?_, ?_, by simp [mS]⟩, fun _ _ => rfl, fun _ _ => rfl,
     fun b blk hb => by rcases mS_cases b blk hb with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> rfl⟩
   · rw [hsy] at h

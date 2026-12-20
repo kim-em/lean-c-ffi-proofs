@@ -9,7 +9,7 @@ implements `siphash13` for a Lean caller, relative to the invariant
 `ConsBelowFn` (`LffiBridge/Logic/FnBlocks.lean`): `ConsBelow`, which
 gives its locals room, and the units' function blocks, which its 30
 calls of the internal `lffi_rotl` need (without them the statement is
-false at lvcc 00d3b2ff: `LffiBridge/Examples/NoFnBlock.lean`).
+false at lvcc 16bdb343: `LffiBridge/Examples/NoFnBlock.lean`).
 -/
 import LffiBridge.Examples.SipHashBody
 import LffiBridge.BridgeInv
@@ -17,7 +17,7 @@ import LffiBridge.Statement
 
 namespace LffiBridge.Examples.SipHash
 
-open LeanCFrontend LeanCFrontend.Ast VerifiedCC.C VerifiedCC.Logic LffiBridge.Logic
+open LeanCFrontend LeanCFrontend.Ast VerifiedCC.C VerifiedCC.Logic VerifiedCC.Logic.CallIn LffiBridge.Logic
 
 -- The source positions of the unit (`SipHash.lean`).
 variable {ps : Nat → Nat → Nat → SrcPos}
@@ -45,7 +45,7 @@ relative to `ConsBelowFn`, in any x86-64 link whose only declaration of
 at the block its name resolves to: a `spec` whose `post` holds of the
 result `siphash13 k0 k1 m` for an entry with the arguments `k0`, `k1`,
 `m` that meets `spec.pre`. -/
-theorem sip_impl_at (us : List Ast.Program) (pr : Nat → VerifiedCC.C.Profile) (E : EnvSpec) (spec : CallSpec)
+theorem sip_impl_at (us : List Ast.Program) (pr : Nat → VerifiedCC.C.Profile) (E : EnvSpec) [E.PreTrue] (spec : CallSpec)
     (hpost : ∀ ent (w₀ w₁ w₂ : BitVec 64), spec.pre ent → ent.args = [.mk 64 w₀, .mk 64 w₁, .mk 64 w₂] → ∀ mf tr,
       spec.post ent (some (.mk 64 (siphash13 (.ofBitVec w₀) (.ofBitVec w₁) (.ofBitVec w₂)).toBitVec)) mf tr)
     (d : FunctionDecl) (hty : d.type = fType) (hsym : d.symbol = "lffi_siphash13") (hnoret : d.noreturn = false)
@@ -56,15 +56,15 @@ theorem sip_impl_at (us : List Ast.Program) (pr : Nat → VerifiedCC.C.Profile) 
     (hRnr : dR'.noreturn = false) (hRlk : dR'.linkage = .internal) :
     CImplementsFrom ⟨T, us, pr⟩ E (fun m => m.EnvClosed ∧ ConsBelowFn ⟨T, us, pr⟩ m) fSym spec := by
   refine LffiBridge.cImplementsFrom_of_exec (u := 0) (body := (fBody ps)) (n := 8) hdefs rfl
-    ⟨sip_not_noreturn us pr d hsym hnoret hdecls, .ulong, by simp only [Act.start, hty]; rfl, rfl⟩ ?_
-  intro stk m log fa args ops m₁ m₂ vs a' m₃ bs _ hw hc hcb _ hpre hd hb
+    ⟨sip_not_noreturn us pr d hsym hnoret hdecls, .ulong, by simp only [Act.start, hty]; rfl, rfl⟩ ?_ (fun _ h => h)
+  intro stk m log fa args ops lo top m₁ m₂ vs a' m₃ bs _ hw hc hcb hpre hd hb
   obtain ⟨blk, hblk, hal, hkind⟩ := hcb.2 0 "lffi_rotl" bf dR' (rBody ps) hres hdefR
   have hR : (RotlAt ps) ⟨T, us, pr⟩ m₁ dR' bf :=
     ⟨hres, lt_next_of_blocks hw hblk, ⟨blk, hblk, hal, hkind⟩, hdefR, hRty, hRnr, hRlk⟩
-  obtain ⟨w₀, w₁, w₂, rfl, hE⟩ := sip_body us pr E d stk log fa args ops m₁ m₂ vs a' m₃ bs hR hw hcb.1 hd hb
+  obtain ⟨w₀, w₁, w₂, rfl, hE⟩ := sip_body us pr E d stk log fa args ops lo top m₁ m₂ vs a' m₃ bs hR hw hcb.1 hd hb
   refine hE.mono ?_
   rintro _ ⟨k, a₁, M, rfl, hfn, hun, hwF, hcF, hcbF, hag⟩
-  exact ⟨_, k, a₁, M, rfl, hfn, hun, hwF, hcF hc, ⟨hcbF, hcb.2.agree hw hag⟩, fun _ => by
+  exact ⟨_, k, a₁, M, rfl, hfn, hun, hwF, hcF hc, ⟨hcbF, hcb.2.agree hw hag⟩, fun _ _ => by
     rw [abiInt_u64]; exact hpost _ w₀ w₁ w₂ hpre rfl _ _⟩
 
 end LffiBridge.Examples.SipHash
@@ -74,7 +74,7 @@ namespace LffiBridge.Examples.SipHashStatement
 open LeanFFI LeanObjectModel LffiBridge.Examples.SipHash
 
 theorem of_sip_post (ent : VerifiedCC.C.CallEntry) (w₀ w₁ w₂ : BitVec 64)
-    (hargs : ent.args = [.mk 64 w₀, .mk 64 w₁, .mk 64 w₂]) (mf : VerifiedCC.C.Mem) (tr : List VerifiedCC.C.Event) :
+    (hargs : ent.args = [.mk 64 w₀, .mk 64 w₁, .mk 64 w₂]) (mf : VerifiedCC.C.SharedView) (tr : List VerifiedCC.C.Event) :
     (LeanFnSpec.of ⟨[.uint64, .uint64, .uint64], .uint64⟩ siphash13).toCSpec.post ent
       (some (.mk 64 (siphash13 (.ofBitVec w₀) (.ofBitVec w₁) (.ofBitVec w₂)).toBitVec)) mf tr := by
   apply LeanFnSpec.of_post
@@ -96,6 +96,13 @@ theorem of_sip_post (ent : VerifiedCC.C.CallEntry) (w₀ w₁ w₂ : BitVec 64)
   cases hw₁
   cases hw₂
   exact ⟨.u64 (siphash13 xs.1 xs.2.1 xs.2.2.1), rfl, rfl⟩
+
+/-- No contract of `LeanEnv` has a precondition (`noCallback`'s is
+lvcc's default), so lvcc's call rules (`exec_calls`, `[E.PreTrue]`)
+apply in it. -/
+instance leanEnv_preTrue (area : Nat → Prop) (admitted : List (String × LeanFnSpec)) :
+    (LeanEnv area admitted).PreTrue :=
+  ⟨fun _ _ _ _ _ => trivial⟩
 
 /-- **`lffi_siphash13` implements `siphash13` for a Lean caller, relative
 to `ConsBelowFn`**: the included unit's intake rejects nothing, it
