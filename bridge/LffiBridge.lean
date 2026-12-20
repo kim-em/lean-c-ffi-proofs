@@ -41,6 +41,8 @@ import LffiBridge.Coverage
 import LffiBridge.KernelIntake
 import LffiBridge.Examples.Fnv1aLeanH
 import LffiBridge.Examples.Fnv1aLeanHStatement
+import LffiBridge.Examples.SipHashLeanH
+import LffiBridge.Examples.SipHashLeanHStatement
 import LffiBridge.Startup
 import LffiBridge.Link
 import LffiBridge.Transport

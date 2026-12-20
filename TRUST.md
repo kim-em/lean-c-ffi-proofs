@@ -22,9 +22,9 @@ structural facts about the frozen ASTs below are theorems): these are the inputs
 `c` package's own `LeanCImplements` proofs of the fixtures will be about.
 The proofs drafted so far, in `bridge/`, are about other
 units, frozen separately by `bridge/`: `<stdint.h>` copies of the
-fixtures (`fnv1a_stdint.c`, `siphash13_stdint.c`, `lffi_xor.c`), and, for
-FNV-1a, also the fixture as written, with `<lean/lean.h>`
-(`bridge/c/src/fnv1a.c`; decision 19, STATUS.md). Nothing here shows that
+fixtures (`fnv1a_stdint.c`, `siphash13_stdint.c`, `lffi_xor.c`), and the
+FNV-1a and SipHash-1-3 fixtures as written, with `<lean/lean.h>`
+(`bridge/c/src/fnv1a.c`, `siphash13.c`; decision 19, STATUS.md). Nothing here shows that
 those units are these. The
 statement's definitions (*The statement's definitions*, below) are in
 `bridge/` too.

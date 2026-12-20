@@ -31,10 +31,10 @@ user trusts, and [STATUS.md](STATUS.md) for what exists.
   (`LeanCImplements`, `LeanFnSpec.of`, `LeanEnv`) with its proofs for
   `lffi_xor`, FNV-1a and SipHash-1-3. It moves into `c` once the
   compiler repins its frontend (lean-verified-c-compiler #728). Its
-  FNV-1a proof covers both a `<stdint.h>` copy and the fixture as
-  written, with `<lean/lean.h>`, each frozen in `bridge/`; its SipHash-1-3
-  proof is of a `<stdint.h>` copy only so far. Neither is about `c`'s own
-  frozen units (decision 19, STATUS.md).
+  FNV-1a and SipHash-1-3 proofs cover both a `<stdint.h>` copy of each
+  fixture and the fixture as written, with `<lean/lean.h>`, each frozen
+  in `bridge/`; neither is about `c`'s own frozen units (decision 19,
+  STATUS.md).
   [bridge/README.md](bridge/README.md) describes it.
 - `scripts/`: the checks below.
 

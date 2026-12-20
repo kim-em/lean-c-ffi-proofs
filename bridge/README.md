@@ -335,8 +335,21 @@ kernel does, about 1 s each). The statement module takes 4.4 s; its
 `WellTyped` conjunct, in `Examples/Fnv1aLeanHTyped.lean`, 42 s, nearly
 all of it lean.h's 650 `static inline` bodies at about 90 ms each, which
 lean-c-frontend #409 (lean.h's parts proved once, a unit as lean.h
-extended) and #410 (the per-body cost) are to make cheap. SipHash-1-3
-against lean.h is still to do (decision 19).
+extended) and #410 (the per-body cost) are to make cheap.
+
+**SipHash-1-3 against lean.h** (`Examples/SipHashLeanH.lean`,
+`SipHashLeanHTyped.lean`, `SipHashLeanHStatement.lean`): the same for
+`c/src/siphash13.c`, with `lffi_siphash13_leanH_leanCImplementsFrom`
+(`ConsBelowFn`, as for the stdint copy, since the body calls the
+internal `lffi_rotl`). `Examples/SipHash.lean`'s AST takes its positions
+from a function too; `psLeanH` is three lines up and 209759 bytes on for
+`lffi_rotl` but 209752 for `lffi_siphash13`: the frontend's offsets in
+this unit lose 7 bytes more than in the stdint unit across the
+`LFFI_SIPROUND` definition between them, though the text is the same.
+The kernel checks the bodies of both functions, `funDecls`, `funDefs`,
+`lffi_rotl`'s `funDefIn` and `resolve`, and the declarations' types,
+symbols, linkage and `_Noreturn`. The statement module takes 12 s; its
+`WellTyped` conjunct 41 s.
 
 ## Internal calls: the function-block obstruction (`Logic/FnBlocks.lean`, `Examples/NoFnBlock.lean`)
 
