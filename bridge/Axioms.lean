@@ -86,3 +86,8 @@ import LffiBridge
 #print axioms LffiBridge.Examples.Fnv1aLeanH.lffi_fnv1a_word_leanH_leanCImplementsFrom_fn
 #print axioms LffiBridge.Examples.Fnv1aLeanH.unit_wellTyped
 #print axioms LffiBridge.Examples.Fnv1aLeanH.dL_body
+#print axioms LffiBridge.Examples.SipHashLeanH.unit_intake
+#print axioms LffiBridge.Examples.SipHashLeanH.unit_wellTyped
+#print axioms LffiBridge.Examples.SipHashLeanH.dR_body
+#print axioms LffiBridge.Examples.SipHashLeanH.dF_body
+#print axioms LffiBridge.Examples.SipHashLeanH.lffi_siphash13_leanH_leanCImplementsFrom
