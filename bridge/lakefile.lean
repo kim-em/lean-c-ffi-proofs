@@ -38,8 +38,13 @@ target cRecords : Unit := do
   job.mapM fun path => do
     let mut digests := #[]
     for m in #["c/lffi.json", "c/lean.json"] do
-      digests := digests.push (← captureProc
-        { cmd := path.toString, args := #["check", "--sysroot", sysroot.toString, m], cwd := dir })
+      -- `check` reports a drift on the standard error and still exits 0:
+      -- fail on either, so a record no module opens yet is checked too.
+      let out ← IO.Process.output
+        { cmd := path.toString, args := #["check", "--sysroot", sysroot.toString, m], cwd := dir }
+      if out.exitCode != 0 || !out.stderr.isEmpty then
+        error s!"header lock: the records of bridge/{m} do not replay:\n{out.stderr}"
+      digests := digests.push out.stdout
     setTrace (.ofHash (pureHash digests) "cfrontend records")
 
 @[default_target]

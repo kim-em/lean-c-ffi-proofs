@@ -40,9 +40,11 @@ theorem linkOf_eq : linkOf [unit] = ⟨T, [post], (linkOf [unit]).profile⟩ := 
   rw [← link_fst]; rfl
 
 /-- **`lffi_fnv1a_word`, with `<lean/lean.h>`, implements `fnv1aWord` for
-a Lean caller, relative to `ConsBelowFn`.** -/
+a Lean caller, relative to `ConsBelow`**: as
+`Fnv1aStatement.lffi_fnv1a_word_leanCImplementsFrom` for the `<stdint.h>`
+copy. -/
 theorem lffi_fnv1a_word_leanH_leanCImplementsFrom :
-    LeanCImplementsFrom (LffiBridge.Logic.ConsBelowFn (linkOf [unit])) [unit] "lffi_fnv1a_word"
+    LeanCImplementsFrom LffiBridge.Logic.ConsBelow [unit] "lffi_fnv1a_word"
       (LeanFnSpec.of ⟨[.uint64], .uint64⟩ fnv1aWord) := by
   refine ⟨?_, ⟨0, dL, fBody psLeanH, by rw [linkOf_eq]; exact hdefs⟩,
     List.forall_mem_singleton.mpr unit_wellTyped, fun area _ => ?_⟩
@@ -51,8 +53,21 @@ theorem lffi_fnv1a_word_leanH_leanCImplementsFrom :
     subst hu
     exact unit_intake
   · rw [linkOf_eq]
-    exact fnv_impl_at_fn (ps := psLeanH) _ _ _ _
+    exact fnv_impl_at (ps := psLeanH) _ _ _ _
       (fun ent w _ hargs mf tr => Fnv1aStatement.of_fnv_post ent w hargs mf tr)
       dL dL_facts.1 dL_facts.2.1 dL_facts.2.2 hdecls hdefs
+
+/-- **`lffi_fnv1a_word`, with `<lean/lean.h>`, implements `fnv1aWord` for
+a Lean caller, relative to `ConsBelowFn`**: as
+`Fnv1aStatement.lffi_fnv1a_word_leanCImplementsFrom_fn`. -/
+theorem lffi_fnv1a_word_leanH_leanCImplementsFrom_fn :
+    LeanCImplementsFrom (LffiBridge.Logic.ConsBelowFn (linkOf [unit])) [unit] "lffi_fnv1a_word"
+      (LeanFnSpec.of ⟨[.uint64], .uint64⟩ fnv1aWord) := by
+  refine ⟨lffi_fnv1a_word_leanH_leanCImplementsFrom.1, lffi_fnv1a_word_leanH_leanCImplementsFrom.2.1,
+    lffi_fnv1a_word_leanH_leanCImplementsFrom.2.2.1, fun area _ => ?_⟩
+  rw [linkOf_eq]
+  exact fnv_impl_at_fn (ps := psLeanH) _ _ _ _
+    (fun ent w _ hargs mf tr => Fnv1aStatement.of_fnv_post ent w hargs mf tr)
+    dL dL_facts.1 dL_facts.2.1 dL_facts.2.2 hdecls hdefs
 
 end LffiBridge.Examples.Fnv1aLeanH

@@ -161,7 +161,7 @@ None yet.
 
   They move into `c` once each of these is met:
   - **equal frontend pins:** lvcc's repin, lvcc #728;
-  - **the fixtures' include (decision 19):** the proofs use `<stdint.h>` copies, because the compiler's intake of a `lean.h` unit takes 124 s and 21.5 GB.
+  - **the fixtures' include (decision 19):** the compiler's intake of a `lean.h` unit took 124 s and 21.5 GB in the kernel; through `intakeL` (`bridge/LffiBridge/KernelIntake.lean`) it takes 2 s. FNV-1a is proved for the fixture as written, with `<lean/lean.h>` (`bridge/c/src/fnv1a.c`, frozen in `bridge/`), as well as for its `<stdint.h>` copy; SipHash-1-3 for its `<stdint.h>` copy only so far.
 
   Until lvcc #799 is fixed, plain `CImplements` is false for any function with a local or an internal call. So FNV-1a and SipHash are proved under `CImplementsFrom (EnvClosed ∧ ConsBelow ∧ FnBlocks)`.
 - **`c` package:** `lean-c-frontend` milestone 16 (kim-em/lean-c-frontend#225:

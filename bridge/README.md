@@ -8,13 +8,20 @@ axioms only (`propext`, `Classical.choice`, `Quot.sound`). `Axioms.lean`
 prints them.
 
 ```
+scripts/check-bridge.sh    # at the repository's root
+```
+
+runs the checks: it binds the root `usr` (the host's C library headers,
+which the lean.h units include; *The lean.h unit*, below) unless it is
+bound already, builds the bridge, and fails unless every result
+`Axioms.lean` prints depends on the standard axioms only. CI's `bridge`
+job runs it, in the pinned header environment. Once `usr` is bound, the
+direct commands are
+
+```
 lake build                 # about 3 s once the dependencies are cached
 lake lean Axioms.lean      # #print axioms for the results
 ```
-
-`scripts/check-bridge.sh`, at the repository's root, runs both and fails
-unless every result printed depends on the standard axioms only; CI's
-`bridge` job runs it.
 
 ## The theorems (`LffiBridge/Bridge.lean`)
 
@@ -300,7 +307,7 @@ theorem lffi_fnv1a_word_leanCImplementsFrom :
 **The lean.h unit** (`Examples/Fnv1aLeanH.lean`). `c/lean.json` (with a
 machine-local `c/lean.local.json` giving the `usr` root, for example
 `{"format":"cfrontend/roots","version":1,"roots":{"usr":"/usr/include"}}`,
-which `scripts/check-bridge.sh` writes if no binding exists; `*.local.json`
+which `scripts/check-bridge.sh` writes unless `usr` is bound; `*.local.json`
 is ignored) and `c/lean.records/fnv1a.c.json` freeze the fixture
 unchanged, with `<lean/lean.h>`. It has 1531 functions (650 of them the
 header's `static inline` bodies), 882 after intake, 59 system files.
@@ -316,8 +323,8 @@ post-intake function about 1 s. The unit's definition is
 
 **The statement for this unit** (`Examples/Fnv1aLeanHStatement.lean`):
 `lffi_fnv1a_word_leanH_leanCImplementsFrom`, `LeanCImplementsFrom
-(ConsBelowFn …)` for the lean.h unit, by the same body proof as the
-stdint copy's. `Examples/Fnv1a.lean`'s AST takes its source positions
+ConsBelow` for the lean.h unit, and its `ConsBelowFn` form (`…_fn`), as
+for the stdint copy, by the same body proof. `Examples/Fnv1a.lean`'s AST takes its source positions
 from a function (`psStdint` for the stdint copy; `psLeanH`, the same
 positions three lines up and 209759 bytes on, for this unit), and
 `fnv_body` holds for any. The facts about the post-intake unit (its

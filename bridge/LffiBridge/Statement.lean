@@ -395,8 +395,11 @@ def intake (u : Embed.Included) : Ast.Program × Array VerifiedCC.Frontend.Slice
   VerifiedCC.Frontend.Slice.intake (fun f => (systemFiles u.record).contains f) u.elaborated.program
 
 /-- **The intake is `intakeL`** (`KernelIntake.lean`), the same function
-with list loops, which the kernel reduces in linear time: rewrite with it
-before `decide +kernel` on a unit with many functions. -/
+with list loops, which the kernel walks cell by cell instead of reading
+array elements by index (each such read walks the array's list from the
+start): rewrite with it before `decide +kernel` on a unit with many
+functions. Scans nested inside its loops remain (`pruneL` scans the
+shared functions per function, for instance). -/
 theorem intake_eq_intakeL (u : Embed.Included) :
     intake u = LffiBridge.KernelIntake.intakeL (fun f => (systemFiles u.record).contains f) u.elaborated.program :=
   LffiBridge.KernelIntake.intake_eq_intakeL _ _

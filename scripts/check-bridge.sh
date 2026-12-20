@@ -6,15 +6,24 @@
 # `c/lean.json`'s units (`Examples/Fnv1aLeanH.lean`) include lean.h, which
 # reaches the host's C library headers: the root `usr`, bound by
 # bridge/c/lean.local.json, which is not checked in. It is written here,
-# to $LEANFFI_C_USR_INCLUDE (default /usr/include), unless a binding file
-# exists. The records hash those headers, so another host's headers are a
-# drift (as for `c`: scripts/check-c.sh).
+# to $LEANFFI_C_USR_INCLUDE (default /usr/include), unless `usr` is bound
+# already: by that file or by a roots file `cfrontend-roots.local.json` in
+# bridge/c/ or bridge/ (as scripts/check-c.sh does for `c`). The records
+# hash those headers, so another host's headers are a drift.
 set -euo pipefail
 unset CFRONTEND_ROOTS
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root/bridge"
-if [ ! -e c/lean.local.json ] && [ ! -e c/cfrontend-roots.local.json ] && [ ! -e cfrontend-roots.local.json ]; then
-  printf '{"format":"cfrontend/roots","version":1,"roots":{"usr":"%s"}}\n' "${LEANFFI_C_USR_INCLUDE:-/usr/include}" > c/lean.local.json
+# Whether `usr` is bound, by the local binding or a roots file.
+if ! python3 -I - c/lean.local.json c/cfrontend-roots.local.json cfrontend-roots.local.json <<'PY'
+import json, os, sys
+sys.exit(0 if any(os.path.isfile(f) and "usr" in json.load(open(f)).get("roots", {}) for f in sys.argv[1:]) else 1)
+PY
+then
+  python3 -I - "${LEANFFI_C_USR_INCLUDE:-/usr/include}" > c/lean.local.json <<'PY'
+import json, sys
+print(json.dumps({"format": "cfrontend/roots", "version": 1, "roots": {"usr": sys.argv[1]}}))
+PY
 fi
 lake build
 # `lake lean` leaves a file in $TMPDIR on every call (leanprover/lean4#17238).
