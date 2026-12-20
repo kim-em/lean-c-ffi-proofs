@@ -146,7 +146,7 @@ None yet.
   on kim-em/lean-verified-c-compiler#236). The interference statement in
   lean-object-model's `Interference.lean`, and its concurrent interface
   (`GlobalInv`, `RelyRC`, the `GlobalInv` domains; main e98bdea), do not depend on
-  it; the theorems about calls made from several threads, and the derivation of
+  it; the theorems about calls made from several threads, and the visibility half of
   `SafelyPublished` (PLAN.md, *Concurrency*), wait on it. No Lean release is
   waited on: the `m_rc` premise (lean-object-model's decision 32 b) replaces the
   relaxed-atomic RC change.
