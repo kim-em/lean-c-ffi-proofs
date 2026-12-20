@@ -56,7 +56,9 @@ layer in namespace `LeanFFI`, the interim invariants in
 lean-verified-c-compiler 00d3b2ff, and so against its frontend pin
 92db491. They move into `c` once lean-verified-c-compiler #728 repins
 its frontend to `c`'s (85c8b06 or later), and this table's files then
-change with them. The proofs about them (the fixtures, coverage,
+change with them. The fixtures' proofs are of `<stdint.h>` copies
+(`bridge/c/src/*_stdint.c`), not of `c`'s `lean.h` fixtures (decision 19,
+STATUS.md). The proofs about them (the fixtures, coverage,
 startup, `link`, `transport`) are not trusted.
 
 | Definition | File | What it claims | Evidence |
@@ -82,8 +84,8 @@ startup, `link`, `transport`) are not trusted.
 
 ## Guarantee levels
 
-`verified_extern` uses these proofs at a `clang` level and an `lvcc`
-level. PLAN.md (kim-em/lean-ffi-proofs#3) states what each level adds.
+`verified_extern` is to use these proofs at a `clang` level and an
+`lvcc` level (its C backend still binds a stand-in of these names). PLAN.md (kim-em/lean-ffi-proofs#3) states what each level adds.
 The rows of `core`'s trusted definitions hold at both. In *Trusted
 inputs in `c`*, the frontend's elaboration, its AST-to-C printer and
 clang's compilation of the printed C are trusted at the `clang` level

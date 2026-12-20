@@ -11,8 +11,9 @@ Lexes each Lean file and drops comments (with nesting). It recognises
 string literals (including raw strings r"..." / r#"..."#) and character
 literals only so that comment markers inside them do not start comments.
 Their contents are still scanned, which is conservative: an interpolated
-string's terms are code. It reports these forbidden tokens: `sorry`,
-`axiom`, `opaque`, `native_decide`, `native` (for `+native` and
+string's terms are code. An interpolated string's terms may hold strings
+of their own (`string_end`). It reports these forbidden tokens: `sorry`,
+`sorryAx`, `admit`, `axiom`, `opaque`, `native_decide`, `native` (for `+native` and
 `(config := { native := true })`), `extern`, `implemented_by`,
 `ofReduceBool` and `reduceBool`. Also checks the licence header. Exits 1 on any finding,
 2 on a lexing error (an unterminated comment or string).
@@ -22,7 +23,7 @@ import sys
 
 HEADER = "/-\nCopyright (c) 2026 Lean FRO, LLC.\nReleased under the Apache License 2.0; see LICENSE and NOTICE.\n-/\n"
 FORBIDDEN = re.compile(
-    r"(?<![A-Za-z0-9_.'!?])(sorry|axiom|opaque|native_decide|native|extern|implemented_by|ofReduceBool|reduceBool)(?![A-Za-z0-9_'!?])")
+    r"(?<![A-Za-z0-9_.'!?])(sorry|sorryAx|admit|axiom|opaque|native_decide|native|extern|implemented_by|ofReduceBool|reduceBool)(?![A-Za-z0-9_'!?])")
 
 
 def ident_char(c):
@@ -34,6 +35,36 @@ def ident_char(c):
 
 class LexError(Exception):
     pass
+
+
+def string_end(src, i, interp):
+    """The end of the string literal opening at `src[i]`. In an
+    interpolated string (`s!"…"`, `m!"…"`, ...) a `{…}` is a term, which
+    may hold string literals of its own, so its braces and strings are
+    matched; `\\{` is a literal brace."""
+    n, j = len(src), i + 1
+    while True:
+        if j >= n:
+            raise LexError(f"unterminated string at offset {i}")
+        if src[j] == "\\":
+            j += 2
+        elif src[j] == '"':
+            return j + 1
+        elif interp and src[j] == "{":
+            depth, j = 1, j + 1
+            while depth > 0:
+                if j >= n:
+                    raise LexError(f"unterminated interpolation at offset {i}")
+                if src[j] == '"':
+                    j = string_end(src, j, src[j - 1] == "!")
+                    continue
+                if src[j] == "{":
+                    depth += 1
+                elif src[j] == "}":
+                    depth -= 1
+                j += 1
+        else:
+            j += 1
 
 
 def strip(src):
@@ -71,16 +102,7 @@ def strip(src):
             j += len(close)
             out.append(src[i:j]); i = j
         elif c == '"':
-            j = i + 1
-            while True:
-                if j >= n:
-                    raise LexError(f"unterminated string at offset {i}")
-                if src[j] == "\\":
-                    j += 2
-                elif src[j] == '"':
-                    j += 1; break
-                else:
-                    j += 1
+            j = string_end(src, i, i > 0 and src[i - 1] == "!")
             out.append(src[i:j]); i = j
         elif c == "'" and (i == 0 or not ident_char(src[i - 1])):
             m = re.match(r"'(\\(x[0-9a-fA-F]{2}|u\{[0-9a-fA-F]+\}|.)|[^\\'])'", src[i:])
