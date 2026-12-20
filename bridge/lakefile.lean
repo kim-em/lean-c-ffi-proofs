@@ -10,7 +10,8 @@ layer, against lean-verified-c-compiler, until they move into `c`. -/
 
 package «lffi-bridge» where
   version := v!"0.1.0"
-  leanOptions := #[⟨`autoImplicit, false⟩, ⟨`relaxedAutoImplicit, false⟩]
+  leanOptions := #[⟨`autoImplicit, false⟩, ⟨`relaxedAutoImplicit, false⟩,
+    ⟨`warningAsError, true⟩]
 
 require «verified-c-compiler» from git
   "https://github.com/kim-em/lean-verified-c-compiler" @ "00d3b2ff50046cff0f56e0ec4a4b511c197b58e0"
@@ -20,7 +21,7 @@ require «verified-c-compiler» from git
 -- pinned to branch `object-model-split` (the rename to `lean_object_model`,
 -- WIP) until it merges; then to lean-object-model main.
 require lean_object_model from git
-  "https://github.com/kim-em/lean-object-model" @ "6d45320fac777858462b5e122981caadd7acad42"
+  "https://github.com/kim-em/lean-object-model" @ "4d80782ff181f1bea80476ab3c623af39f6394b5"
 
 /-- The header lock of the units the library freezes with `include_c`
 (as `c`'s `cRecords`; the frontend's docs/INTERFACE.md, *Embedding C in
