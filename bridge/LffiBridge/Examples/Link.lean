@@ -32,7 +32,7 @@ and the fixture bodies make no external references.
 
 namespace LffiBridge.Examples.Link
 
-open LeanCFrontend LeanFFI VerifiedCC.C LffiBridge.Logic
+open LeanCFrontend LeanFFI LeanObjectModel VerifiedCC.C LffiBridge.Logic
 
 /-! ## FNV-1a -/
 

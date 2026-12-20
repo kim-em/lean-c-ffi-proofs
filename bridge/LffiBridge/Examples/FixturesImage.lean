@@ -19,7 +19,7 @@ the units establishes, and every startup is defined.
 
 namespace LffiBridge.Examples.FixturesImage
 
-open LeanFFI LffiBridge.Logic LffiBridge.Startup LffiBridge.Examples
+open LeanFFI LeanObjectModel LffiBridge.Logic LffiBridge.Startup LffiBridge.Examples
 
 /-- The fixture units. -/
 abbrev units : List LeanCFrontend.Embed.Included := [SipHash.unit, Fnv1a.unit]

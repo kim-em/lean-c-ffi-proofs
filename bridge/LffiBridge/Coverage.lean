@@ -39,6 +39,8 @@ so a 64-bit word represents a `USize` only below `USize.size`; on the
 
 namespace LeanFFI
 
+open LeanObjectModel
+
 open VerifiedCC.C (CallEntry)
 
 namespace LeanTy

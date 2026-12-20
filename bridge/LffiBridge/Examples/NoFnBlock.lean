@@ -52,7 +52,7 @@ import LffiBridge.Examples.SipHashStatement
 
 namespace LffiBridge.Examples.NoFnBlock
 
-open LeanCFrontend LeanCFrontend.Ast VerifiedCC.C VerifiedCC.Logic LffiBridge.Logic LeanFFI LffiBridge.Examples
+open LeanCFrontend LeanCFrontend.Ast VerifiedCC.C VerifiedCC.Logic LffiBridge.Logic LeanFFI LeanObjectModel LffiBridge.Examples
   LffiBridge.Examples.SipHash
 
 /-- `lffi_siphash13`'s function block: live, shared, at address 4096. -/

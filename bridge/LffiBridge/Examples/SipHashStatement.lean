@@ -68,7 +68,7 @@ end LffiBridge.Examples.SipHash
 
 namespace LffiBridge.Examples.SipHashStatement
 
-open LeanFFI LffiBridge.Examples.SipHash
+open LeanFFI LeanObjectModel LffiBridge.Examples.SipHash
 
 theorem of_sip_post (ent : VerifiedCC.C.CallEntry) (w₀ w₁ w₂ : BitVec 64)
     (hargs : ent.args = [.mk 64 w₀, .mk 64 w₁, .mk 64 w₂]) (mf : VerifiedCC.C.Mem) (tr : List VerifiedCC.C.Event) :

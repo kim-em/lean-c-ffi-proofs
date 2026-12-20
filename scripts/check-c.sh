@@ -67,10 +67,10 @@ rm -f "$lock_err"
 echo "header lock: $(ls csrc/lean.records | wc -l) records replay ($digest)"
 lake build LeanFFIC LeanFFICTests
 # Self-test of the lock, with the records unchanged, in an isolated
-# workspace: a copy, under /var/tmp, of `core/` and `c/` (with the checked-
-# out dependencies, without any build output), whose own local binding
-# points the root `usr` at a scratch tree holding a copy of every C
-# library header the records find. The live checkout and its binding are
+# workspace: a copy, under /var/tmp, of `c/` (with the checked-out
+# dependencies, `lean_object_model` among them, without any build output),
+# whose own local binding points the root `usr` at a scratch tree holding a
+# copy of every C library header the records find. The live checkout and its binding are
 # never touched.
 # - Baseline, with the byte-identical copy: `check` prints the same digest,
 #   and the library builds. This build has the inputs of the normal one,
@@ -86,7 +86,7 @@ lake build LeanFFIC LeanFFICTests
 work=$(mktemp -d -p /var/tmp lean-ffi-c-lock.XXXXXX)
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/ws"
-(cd "$root" && tar -c --exclude=.lake --exclude="c/$binding" --exclude=cfrontend-roots.local.json core c | tar -x -C "$work/ws")
+(cd "$root" && tar -c --exclude=.lake --exclude="c/$binding" --exclude=cfrontend-roots.local.json c | tar -x -C "$work/ws")
 mkdir -p "$work/ws/c/.lake/packages"
 for d in .lake/packages/*/; do
   (cd "$d" && tar -c --exclude=./.lake .) | (mkdir -p "$work/ws/c/$d" && tar -x -C "$work/ws/c/$d")

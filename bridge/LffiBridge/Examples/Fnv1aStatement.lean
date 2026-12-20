@@ -79,7 +79,7 @@ end LffiBridge.Examples.Fnv1a
 
 namespace LffiBridge.Examples.Fnv1aStatement
 
-open LeanFFI LffiBridge.Examples.Fnv1a
+open LeanFFI LeanObjectModel LffiBridge.Examples.Fnv1a
 
 theorem of_fnv_post (ent : VerifiedCC.C.CallEntry) (w : BitVec 64) (hargs : ent.args = [.mk 64 w])
     (mf : VerifiedCC.C.Mem) (tr : List VerifiedCC.C.Event) :

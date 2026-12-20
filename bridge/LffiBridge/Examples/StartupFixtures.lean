@@ -24,7 +24,7 @@ address.
 
 namespace LffiBridge.Examples.StartupFixtures
 
-open LeanFFI VerifiedCC.C LffiBridge.Logic LffiBridge.Startup
+open LeanFFI LeanObjectModel VerifiedCC.C LffiBridge.Logic LffiBridge.Startup
 
 /-! ## The obligations -/
 

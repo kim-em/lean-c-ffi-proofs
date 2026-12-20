@@ -2,7 +2,7 @@
 Copyright (c) 2026 Lean FRO, LLC.
 Released under the Apache License 2.0; see LICENSE and NOTICE.
 -/
-import LeanFFICore.Repr
+import LeanObjectModel.Repr
 import LeanCFrontendEmbed
 import LeanCFrontend.Check.WellTyped
 import VerifiedCCSpec.Correctness
@@ -79,7 +79,7 @@ its premises, so without this conjunct a misspelt symbol would be
 
 namespace LeanFFI
 
-open LeanCFrontend
+open LeanObjectModel LeanCFrontend
 
 /-! ## Signatures -/
 
@@ -187,7 +187,7 @@ theorem LeanSig.fullDom (sig : LeanSig) : sig.FullDom := LeanTy.domArgs sig.args
 
 /-- A core ABI value as lvcc's: integers by their width, floats as class
 SSE, and an object pointer as a 64-bit integer. -/
-def AbiVal.toC : AbiVal → VerifiedCC.C.AbiVal
+def _root_.LeanObjectModel.AbiVal.toC : AbiVal → VerifiedCC.C.AbiVal
   | .u8 v => .mk 8 v.toBitVec
   | .u16 v => .mk 16 v.toBitVec
   | .u32 v => .mk 32 v.toBitVec
