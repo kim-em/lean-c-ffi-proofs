@@ -596,24 +596,16 @@ is, not how much of it remains.
      the unit index of its internal callee). `cfg` and `reuses` have no
      upstream issue: they are fixed at their only milestone-1 values,
      and return as parameters when a milestone needs another value.
-  2. **System headers by filename** (compiler #731; the statement's
-     route to the manifest is lean-c-frontend #463, decision 10). The intake is
-     `Slice.intake` with system headers classified by a filename set read
-     from the unit's record (the files an angle-bracket `#include`,
-     `#include_next` or `#import` found, other than the primary file),
-     not the occurrence-keyed `systemFiles`. Compiler #853 (for #731)
-     moved the occurrence-keyed intake into the compiler's specification
-     (`VerifiedCCSpec/Frontend/SystemFiles.lean`, `intake m r p`), but it
-     takes the unit's manifest `m`, which an `Embed.Included` names and
-     does not hold, so the statement cannot use it until it has the
-     manifest. The
-     classification errs both ways. A user header included with `<…>` is
-     taken as a system header, so intake prunes its unused
-     internal-linkage definitions rather than checking them (definitions
-     that are used, or carry symbol attributes, are kept and checked). A
-     system header reached only by `"…"` is taken as a user header, so
-     its definitions are checked, which can only add rejections. The
-     binder's replay still checks the post-intake identity (above).
+  2. ~~**System headers by filename**~~ met (compiler #731 and #853,
+     lean-c-frontend #463): the intake is the compiler's
+     `SystemFiles.intake u.manifest u.record u.elaborated.program`
+     (`VerifiedCCSpec/Frontend/SystemFiles.lean`), with the manifest
+     `include_c` freezes in the unit (`Embed.Included.manifest`, its
+     digest checked against `record.manifest` at elaboration). Its
+     classification is the compiler's own for frozen units: a header's
+     role is that of the manifest search root the record shows it found
+     through, keyed by the file names locations give. The binder's replay
+     still checks the post-intake identity (above).
   3. **Simplifications, sound at milestone 1** (compiler #237 for the
      first).
      - `LeanEnv`'s top-level contract is `True`. At the compiler pin
@@ -1049,8 +1041,8 @@ milestone named.
   milestone 16 (`include_c`, the header lock, and #213's support for the
   toolchain's Clang headers). #200's occurrence-keyed `systemFiles`
   gates the scalar proofs (the `FrozenUnits` slice witness, at both
-  levels), except in milestone 1's interim form, which classifies by
-  filename until compiler #731 (*The statement*); its `elaboratePinned` serves the compiler's pinned-source
+  levels); milestone 1's form takes the compiler's `SystemFiles.intake`
+  (*The statement*, item 2); its `elaboratePinned` serves the compiler's pinned-source
   replay, which only the `lvcc` level needs. The
   rest also wait on the C-level part of compiler milestone 14
   (`CImplements`, `CallInTotal` and `c_exec`, which
@@ -1119,10 +1111,9 @@ Phases are those of the four-repository plan, shared with
      (a header with both user and system occurrences cannot be
      classified by a filename predicate), which compiler milestone 14's
      first exit includes (#236). That intake is now in the compiler's
-     specification (compiler #853, for #731: `SystemFiles.intake`), but
-     it takes the unit's manifest, which `Embed.Included` does not hold;
-     until the statement has it, milestone 1's form classifies by
-     filename (its item 2). `WellTyped` (an accepted frozen AST
+     specification (compiler #853, for #731: `SystemFiles.intake`), and
+     milestone 1's form takes it, with the manifest `Embed.Included`
+     freezes (lean-c-frontend #463; its item 2). `WellTyped` (an accepted frozen AST
      need not describe valid C) is required at both levels: the clang
      facet prints the AST without re-elaborating it, so `FrozenUnits`
      carries `WellTyped` evidence, or checked provenance from well-typed

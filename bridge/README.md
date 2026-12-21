@@ -158,8 +158,9 @@ proved theorem.
   `topLevel` is `True`.
 - The typing conjunct is the frontend's `Check.WellTyped` of each frozen
   program, before intake, on `x86_64-linux` (PLAN.md's `FrozenUnits.typed`).
-- `intake u` is `Slice.intake` of `u.elaborated.program`, with system
-  headers `systemFiles u.record`. `linkOf units` is
+- `intake u` is lvcc's `SystemFiles.intake u.manifest u.record
+  u.elaborated.program`: `Slice.intake` with lvcc's classification of
+  the unit's system headers from its frozen manifest and record. `linkOf units` is
   `Main.srcOf Target.x86_64_linux` of the post-intake programs under
   `Profile.base`.
 - `of_pre` and `of_post` unfold `(of sig f).toCSpec`. `of_post` is the
@@ -185,14 +186,10 @@ the details.
    of each frozen program, which folds in `FrozenUnits.typed`. Each
    fixture unit proves it once, next to its constant (`unit_wellTyped`,
    one `decide +kernel` of the frontend's checker).
-2. **Intake.** System headers are classified by a filename set read
-   from the record: files found by an angle-bracket `#include`,
-   `#include_next` or `#import`, other than the primary file, each
-   under the name locations give it (lvcc's `presumedName`: the
-   frontend's own headers are named in `<cfrontend-include>/`). This
-   stands in for the occurrence-keyed `systemFiles`, which lvcc #853
-   (for #731) put in lvcc's specification but which takes the unit's
-   manifest, which `Embed.Included` does not hold.
+2. ~~**Intake.**~~ Met: the intake is lvcc's `SystemFiles.intake`
+   (lvcc #853, for #731) with the unit's frozen manifest
+   (`Embed.Included.manifest`, lean-c-frontend #463), not a filename set
+   read from the record.
 3. **`topLevel` is `True`.** lvcc #237 (at the pin) gives `topLevel`
    the shared view; restricting the called symbols also needs the
    symbols' addresses, which the shared view does not show (it erases
@@ -341,10 +338,12 @@ element `i` of an array by walking `i` list cells): its intake check,
 `(intake unit).2 = #[]` by `decide +kernel`, took 124 s at 21.5 GB.
 The bridge then reduced a copy with list loops (`intakeL`, about 2 s).
 Lvcc #942 wrote `Slice.intake`'s loops over `Array.toList`, so the
-bridge reduces lvcc's own intake: at lvcc 4f01568c the check takes
-1.8 s at 1.7 GB (1.75 s through the copy), the 876-function count
-0.7 s (0.65 s), and the lookup of the post-intake function 1.0 s
-(0.84 s). The unit's definition is
+bridge reduces lvcc's own intake: at lvcc 4f01568c, with the interim
+filename classification, the check took 1.8 s at 1.7 GB (1.75 s
+through the copy), the 876-function count 0.7 s (0.65 s), and the
+lookup of the post-intake function 1.0 s (0.84 s). With lvcc's
+`SystemFiles.intake`, whose classification the kernel now reduces too,
+they take 4.0 s at 2.0 GB, 2.9 s and 2.9 s. The unit's definition is
 `noncomputable` (otherwise compiling it takes 42 s instead of 16 s).
 
 **The statement for this unit** (`Examples/Fnv1aLeanHStatement.lean`):

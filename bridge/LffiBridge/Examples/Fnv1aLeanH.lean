@@ -13,8 +13,9 @@ The fixture `c/src/fnv1a.c`, which includes `<lean/lean.h>` as an extern
 does, frozen under `c/lean.json` (the `usr` root bound by a machine-local
 `c/lean.local.json`). The unit has 1504 functions (628 of them the
 headers' `static inline` bodies), 876 after intake. Its intake check,
-`decide +kernel` of lvcc's `Slice.intake`, takes about 2 s and 1.7 GB,
-and the lookup of the post-intake function about 1 s. (For the earlier
+`decide +kernel` of lvcc's `SystemFiles.intake` (its classification of
+the system headers and `Slice.intake`), takes about 4 s and 2 GB, and
+the lookup of the post-intake function about 3 s. (For the earlier
 profile's 1531-function unit it took 124 s and 21.5 GB, until lvcc #942
 made the intake's loops linear in the kernel.)
 
