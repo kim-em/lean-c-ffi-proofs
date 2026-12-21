@@ -193,8 +193,10 @@ the details.
 3. **`topLevel` is `True`.** lvcc #237 (at the pin) gives `topLevel`
    the shared view, and since lvcc #1122 (for #1072, at the pin) its
    function blocks carry their defining unit and name, so the link
-   recovers the called symbol. The gate (restricting the called symbols
-   and checking their `Pre`) is not written yet.
+   recovers a candidate for the called symbol (not necessarily the only
+   one: a zero-sized function block may share an address, so the gate
+   requires the `Pre` of every admitted symbol at the address). The gate
+   is not written yet; its `transport` needs lvcc #1181.
 4. **`AreaAdmissible` is `True`.** No milestone-1 C-level proof uses
    the area.
 5. **`toCSpec` reads `Pre`/`Spec` at `LeanHeap.empty`**, since

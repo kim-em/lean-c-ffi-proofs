@@ -618,8 +618,14 @@ is, not how much of it remains.
        (in the bridge's pin) `ShKind.function` carries the block's
        defining unit and name, so the link recovers the called symbol
        (`L.funDefs s = [(u, _, _)]` and kind `.function (some u)
-       s.name`); restricting the called symbols and checking `Pre` is
-       the next change to `LeanEnv`. The scalar placement admission of
+       s.name`) as a candidate at the call's address: not necessarily
+       the only one, since the compiler's invariant does not exclude a
+       zero-sized function block sharing an address with another target
+       (`SymAddr` asks uniqueness separately). So the gate requires the
+       `Pre` of every admitted symbol at the address, not just of one.
+       Restricting the called symbols and checking `Pre` is the next
+       change to `LeanEnv`; moving a theorem to a longer admitted list
+       (`transport`) then needs lean-verified-c-compiler #1181. The scalar placement admission of
        milestone 1's gate is a different condition: the shared view does
        not show the private blocks and placement constraints it depends
        on, and until a top-level check can state it, the statement relies
