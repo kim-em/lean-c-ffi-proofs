@@ -634,8 +634,11 @@ is, not how much of it remains.
        the address (`CallInTarget`'s conditions: a live shared function
        block there, of a non-variadic function its unit defines,
        `L.funDefIn`), that target an admitted symbol, and the `Pre` of
-       every admitted entry for that symbol: what `SymAddr` and the
-       binding's `pre` give at the binding's own entry. Eligibility reads
+       every admitted entry for that symbol. At a binding's own entry,
+       `SymAddr` and the binding's `pre` give the singleton list's gate
+       (`[(sym, spec)]`), not a longer list's, which may hold a
+       stricter entry for `sym`; that direction is what `transport`
+       uses. Eligibility reads
        the link's definitions for every block at the address, admitted
        or not, so `LeanEnv` then takes the link (`linkOf units`) as well
        as the area and the admitted list; the bindable statements derive

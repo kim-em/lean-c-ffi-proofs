@@ -26,16 +26,21 @@ admitted symbol.
 **At lvcc e216d58b transport is definitional.** `LeanEnv area admitted`
 does not read `admitted` (`Statement.lean`, deviation 3: the top-level
 caller is still `True`). Once the
-gate restricts the top-level caller to the admitted symbols, `LeanEnv area
-admitted` admits more top-level calls than `LeanEnv area [(sym, spec)]`,
-and `transport` needs an lvcc fact that `CImplementsFrom` reads the
-top-level contract only through its entry's `ContractOK`: during an
+gate restricts the top-level caller to the admitted symbols, the gates of
+`admitted` and `[(sym, spec)]` are not ordered in general: a longer list
+admits calls to other symbols, and a second entry for `sym` adds its
+`Pre`. `transport` then needs an entry-specific lvcc fact (lvcc #1181):
+`CImplementsFrom` reads the top-level contract only through its entry's
+`ContractOK`, so it suffices that, at the binding's own call, the longer
+list's gate implies the singleton's (it does, since `(sym, spec)` is in
+the list and the singleton's gate is `Pre` of `spec` there). During an
 invocation every environment response is judged by a pending call's or
 `asm` block's contract (`ContractOK`, `VerifiedCCSpec/C/Step.lean:434`),
 never by `topLevel`, which judges responses only at `.wait []`, after the
 invocation's `retOut`. The pin has the narrowing direction
 (`CImplementsFrom.topLevel_mono`, `VerifiedCC/Proof/CallSpec/TopLevel.lean`:
-to a top-level caller that permits no more), not this widening one.
+to a top-level caller that permits no more everywhere), not this
+entry-specific one.
 -/
 
 namespace LeanFFI
