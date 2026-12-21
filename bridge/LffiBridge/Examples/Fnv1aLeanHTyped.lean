@@ -11,7 +11,7 @@ import LeanCFrontend.Check.Soundness
 `LeanCImplements`'s `WellTyped` conjunct for `Fnv1aLeanH.unit`: one kernel
 reduction of the frontend's checker, about 20 s to build the module
 (2026-12-21, under `c`'s `minimalMath` profile; 46 s and 7.3 GB under
-the earlier profile and frontend), nearly all of it lean.h's 629
+the earlier profile and frontend), nearly all of it the headers' 628
 `static inline` bodies. In its own
 module, so that Lake builds it once and in parallel with the rest.
 lean-c-frontend #409 (lean.h's parts proved once, a unit as lean.h

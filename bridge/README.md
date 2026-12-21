@@ -329,8 +329,8 @@ machine-local `c/lean.local.json` giving the `usr` root, for example
 `{"format":"cfrontend/roots","version":1,"roots":{"usr":"/usr/include"}}`,
 which `scripts/check-bridge.sh` writes unless `usr` is bound; `*.local.json`
 is ignored) and `c/lean.records/fnv1a.c.json` freeze the fixture
-unchanged, with `<lean/lean.h>`. It has 1504 functions (629 of them the
-header's `static inline` bodies), 876 after intake, 59 system files
+unchanged, with `<lean/lean.h>`. It has 1504 functions (628 of them the
+headers' `static inline` bodies), 876 after intake, 59 system files
 (1531, 650 and 882 under the earlier header profile, without
 `minimalMath`, where the intake measurements below were taken).
 Lvcc's `Slice.intake` loops over the unit with `Array.filter` and
@@ -355,7 +355,7 @@ the kernel through `intakeL` (`kernel_rfl`, `KernelRfl.lean`: the
 elaborator does not unfold lvcc's well-founded `Slice.reachable`; the
 kernel does, about 1 s each). The statement module takes 4.4 s; its
 `WellTyped` conjunct, in `Examples/Fnv1aLeanHTyped.lean`, about 20 s, nearly
-all of it lean.h's 629 `static inline` bodies, which
+all of it the headers' 628 `static inline` bodies, which
 lean-c-frontend #409 (lean.h's parts proved once, a unit as lean.h
 extended) and #410 (the per-body cost) are to make cheap.
 
