@@ -94,8 +94,7 @@ which read no return mask.
 
 A draft of milestone 1's `LeanCImplements` (PLAN.md, *The statement*;
 decision 18), in namespace `LeanFFI`, written as it will go into the `c`
-package once `c` pins lvcc's frontend (lvcc #728, closed, moved lvcc's
-past `c`'s; `c` moves at lvcc's next frontend bump). It needs core's
+package, which now pins lvcc's frontend (a467f1b8, lvcc #978). It needs core's
 scalar `LeanRepr` and `AbiVal`, so this project also requires
 `lean_object_model` (kim-em/lean-object-model) by git, where they live
 in namespace `LeanObjectModel`; the bridge defines
@@ -435,7 +434,7 @@ Added here:
 - `Call2.lean`: `f(e₁, e₂)` with pure arguments, up to the call ready to
   be made (`Call2`, `ready2`).
 - `AssignCall.lean`: `x = f(e₁, e₂)` for an integer variable `x`
-  (`AsgL`, `AC`). `exec_assignCall` runs it, the call taken as a premise,
+  (`AsgCellL`, `AC`). `exec_assignCall` runs it, the call taken as a premise,
   then the store, direct or deferred.
 - `AssignInternal.lean`: `assignCall_internal`, that premise for a
   function of the units, from a specification of its body;
