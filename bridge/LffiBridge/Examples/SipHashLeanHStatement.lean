@@ -14,8 +14,7 @@ the statement `SipHashStatement.lean` proves of the `<stdint.h>` copy,
 for the unit that includes lean.h. The body proof is the same one
 (`SipHash.sip_impl_at`, for any source positions), at the positions of
 this unit (`psLeanH`); the facts about the unit are kernel reductions
-through `intakeL` (`intake_eq_intakeL`), checked by the kernel
-(`kernel_rfl`).
+of lvcc's `Slice.intake`, checked by the kernel (`kernel_rfl`).
 -/
 
 namespace LffiBridge.Examples.SipHashLeanH

@@ -38,7 +38,6 @@ import LffiBridge.Examples.SipHashBody
 import LffiBridge.Examples.SipHashStatement
 import LffiBridge.Examples.NoFnBlock
 import LffiBridge.Coverage
-import LffiBridge.KernelIntake
 import LffiBridge.Examples.Fnv1aLeanH
 import LffiBridge.Examples.Fnv1aLeanHStatement
 import LffiBridge.Examples.SipHashLeanH

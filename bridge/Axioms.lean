@@ -77,8 +77,6 @@ import LffiBridge
 #print axioms LeanFFI.LeanCImplements.toFrom
 #print axioms LeanFFI.LeanImplementsAdmittedFrom.of_each
 #print axioms LffiBridge.Examples.FixturesImage.fixtures_image
-#print axioms LffiBridge.KernelIntake.intake_eq_intakeL
-#print axioms LeanFFI.intake_eq_intakeL
 #print axioms LffiBridge.Examples.Fnv1aLeanH.unit_intake
 #print axioms LffiBridge.Examples.Fnv1aLeanH.unit_fn
 #print axioms LffiBridge.Examples.Fnv1aLeanH.lffi_fnv1a_word_leanH_leanCImplementsFrom

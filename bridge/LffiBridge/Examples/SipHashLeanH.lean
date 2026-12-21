@@ -12,9 +12,9 @@ import LffiBridge.KernelRfl
 The fixture `c/src/siphash13.c`, which includes `<lean/lean.h>` as an
 extern does, frozen under `c/lean.json` (the `usr` root bound by a
 machine-local `c/lean.local.json`), as `Fnv1aLeanH.lean` does for FNV-1a.
-Its intake and lookups are kernel reductions through `intakeL`
-(`LeanFFI.intake_eq_intakeL`); the facts about its two functions are
-checked by the kernel (`kernel_rfl`).
+Its intake and lookups are kernel reductions of lvcc's `Slice.intake`
+(`decide +kernel`); the facts about its two functions are checked by the
+kernel (`kernel_rfl`).
 
 The statement is in `SipHashLeanHStatement.lean`, the `WellTyped`
 conjunct in `SipHashLeanHTyped.lean`.
@@ -30,7 +30,7 @@ noncomputable def unit : Embed.Included := include_c "siphash13.c" using "../../
 
 /-- **The intake rejects nothing** (`LeanCImplements`'s first conjunct). -/
 theorem unit_intake : (intake unit).2 = #[] := by
-  rw [intake_eq_intakeL]; decide +kernel
+  decide +kernel
 
 /-- The source positions of `src/siphash13.c`'s unit, as a shift of
 `src/siphash13_stdint.c`'s (`SipHash.psStdint`): the functions' text is
@@ -40,11 +40,11 @@ them. -/
 def psLeanH (l c o : Nat) : SrcPos :=
   { file := "src/siphash13.c", line := l - 3, col := c, offset := o }
 
-/-- The post-intake program, through `intakeL`. -/
+/-- The post-intake program. -/
 noncomputable def post : Ast.Program :=
-  (LffiBridge.KernelIntake.intakeL (fun f => (systemFiles unit.record).contains f) unit.elaborated.program).1
+  (intake unit).1
 
-theorem intake_fst : (intake unit).1 = post := by rw [intake_eq_intakeL]; rfl
+theorem intake_fst : (intake unit).1 = post := rfl
 
 /-- The post-intake definition of `name`. -/
 noncomputable def defOf (name : String) : FunctionDecl :=
