@@ -195,8 +195,9 @@ the details.
    function blocks carry their defining unit and name, so the link
    recovers a candidate for the called symbol (not necessarily the only
    one: a zero-sized function block may share an address, so the gate
-   rejects an address with an unadmitted eligible target and requires
-   the `Pre` of every admitted symbol there). The gate
+   requires an admitted symbol at the address, rejects an address with
+   an unadmitted eligible target (`CallInTarget`'s conditions) and
+   requires the `Pre` of every admitted symbol there). The gate
    is not written yet; its `transport` needs lvcc #1181.
 4. **`AreaAdmissible` is `True`.** No milestone-1 C-level proof uses
    the area.
