@@ -56,8 +56,11 @@ Each is tied to the upstream issue that removes it.
    so restricting which symbols the caller calls is the next change. For
    full-domain scalar types this loses nothing: `C.CImplements` already
    assumes `spec.pre` and `CallAdmits` of every call it covers.
-   `admitted` is taken now, so that the signature does not change when
-   the gate is added.
+   `admitted` is taken now; the gate will also need the link, whose
+   definitions decide which blocks at the call's address are eligible
+   targets, so `LeanEnv` will gain it as an argument (the bindable
+   statements derive it from `units`, and their signatures do not
+   change).
 4. **`AreaAdmissible` is `True`.** The C-level proofs of milestone 1 use
    no property of the image area, and the footprint the area must cover
    is a machine-level notion (`Open.footprint`), which only the binder's
