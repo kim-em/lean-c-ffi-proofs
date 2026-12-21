@@ -41,7 +41,7 @@ stdint unit's: offsets count the preprocessed unit's bytes, which the
 skipped multi-line definition fills in differently (lean-c-frontend #402
 makes them offsets in the original file). -/
 def psLeanH (l c o : Nat) : SrcPos :=
-  { file := "src/siphash13.c", line := l - 3, col := c, offset := o + if l ≤ 16 then 209759 else 209752 }
+  { file := "src/siphash13.c", line := l - 3, col := c, offset := o + if l ≤ 16 then 204691 else 204684 }
 
 /-- The post-intake program, through `intakeL`. -/
 noncomputable def post : Ast.Program :=

@@ -60,9 +60,9 @@ move into `c` next, and this table's files then change with them. The fixtures' 
 `<stdint.h>` copies (`bridge/c/src/*_stdint.c`) and, for FNV-1a and
 SipHash-1-3, single-unit statements of the fixtures as written, with
 `<lean/lean.h>` (`bridge/c/src/fnv1a.c`, `siphash13.c`, checked byte-equal
-to `c/csrc/src`'s by `scripts/check-bridge.sh`, but frozen under
-`bridge/c/lean.json`, which lacks `c`'s `minimalMath`), not of `c`'s
-frozen units (decision 19, STATUS.md). The proofs about them (the fixtures, coverage,
+to `c/csrc/src`'s by `scripts/check-bridge.sh`, and frozen under
+`bridge/c/lean.json`, which the script checks is `c/csrc/lean.json` byte
+for byte), not of `c`'s frozen units (decision 19, STATUS.md). The proofs about them (the fixtures, coverage,
 startup, `link`, `transport`) are not trusted.
 
 | Definition | File | What it claims | Evidence |

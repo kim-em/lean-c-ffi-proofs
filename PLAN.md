@@ -668,7 +668,7 @@ is, not how much of it remains.
      with one `decide +kernel` of the frontend's checker, in at most 4 s
      of kernel time (0.4 s for `lffi_xor`, 0.9 s for FNV-1a, 3.7 s for
      SipHash-1-3). The bridge's `lean.h` units (FNV-1a and SipHash-1-3
-     as written) prove it the same way, in about 41 s each, nearly all
+     as written) prove it the same way, in about 20 s each, nearly all
      of it lean.h's `static inline` bodies (lean-c-frontend #409, #410
      are to make it cheap); `c`'s tests prove it in parts (about 30 s
      of wall time).

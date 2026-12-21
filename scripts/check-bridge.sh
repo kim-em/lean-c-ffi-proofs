@@ -18,14 +18,15 @@ unset CFRONTEND_ROOTS
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root/bridge"
 # The lean.h units are the fixtures as written: bridge/c/src's copies must
-# be c/csrc/src's, byte for byte (their ASTs and records stay separate).
+# be c/csrc/src's, byte for byte, frozen under the same manifest (their
+# ASTs and records stay separate).
 python3 -I - "$root" <<'PY'
 import sys
 root = sys.argv[1]
-for f in ("fnv1a.c", "siphash13.c"):
-    a, b = f"{root}/bridge/c/src/{f}", f"{root}/c/csrc/src/{f}"
-    if open(a, "rb").read() != open(b, "rb").read():
-        sys.exit(f"bridge/c/src/{f} differs from c/csrc/src/{f}")
+for a, b in [(f"bridge/c/src/{f}", f"c/csrc/src/{f}") for f in ("fnv1a.c", "siphash13.c")] + \
+        [("bridge/c/lean.json", "c/csrc/lean.json")]:
+    if open(f"{root}/{a}", "rb").read() != open(f"{root}/{b}", "rb").read():
+        sys.exit(f"{a} differs from {b}")
 PY
 # Bind `usr` unless it is bound, by the local binding or a roots file. An
 # existing file is never rewritten: one that is not a regular file or
