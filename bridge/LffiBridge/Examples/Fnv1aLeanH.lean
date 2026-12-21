@@ -11,8 +11,8 @@ import LffiBridge.KernelRfl
 
 The fixture `c/src/fnv1a.c`, which includes `<lean/lean.h>` as an extern
 does, frozen under `c/lean.json` (the `usr` root bound by a machine-local
-`c/lean.local.json`). The unit has 1504 functions (629 of them the
-header's `static inline` bodies), 876 after intake. Its intake check, for
+`c/lean.local.json`). The unit has 1504 functions (628 of them the
+headers' `static inline` bodies), 876 after intake. Its intake check, for
 the earlier profile's 1531-function unit, took
 124 s and 21.5 GB with lvcc's `Slice.intake` reduced in the kernel; with
 `LeanFFI.intake_eq_intakeL` it takes about 2 s and 1.7 GB, and the
