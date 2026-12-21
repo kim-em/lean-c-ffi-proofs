@@ -1113,7 +1113,14 @@ Phases are those of the four-repository plan, shared with
      first exit includes (#236). That intake is now in the compiler's
      specification (compiler #853, for #731: `SystemFiles.intake`), and
      milestone 1's form takes it, with the manifest `Embed.Included`
-     freezes (lean-c-frontend #463; its item 2). `WellTyped` (an accepted frozen AST
+     freezes (lean-c-frontend #463; its item 2): the statement is aligned
+     with the compiler's intake. That intake is not yet occurrence-aware:
+     its classification is still a set of presumed file names, and
+     `Slice.prune` tests a declaration's representative `loc.file`, so a
+     header reached through both a user and a system path is treated as
+     user (conservatively) rather than per occurrence. Occurrence-aware
+     intake stays open, on the compiler's side (its
+     `docs/design/IMAGE-CHECK.md`, section 5). `WellTyped` (an accepted frozen AST
      need not describe valid C) is required at both levels: the clang
      facet prints the AST without re-elaborating it, so `FrozenUnits`
      carries `WellTyped` evidence, or checked provenance from well-typed

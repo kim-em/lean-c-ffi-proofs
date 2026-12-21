@@ -357,7 +357,9 @@ lean-c-frontend #448), and
 function's body, type and symbol, `funDecls`, `funDefs`) are checked by
 the kernel (`kernel_rfl`, `KernelRfl.lean`: the
 elaborator does not unfold lvcc's well-founded `Slice.reachable`; the
-kernel does, about 1 s each). The statement module takes 4.4 s; its
+kernel does, about 3 s each with `SystemFiles.intake`, 1 s with the earlier
+filename classification). The statement module took 4.4 s to build with
+the earlier classification; its
 `WellTyped` conjunct, in `Examples/Fnv1aLeanHTyped.lean`, about 20 s, nearly
 all of it the headers' 628 `static inline` bodies, which
 lean-c-frontend #409 (lean.h's parts proved once, a unit as lean.h
@@ -368,15 +370,15 @@ extended) and #410 (the per-body cost) are to make cheap.
 `c/src/siphash13.c`, with `lffi_siphash13_leanH_leanCImplementsFrom`
 (`ConsBelowFn`, as for the stdint copy, since the body calls the
 internal `lffi_rotl`). `Examples/SipHash.lean`'s AST takes its positions
-from a function too; `psLeanH` is three lines up and 204691 bytes on for
-`lffi_rotl` but 204684 for `lffi_siphash13`: the frontend's offsets in
-this unit lose 7 bytes more than in the stdint unit across the
-`LFFI_SIPROUND` definition between them, though the text is the same
-(offsets count the preprocessed unit's bytes; lean-c-frontend #402 makes
-them offsets in the original file, and takes this case as a test).
+from a function too; `psLeanH` is the same positions three lines up,
+with the same offsets: since lean-c-frontend #448 (in the pin 650ee909)
+offsets count each presumed file's text separately, so lean.h's bytes
+no longer shift them. (Before, they counted the preprocessed unit's
+bytes, and `psLeanH` added 204691 for `lffi_rotl` and 204684 for
+`lffi_siphash13`, 7 bytes apart across the `LFFI_SIPROUND` definition.)
 The kernel checks the bodies of both functions, `funDecls`, `funDefs`,
 `lffi_rotl`'s `funDefIn` and `resolve`, and the declarations' types,
-symbols, linkage and `_Noreturn`. The statement module takes 12 s; its
+symbols, linkage and `_Noreturn`. The statement module took 12 s to build with the earlier classification; its
 `WellTyped` conjunct about 20 s.
 
 Both lean.h statements are about one unit each. For each unit,
