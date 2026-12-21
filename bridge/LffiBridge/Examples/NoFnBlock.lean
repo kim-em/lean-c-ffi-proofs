@@ -4,7 +4,7 @@ Released under the Apache License 2.0; see LICENSE and NOTICE.
 -/
 /-
 **An entry memory in which `lffi_siphash13`'s first call is undefined.**
-`CImplementsFrom` (lvcc 4f01568c, VerifiedCCSpec/C/CallSpec.lean) covers
+`CImplementsFrom` (lvcc e216d58b, VerifiedCCSpec/C/CallSpec.lean) covers
 calls in from every memory with `MInv`, `Mem.EnvClosed`, the invariant,
 `SymAddr` (a live, shared function block of the callee at the address
 called) and `CallAdmits`. None of these says where the units' *other*
@@ -58,7 +58,7 @@ open LeanCFrontend LeanCFrontend.Ast VerifiedCC.C VerifiedCC.Logic VerifiedCC.Lo
 /-- `lffi_siphash13`'s function block: live, shared, at address 4096. -/
 def fnBlk : Block :=
   { size := 1, align := 1, contents := fun _ => .undef, alive := true, addr := some 4096, exposed := false,
-    born := 0, died := none, shared := true, kind := .function (some 0) "lffi_siphash13", volatile := [],
+    born := 0, died := none, shared := true, kind := .function (some 0) "lffi_siphash13",
     owner := .unit, ty := .untyped }
 
 /-- Block 1 is `fnBlk`; block 0, where `lffi_rotl` resolves, is absent. -/

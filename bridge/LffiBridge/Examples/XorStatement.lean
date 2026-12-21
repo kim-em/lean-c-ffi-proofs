@@ -10,6 +10,7 @@ layer (`LffiBridge.Statement`) over the bridge's `xor_impl_at`.
 -/
 import LffiBridge.Statement
 import LffiBridge.Examples.XorIncluded
+import LffiBridge.KernelRfl
 
 namespace LffiBridge.Examples.XorStatement
 
@@ -47,7 +48,7 @@ theorem lffi_xor_leanCImplements :
   · intro u hu
     rw [List.mem_singleton] at hu
     subst hu
-    rfl
+    kernel_rfl
   · exact xor_impl_at "src/lffi_xor.c" 0 _ _ _ _ (fun ent w _ hargs mf tr => of_xor_post ent w hargs mf tr)
       ((intake XorIncluded.unit).1.functions[0]!) rfl rfl rfl rfl rfl
 

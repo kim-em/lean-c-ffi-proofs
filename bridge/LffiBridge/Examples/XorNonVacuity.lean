@@ -59,7 +59,7 @@ theorem decode_unique {m₂ vs} (h : OfAbiList LXi.target (LXi.comps 0) (LXi.enu
 
 /-- `x`'s cell (block 1, 8 bytes) can be placed at 128. -/
 theorem consistent {ty : DeclTy} :
-    Mem.Consistent (m0.alloc 8 8 ty [] (.object true) .unit false).1 (fun b => if b = 0 then 64 else 128) := by
+    Mem.Consistent (m0.alloc 8 8 ty (.object true) .unit false).1 (fun b => if b = 0 then 64 else 128) := by
   refine ⟨fun b blk hb => ?_, fun b b' blk blk' hne hb hb' _ _ => ?_, by simp [Mem.alloc, Mem.update, fnMem, mem1]⟩
   · by_cases h0 : b = 0
     · subst h0; simp [Mem.alloc, Mem.update, fnMem, mem1] at hb; subst hb; simp [blk0, Block.Fits, Mem.addrBound]

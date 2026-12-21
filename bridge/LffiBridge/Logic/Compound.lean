@@ -498,7 +498,7 @@ theorem Cmp.not_redUB (h : Cmp X m o k lhs rhs ct tc fc b n s al x y z kl) {fe :
     subst hbe
     obtain ⟨blk, hbk, hok⟩ := cellAt_of_cellVal hcell
     rw [hbk] at hb₁; cases hb₁
-    exact not_volTouch (by simpa using namedObj_var hdv) hok.2.2.2.2.2.2 hvt
+    exact not_volTouch (by simpa using namedObj_var hdv) hok.2.2.2.2.2.2.1 hvt
   | bfFcompoundBack => cases hl
   | fcompoundBack hsl =>
     obtain ⟨-, ⟨fk, f, hct', -, -⟩, -⟩ := hsl
@@ -530,7 +530,7 @@ theorem Cmp.not_redUB (h : Cmp X m o k lhs rhs ct tc fc b n s al x y z kl) {fe :
       subst hbe
       obtain ⟨blk, hbk, hok⟩ := cellAt_of_cellVal hcell
       rw [hbk] at hb₁; cases hb₁
-      exact not_volTouch (by simpa using namedObj_var hdv) hok.2.2.2.2.2.2 hvt
+      exact not_volTouch (by simpa using namedObj_var hdv) hok.2.2.2.2.2.2.1 hvt
   | volVa hva => simp [vaAccessed] at hva
 
 /-- **The node with its read held is not undefined.** -/
