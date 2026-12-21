@@ -588,9 +588,12 @@ is, not how much of it remains.
      statement `LeanImplementsAdmittedFrom Inv units admitted`, reached
      by `transport` from one theorem per admitted symbol. `transport` is
      definitional while `LeanEnv` does not read the admitted list (item
-     3). Once it does, `transport` needs the compiler's `topLevel`
-     monotonicity, and a generic `LeanCImplements.link` needs its link
-     monotonicity, both requested in compiler #913. Until then, `link`
+     3). Once it does, `transport` widens the top-level caller, which
+     the compiler's `CImplementsFrom.topLevel_mono` (compiler #913, at
+     the pin) does not cover, since it only narrows; it needs the
+     entry-only transfer requested in compiler #1181. A generic
+     `LeanCImplements.link` needs link monotonicity (compiler #913,
+     deferred to milestone 2). Until then, `link`
      is proved for the fixtures' unit lists only: FNV-1a's unit at any
      position of a list, SipHash-1-3's unit first (its body proofs fix
      the unit index of its internal callee). `cfg` and `reuses` have no
@@ -623,12 +626,12 @@ is, not how much of it remains.
        zero-sized function block sharing an address with another target
        (`SymAddr` asks uniqueness of the proof's target, not of the
        step's: `Step.callIn` may select any eligible target at the
-       address). So the gate requires an admitted symbol at the
-       address, rejects an address with any eligible target that is not
-       an admitted symbol (`CallInTarget`'s conditions: a live shared
-       function block there, of a non-variadic function its unit
-       defines, `L.funDefIn`), and requires the `Pre` of every admitted
-       symbol there.
+       address). So the gate requires exactly one eligible target at
+       the address (`CallInTarget`'s conditions: a live shared function
+       block there, of a non-variadic function its unit defines,
+       `L.funDefIn`), that target an admitted symbol, and the `Pre` of
+       every admitted entry for that symbol: what `SymAddr` and the
+       binding's `pre` give at the binding's own entry.
        Restricting the called symbols and checking `Pre` is the next
        change to `LeanEnv`; moving a theorem to a longer admitted list
        (`transport`) then needs lean-verified-c-compiler #1181. The scalar placement admission of
