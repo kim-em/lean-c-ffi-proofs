@@ -16,14 +16,12 @@ package leanffi_c where
 require lean_object_model from git
   "https://github.com/kim-em/lean-object-model" @ "6c9b322117483ebd5d322508f376278f63e8812d"
 
--- At lean-c-frontend #299 (main, the commit `verified_extern` is to take too:
--- the minimal `<math.h>` of the manifest's `minimalMath`; after #291, the
--- header cache's aliases; #284, the predefined-macro set in the records;
--- #272, `inline_c`; #271, the header cache, the frontend's headers on disk,
--- the manifest locator; and #270, the checker in the kernel in parts), 11
--- commits after the commit lean-verified-c-compiler pins (f8a2f9da, its
--- #526); the pins are made equal before `c` requires the compiler
--- (STATUS.md, *Open items*).
+-- At lean-c-frontend a467f1b8, the commit lean-verified-c-compiler pins
+-- (its #978): the pins are equal, as `c` needs before it requires the
+-- compiler (STATUS.md, *Open items*). It includes #299's minimal
+-- `<math.h>` (`minimalMath`), #291's header-cache aliases, #284's
+-- predefined-macro set in the records, #272's `inline_c`, #271's header
+-- cache and manifest locator, and #270's kernel checker.
 require LeanCFrontend from git
   "https://github.com/kim-em/lean-c-frontend" @ "a467f1b8b6975fa0af8ac5bdd4c585b0e120cc56"
 
