@@ -588,10 +588,14 @@ is, not how much of it remains.
      statement `LeanImplementsAdmittedFrom Inv units admitted`, reached
      by `transport` from one theorem per admitted symbol. `transport` is
      definitional while `LeanEnv` does not read the admitted list (item
-     3). Once it does, `transport` widens the top-level caller, which
-     the compiler's `CImplementsFrom.topLevel_mono` (compiler #913, at
-     the pin) does not cover, since it only narrows; it needs the
-     entry-only transfer requested in compiler #1181. A generic
+     3). Once it does, the gates of the two lists are not ordered in
+     general (a longer list admits calls to other symbols; a second
+     entry for the same symbol adds a `Pre`), so the compiler's
+     `CImplementsFrom.topLevel_mono` (compiler #913, at the pin), which
+     needs the new caller to permit no more everywhere, does not apply.
+     `transport` needs an entry-specific transfer instead, requested in
+     compiler #1181: at the binding's own call, the longer list's gate
+     implies the singleton's, since `(sym, spec)` is still in it. A generic
      `LeanCImplements.link` needs link monotonicity (compiler #913,
      deferred to milestone 2). Until then, `link`
      is proved for the fixtures' unit lists only: FNV-1a's unit at any
@@ -631,7 +635,11 @@ is, not how much of it remains.
        block there, of a non-variadic function its unit defines,
        `L.funDefIn`), that target an admitted symbol, and the `Pre` of
        every admitted entry for that symbol: what `SymAddr` and the
-       binding's `pre` give at the binding's own entry.
+       binding's `pre` give at the binding's own entry. Eligibility reads
+       the link's definitions for every block at the address, admitted
+       or not, so `LeanEnv` then takes the link (`linkOf units`) as well
+       as the area and the admitted list; the bindable statements derive
+       it from `units`, and their signatures do not change.
        Restricting the called symbols and checking `Pre` is the next
        change to `LeanEnv`; moving a theorem to a longer admitted list
        (`transport`) then needs lean-verified-c-compiler #1181. The scalar placement admission of
