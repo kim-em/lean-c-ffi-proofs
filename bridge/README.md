@@ -330,7 +330,9 @@ machine-local `c/lean.local.json` giving the `usr` root, for example
 which `scripts/check-bridge.sh` writes unless `usr` is bound; `*.local.json`
 is ignored) and `c/lean.records/fnv1a.c.json` freeze the fixture
 unchanged, with `<lean/lean.h>`. It has 1504 functions (629 of them the
-header's `static inline` bodies), 876 after intake, 59 system files.
+header's `static inline` bodies), 876 after intake, 59 system files
+(1531, 650 and 882 under the earlier header profile, without
+`minimalMath`, where the intake measurements below were taken).
 Lvcc's `Slice.intake` loops over the unit with `Array.filter` and
 `Array.foldl`, which the kernel reduces in quadratic time (it reads
 element `i` of an array by walking `i` list cells): its intake check,
