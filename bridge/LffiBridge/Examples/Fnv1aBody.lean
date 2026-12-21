@@ -212,10 +212,10 @@ theorem pv_byte {us : List Ast.Program} {pr : Nat → VerifiedCC.C.Profile} {d :
     simp only [intArith]; rw [ite_eq_right_iff.mpr (fun h => absurd h (by omega))]
     have : (8 * (j : Int)).toNat = 8 * j := by omega
     rw [this]
-  have h8 : pureVal ⟨⟨T, us, pr⟩, actI ps u d P⟩ m (.mk (.intConst 8) tInt .rvalue (ps 17 17 2331)) = some 8 := rfl
-  have hiv : pureVal ⟨⟨T, us, pr⟩, actI ps u d P⟩ m (rd "i" tInt (ps 17 21 2335)) = some (j : Int) := by
+  have h8 : pureVal ⟨⟨T, us, pr⟩, actI ps u d P⟩ m (.mk (.intConst 8) tInt .rvalue (ps 17 17 125)) = some 8 := rfl
+  have hiv : pureVal ⟨⟨T, us, pr⟩, actI ps u d P⟩ m (rd "i" tInt (ps 17 21 129)) = some (j : Int) := by
     show readVal _ m (.local "i") tInt = _; rw [read_i, hi]
-  have hwv : pureVal ⟨⟨T, us, pr⟩, actI ps u d P⟩ m (rd "w" u64 (ps 17 11 2325)) = some (W.toNat : Int) := by
+  have hwv : pureVal ⟨⟨T, us, pr⟩, actI ps u d P⟩ m (rd "w" u64 (ps 17 11 119)) = some (W.toNat : Int) := by
     show readVal _ m (.local "w") u64 = _; rw [read_w, hw]
   have h255 : pureVal ⟨⟨T, us, pr⟩, actI ps u d P⟩ m (c255E ps) = some 255 := rfl
   have hmul : pureVal ⟨⟨T, us, pr⟩, actI ps u d P⟩ m (mulIE ps) = some (8 * (j : Int)) := by

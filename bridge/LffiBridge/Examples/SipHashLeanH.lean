@@ -34,14 +34,11 @@ theorem unit_intake : (intake unit).2 = #[] := by
 
 /-- The source positions of `src/siphash13.c`'s unit, as a shift of
 `src/siphash13_stdint.c`'s (`SipHash.psStdint`): the functions' text is
-the same, three lines higher, after lean.h's preprocessed bytes. The
-frontend's offsets after the `LFFI_SIPROUND` definition (stdint lines
-18–24) are 7 bytes lower in this unit than before it, relative to the
-stdint unit's: offsets count the preprocessed unit's bytes, which the
-skipped multi-line definition fills in differently (lean-c-frontend #402
-makes them offsets in the original file). -/
+the same, three lines higher. Offsets are within the file's own
+preprocessed text (lean-c-frontend #448), so lean.h's bytes do not shift
+them. -/
 def psLeanH (l c o : Nat) : SrcPos :=
-  { file := "src/siphash13.c", line := l - 3, col := c, offset := o + if l ≤ 16 then 204691 else 204684 }
+  { file := "src/siphash13.c", line := l - 3, col := c, offset := o }
 
 /-- The post-intake program, through `intakeL`. -/
 noncomputable def post : Ast.Program :=

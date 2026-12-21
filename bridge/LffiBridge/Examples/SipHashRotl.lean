@@ -108,19 +108,19 @@ theorem pv_rotl {us : List Ast.Program} {pr : Nat → VerifiedCC.C.Profile} {d :
   have hshr : intArith .shr false 64 (X.toNat : Int) ((64 - K : Nat) : Int) =
       some ((X.toNat : Int) / 2 ^ (64 - K)) := by
     simp only [intArith]; rw [ite_eq_right (by omega)]; simp
-  have h64c : pureVal ⟨⟨T, us, pr⟩, (actR ps) d P Q⟩ m (.mk (.intConst 64) tInt .rvalue (ps 16 73 2286)) = some 64 := rfl
+  have h64c : pureVal ⟨⟨T, us, pr⟩, (actR ps) d P Q⟩ m (.mk (.intConst 64) tInt .rvalue (ps 16 73 72)) = some 64 := rfl
   have hsubE : pureVal ⟨⟨T, us, pr⟩, (actR ps) d P Q⟩ m (.mk (.arith .sub (.signed 32) (.mk (.intConst 64) tInt .rvalue
-      (ps 16 73 2286)) (rdI "b" (ps 16 78 2291) (ps 16 78 2291)) false) tInt .rvalue (ps 16 76 2289)) =
+      (ps 16 73 72)) (rdI "b" (ps 16 78 77) (ps 16 78 77)) false) tInt .rvalue (ps 16 76 75)) =
       some ((64 - K : Nat) : Int) := by
     rw [pureVal_arith' rfl rfl rfl h64c (hbv _ _), hsub]
-  have hshlE : pureVal ⟨⟨T, us, pr⟩, (actR ps) d P Q⟩ m (.mk (.arith .shl (.unsigned 64) (rdP "x" (ps 16 56 2269)
-      (ps 16 56 2269)) (rdI "b" (ps 16 61 2274) (ps 16 61 2274)) false) u64 .rvalue (ps 16 58 2271)) =
+  have hshlE : pureVal ⟨⟨T, us, pr⟩, (actR ps) d P Q⟩ m (.mk (.arith .shl (.unsigned 64) (rdP "x" (ps 16 56 55)
+      (ps 16 56 55)) (rdI "b" (ps 16 61 60) (ps 16 61 60)) false) u64 .rvalue (ps 16 58 57)) =
       some (wrapU 64 ((X.toNat : Int) * 2 ^ K)) := by
     rw [pureVal_arith' rfl rfl rfl (hxv _ _) (hbv _ _), hshl]
-  have hshrE : pureVal ⟨⟨T, us, pr⟩, (actR ps) d P Q⟩ m (.mk (.arith .shr (.unsigned 64) (rdP "x" (ps 16 67 2280)
-      (ps 16 67 2280)) (.mk (.arith .sub (.signed 32) (.mk (.intConst 64) tInt .rvalue (ps 16 73 2286))
-        (rdI "b" (ps 16 78 2291) (ps 16 78 2291)) false) tInt .rvalue (ps 16 76 2289)) false) u64 .rvalue
-        (ps 16 69 2282)) = some ((X.toNat : Int) / 2 ^ (64 - K)) := by
+  have hshrE : pureVal ⟨⟨T, us, pr⟩, (actR ps) d P Q⟩ m (.mk (.arith .shr (.unsigned 64) (rdP "x" (ps 16 67 66)
+      (ps 16 67 66)) (.mk (.arith .sub (.signed 32) (.mk (.intConst 64) tInt .rvalue (ps 16 73 72))
+        (rdI "b" (ps 16 78 77) (ps 16 78 77)) false) tInt .rvalue (ps 16 76 75)) false) u64 .rvalue
+        (ps 16 69 68)) = some ((X.toNat : Int) / 2 ^ (64 - K)) := by
     rw [pureVal_arith' rfl rfl rfl (hxv _ _) hsubE, hshr]
   rw [rotlE, pureVal_arith' rfl rfl rfl hshlE hshrE]
   simp only [intArith, Bool.false_eq_true, ↓reduceIte, Option.some.injEq]

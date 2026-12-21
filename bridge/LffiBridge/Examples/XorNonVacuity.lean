@@ -27,7 +27,7 @@ abbrev EXi : EnvSpec := LeanFFI.LeanEnv (fun _ => False) [("lffi_xor", idSpec)]
 
 /-- The included unit's one function, and its body at the file's positions. -/
 def dXi : FunctionDecl := (LeanFFI.intake XorIncluded.unit).1.functions[0]!
-abbrev bXi : FunctionBody := xBodyAt "src/lffi_xor.c" 2195
+abbrev bXi : FunctionBody := xBodyAt "src/lffi_xor.c" 0
 
 theorem hdef : LXi.funDefIn 0 "lffi_xor" = some (dXi, bXi) := rfl
 theorem hdefs : LXi.funDefs ⟨none, "lffi_xor"⟩ = [(0, dXi, bXi)] := rfl
@@ -120,7 +120,7 @@ theorem runs : ∃ sn c, Star (openLTS LXi EXi) (.wait [] m0, [])
         [.callIn 64 [.mk 64 0] [] 0 0]) :=
     ⟨Step.callIn trivial ⟨0, _, "lffi_xor", rfl, rfl, rfl, rfl, rfl, hdef, rfl⟩ (by decide +kernel) .nil (.scalar rfl decode) rfl hb
       (Mem.not_envMeets_zero _ _), rfl⟩
-  obtain ⟨w, hw, hE⟩ := xor_body "src/lffi_xor.c" 2195 _ _ EXi dXi [] [] 64 [.mk 64 0] [] 0 0 m0 m0 [.int 0] a' m₃ bs
+  obtain ⟨w, hw, hE⟩ := xor_body "src/lffi_xor.c" 0 _ _ EXi dXi [] [] 64 [.mk 64 0] [] 0 0 m0 m0 [.int 0] a' m₃ bs
     decode hb
   simp only [List.cons.injEq, VerifiedCC.C.AbiVal.mk.injEq, heq_eq_eq, true_and, and_true] at hw
   subst hw

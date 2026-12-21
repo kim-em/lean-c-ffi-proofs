@@ -13,7 +13,7 @@ PLAN.md, milestone 1's exit: `StartupOK` and `StartupEstablishes` proofs
 for the fixture units, which have no static state, so that one lemma
 for units without statics discharges both.
 
-At lvcc ba49515d both are C-level notions of the source semantics
+At lvcc 4f01568c both are C-level notions of the source semantics
 (`VerifiedCCSpec/C/Expr.lean`, `VerifiedCCSpec/C/CallSpec.lean`):
 * `C.StartupOK L m`: the units' static initialisers are defined in the
   startup memory `m` (`InitAddrsOK ∧ InitExprsOK`); `openInit` starts

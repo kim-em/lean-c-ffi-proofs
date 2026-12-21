@@ -15,7 +15,7 @@ call nor otherwise reach each other's symbols, to their concatenation.
 `C.CImplementsFrom L E Inv sym spec` for a link `L` gives it for a larger
 link `L'` (more units, disjoint symbols, every external reference of
 `L`'s units resolving in `L'` as in `L`), is a simulation between
-`openLTS L E` and `openLTS L' E`. lvcc ba49515d proves it for a body the
+`openLTS L E` and `openLTS L' E`. lvcc 4f01568c proves it for a body the
 call-in bridge proves in a link whose units make no call
 (`VerifiedCC.Logic.Link`, `TrackerTheorems/Logic/LinkBridge.lean`, #951
 for #913, premise `Linked.NoCalls`), from `BodyOK` (not the

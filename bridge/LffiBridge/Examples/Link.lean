@@ -78,7 +78,7 @@ theorem sip_decls (post : List Embed.Included) (hn : noExtFn post "lffi_siphash1
   rw [SipHash.fSym, funDecls_none, linkOf_units, List.map_cons]
   have h := extFns_nil_of_noExtFn hn
   rw [← List.nil_append (_ :: _), flatMap_zipIdx_split (pre := []) (by simpa using h) 0]
-  rfl
+  kernel_rfl
 
 theorem sip_units0 (post : List Embed.Included) :
     (linkOf (SipHash.unit :: post)).units[0]? = some (intake SipHash.unit).1 := by
@@ -101,7 +101,7 @@ theorem sip_resolve (post : List Embed.Included) :
   unfold Linked.resolve
   rw [sip_units0]
   simp only
-  rw [show declLinkage (intake SipHash.unit).1 "lffi_rotl" = some .internal from rfl]
+  rw [show declLinkage (intake SipHash.unit).1 "lffi_rotl" = some .internal by kernel_rfl]
   simp only [Linked.blockOf, symOf, reduceCtorEq, ite_false, sip_rotl_mem, ite_true]
 
 theorem sip_defR (post : List Embed.Included) :
@@ -109,7 +109,7 @@ theorem sip_defR (post : List Embed.Included) :
       some ((intake SipHash.unit).1.functions[0]!, SipHash.rBody SipHash.psStdint) := by
   unfold Linked.funDefIn
   rw [sip_units0]
-  rfl
+  kernel_rfl
 
 /-- **`lffi_siphash13` implements `siphash13` in every unit list that
 starts with SipHash-1-3's unit and declares no other external
@@ -120,7 +120,7 @@ theorem lffi_siphash13_link (post : List Embed.Included) (hi : ∀ u ∈ post, (
     LeanCImplementsFrom (ConsBelowFn (linkOf (SipHash.unit :: post))) (SipHash.unit :: post)
       "lffi_siphash13" (LeanFnSpec.of ⟨[.uint64, .uint64, .uint64], .uint64⟩ SipHash.siphash13) := by
   have hdecls := sip_decls post hn
-  have hdefs := funDefs_of_funDecls (body := SipHash.fBody SipHash.psStdint) hdecls rfl
+  have hdefs := funDefs_of_funDecls (body := SipHash.fBody SipHash.psStdint) hdecls (by kernel_rfl)
   refine ⟨?_, defined_of_funDefs hdefs, ?_, fun area _ => ?_⟩
   · intro u hu
     rcases List.mem_cons.mp hu with rfl | h
@@ -132,8 +132,9 @@ theorem lffi_siphash13_link (post : List Embed.Included) (hi : ∀ u ∈ post, (
     · exact ht u h
   · exact SipHash.sip_impl_at _ _ _ _
       (fun ent w₀ w₁ w₂ _ hargs mf tr => SipHashStatement.of_sip_post ent w₀ w₁ w₂ hargs mf tr)
-      ((intake SipHash.unit).1.functions[1]!) rfl rfl rfl hdecls hdefs (sip_resolve post) (sip_defR post)
-      rfl rfl rfl
+      ((intake SipHash.unit).1.functions[1]!) (by kernel_rfl) (by kernel_rfl) (by kernel_rfl) hdecls hdefs
+      (sip_resolve post) (sip_defR post)
+      (by kernel_rfl) (by kernel_rfl) (by kernel_rfl)
 
 /-! ## Both fixtures, linked -/
 

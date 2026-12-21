@@ -80,12 +80,12 @@ def checkD72L (p : Program) (used : String → Bool) : Result :=
   p.globals.toList.foldl (fun acc g =>
     if g.status != .declaration || used g.symbol then
       match g.init with
-      | some i => (VerifiedCC.C.staticScalars i.typed).foldl (fun acc e => acc ++ d72Expr p.composites e) acc
+      | some i => (VerifiedCC.C.staticScalars i.typed).foldl (fun acc e => acc ++ d72Expr p.composites (confinedParam p) e) acc
       | none => acc
     else acc) ok ++
   p.functions.toList.foldl (fun acc f =>
     match f.body with
-    | some b => acc ++ d72Stmt p.composites (Stmt.addrLocals b.body) b.body
+    | some b => acc ++ d72Stmt p.composites (confinedParam p) (Stmt.addrLocals b.body) b.body
     | none => acc) ok
 
 /-- `Slice.checkComps`, with list loops. -/
@@ -105,7 +105,8 @@ def checkAtL (floats : Bool) (p : Program) : Array Rejection :=
     p.functions.toList.foldl (fun acc f =>
       if f.body.isSome || f.definition != .none then acc ++ checkFunction f floats ++ checkCovered p f else acc) ok ++
     p.functions.toList.foldl (fun acc f => acc ++ checkStaticDecl (VerifiedCC.C.usedSyms p) f) ok
-  let used (s : String) : Bool := defs.refs.toList.contains s
+  let refs := defs.refs.toList
+  let used (s : String) : Bool := refs.contains s
   let decls : Result :=
     p.globals.toList.foldl (fun acc g =>
       if g.status == .declaration && used g.symbol then acc ++ checkGlobal g floats else acc) ok ++
@@ -113,7 +114,7 @@ def checkAtL (floats : Bool) (p : Program) : Array Rejection :=
       if f.body.isNone && f.definition == .none && used f.symbol then acc ++ checkFunction f floats else acc) ok
   let asms : Result := p.fileAsms.toList.foldl (fun acc a =>
     acc ++ reject "slice.asm" a.loc "a file-scope asm statement is outside the slice") ok ++
-    (p.functions ++ p.sharedFunctions).toList.foldl (fun acc f => acc ++ checkNoreturn p f) ok
+    (p.functions.toList ++ p.sharedFunctions.toList).foldl (fun acc f => acc ++ checkNoreturn p f) ok
   let strs : Array Rejection := checkStrings p
   tgt.rejections ++ asms.rejections ++ defs.rejections ++ decls.rejections ++
     (checkCompsL p used floats).rejections ++ (strs ++ (checkD72L p used).rejections) ++

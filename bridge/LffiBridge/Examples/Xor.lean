@@ -26,7 +26,7 @@ def ulong : QualType := .mk (.int .ulong) {} none
 The AST below is generic in these, so that the proof covers both the
 hand-built unit and the one `include_c` freezes (`XorIncluded.lean`),
 which differ only in their positions. -/
-def pos (file : String) (base c : Nat) : SrcPos := { file := file, line := 2, col := c, offset := base + c }
+def pos (file : String) (base c : Nat) : SrcPos := { file := file, line := 2, col := c, offset := base + c - 1 }
 
 section
 variable (f : String) (b : Nat)
@@ -35,7 +35,7 @@ def xVarAt : LocalVar := { name := "x", source := "x", type := u64, align := 8, 
 def xParamAt : Param := { var := xVarAt f b, incoming := u64, fenvAccess := false }
 
 def rdXAt : Expr :=
-  .mk (.conv .lvalue (.mk (.var (.local "x")) u64 .lvalue (pos f b 40)) false false) u64 .rvalue (pos f b 40)
+  .mk (.conv .lvalue (.mk (.var (.local "x")) u64 .lvalue (pos f b 40)) false false []) u64 .rvalue (pos f b 40)
 def kConstAt : Expr := .mk (.intConst 6148914691236517205) ulong .rvalue (pos f b 44)
 def xorEAt : Expr := .mk (.arith .bitXor (.unsigned 64) (rdXAt f b) (kConstAt f b) false) ulong .rvalue (pos f b 42)
 
@@ -51,8 +51,8 @@ def xFAt : FunctionDecl :=
 end
 
 /-- The hand-built unit's positions: file `lffi.c`, line 2 at offset 31. -/
-abbrev xBody : FunctionBody := xBodyAt "lffi.c" 31
-abbrev xF : FunctionDecl := xFAt "lffi.c" 31
+abbrev xBody : FunctionBody := xBodyAt "lffi.c" 32
+abbrev xF : FunctionDecl := xFAt "lffi.c" 32
 
 def unitX : Program where
   target := "x86_64-linux"
@@ -220,6 +220,6 @@ theorem xor_spec_at (f : String) (b : Nat) (us : List Program) (pr : Nat → Ver
 
 /-- **`lffi_xor` implements `xorSpec`**, in the hand-built link. -/
 theorem lffi_xor_spec (E : EnvSpec) : CImplements LX E xSym xorSpec :=
-  xor_spec_at "lffi.c" 31 [unitX] _ E xF rfl rfl rfl rfl rfl
+  xor_spec_at "lffi.c" 32 [unitX] _ E xF rfl rfl rfl rfl rfl
 
 end LffiBridge.Examples.Xor

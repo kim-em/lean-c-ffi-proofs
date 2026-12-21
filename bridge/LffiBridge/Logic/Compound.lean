@@ -205,7 +205,7 @@ theorem Cmp.red_val (h : Cmp X m o k lhs rhs ct tc fc b n s al x y z kl) {fe : B
     obtain ⟨rfl, rfl⟩ := conv_int_inv hfc hc2
     obtain ⟨-, -, rfl⟩ := store_cell_inv (cellAt_of_cellVal hcell) hst
     refine ⟨rfl, rfl, ?_, ?_⟩
-    · simp [cmpTouch, Chunk.size]
+    · simp [cmpTouch, Chunk.size, MemberRepr, lvRepr]
     · intro t ht
       rw [dropLast_pair] at ht
       simp only [List.nil_append, List.mem_append, List.mem_singleton] at ht
@@ -329,9 +329,9 @@ theorem Cmp.red_node (h : Cmp X m o k lhs rhs ct tc fc b n s al x y z kl) {fe : 
   | .hole _, hred => cases hred <;> (first | (cases hl; done) | (simp [compoundLhs, vmStride] at *; done) | skip)
 
 theorem PE.not_callReadyIn {e : Ast.Expr} {r : RExpr} (h : PE X m e r) : ¬ CallReadyIn r := by
-  rintro ⟨f, args, fty, gen, ty, kids, x, e', hp, -⟩
-  obtain ⟨e₀, he₀, -⟩ := plug_PE hp h
-  cases he₀
+  rintro (⟨f, args, fty, gen, ty, kids, x, e', hp, -⟩ | ⟨b, args, nm, fe, ty, kids, x, e', -, hp, -⟩)
+  all_goals obtain ⟨e₀, he₀, -⟩ := plug_PE hp h
+  all_goals cases he₀
 
 /-- **The steps of the node with its read held**: the store, made or
 deferred. -/
@@ -402,12 +402,27 @@ theorem reveal_contents {m m' : Mem} {b₀ a : Nat} (h : m.Reveal b₀ m' a) {b 
     · subst hbb; rw [hb] at hb₀; cases hb₀; exact ⟨{ blk with addr := some a }, by simp [Mem.update], rfl⟩
     · exact ⟨blk, by simp [Mem.update, hbb, hb], rfl⟩
 
+theorem revealDead_contents {m m' : Mem} {p : Ptr} (h : m.RevealDead p m') {b : BlockId} {blk : Block}
+    (hb : m.blocks b = some blk) : ∃ blk', m'.blocks b = some blk' ∧ blk'.contents = blk.contents := by
+  cases h with
+  | known => exact ⟨blk, hb, rfl⟩
+  | none => exact ⟨blk, hb, rfl⟩
+  | other => exact ⟨blk, hb, rfl⟩
+  | @fresh b₀ _ _ a hb₀ _ _ _ =>
+    by_cases hbb : b = b₀
+    · subst hbb; rw [hb] at hb₀; cases hb₀; exact ⟨{ blk with addr := some a }, by simp [Mem.update], rfl⟩
+    · exact ⟨blk, by simp [Mem.update, hbb, hb], rfl⟩
+
 theorem revealMore_contents {m m' : Mem} (h : Mem.RevealMore m m') {b : BlockId} {blk : Block}
     (hb : m.blocks b = some blk) : ∃ blk', m'.blocks b = some blk' ∧ blk'.contents = blk.contents := by
   induction h generalizing blk with
   | refl => exact ⟨blk, hb, rfl⟩
   | step hr _ ih =>
     obtain ⟨blk₁, hb₁, hc₁⟩ := reveal_contents hr hb
+    obtain ⟨blk₂, hb₂, hc₂⟩ := ih hb₁
+    exact ⟨blk₂, hb₂, hc₂.trans hc₁⟩
+  | dead hr _ ih =>
+    obtain ⟨blk₁, hb₁, hc₁⟩ := revealDead_contents hr hb
     obtain ⟨blk₂, hb₂, hc₂⟩ := ih hb₁
     exact ⟨blk₂, hb₂, hc₂.trans hc₁⟩
 

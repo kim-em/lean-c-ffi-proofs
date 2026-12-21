@@ -205,7 +205,8 @@ theorem mS_init_of {L : Linked} {fR fS : LeanCFrontend.Ast.FunctionDecl} {bodyR 
 
 theorem mS_init : InitMem (linkOf [SipHash.unit]) mS :=
   mS_init_of (fR := (intake SipHash.unit).1.functions[0]!) (fS := (intake SipHash.unit).1.functions[1]!)
-    syms_S strs_S rfl rfl
+    (bodyR := SipHash.rBody SipHash.psStdint) (bodyS := SipHash.fBody SipHash.psStdint)
+    syms_S strs_S (by kernel_rfl) (by kernel_rfl)
 
 /-- **SipHash-1-3's unit has a defined startup, and it meets the
 invariant** of `lffi_siphash13_leanCImplementsFrom`. -/

@@ -9,11 +9,12 @@ implements `siphash13` for a Lean caller, relative to the invariant
 `ConsBelowFn` (`LffiBridge/Logic/FnBlocks.lean`): `ConsBelow`, which
 gives its locals room, and the units' function blocks, which its 30
 calls of the internal `lffi_rotl` need (without them the statement is
-false at lvcc ba49515d: `LffiBridge/Examples/NoFnBlock.lean`).
+false at lvcc 4f01568c: `LffiBridge/Examples/NoFnBlock.lean`).
 -/
 import LffiBridge.Examples.SipHashBody
 import LffiBridge.BridgeInv
 import LffiBridge.Statement
+import LffiBridge.KernelRfl
 
 namespace LffiBridge.Examples.SipHash
 
@@ -114,13 +115,15 @@ the link puts them, and keeps that so. -/
 theorem lffi_siphash13_leanCImplementsFrom :
     LeanCImplementsFrom (LffiBridge.Logic.ConsBelowFn (linkOf [SipHash.unit])) [SipHash.unit] "lffi_siphash13"
       (LeanFnSpec.of ⟨[.uint64, .uint64, .uint64], .uint64⟩ siphash13) := by
-  refine ⟨?_, ⟨0, (intake SipHash.unit).1.functions[1]!, _, rfl⟩,
+  refine ⟨?_, ⟨0, (intake SipHash.unit).1.functions[1]!, fBody psStdint, by kernel_rfl⟩,
     List.forall_mem_singleton.mpr SipHash.unit_wellTyped, fun area _ => ?_⟩
   · intro u hu
     rw [List.mem_singleton] at hu
     subst hu
     decide +kernel
-  · exact sip_impl_at (ps := psStdint) _ _ _ _ (fun ent w₀ w₁ w₂ _ hargs mf tr => of_sip_post ent w₀ w₁ w₂ hargs mf tr)
-      ((intake SipHash.unit).1.functions[1]!) rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl
+  · exact sip_impl_at (ps := psStdint) (dR' := (intake SipHash.unit).1.functions[0]!) (bf := 0) _ _ _ _
+      (fun ent w₀ w₁ w₂ _ hargs mf tr => of_sip_post ent w₀ w₁ w₂ hargs mf tr)
+      ((intake SipHash.unit).1.functions[1]!) (by kernel_rfl) (by kernel_rfl) (by kernel_rfl) (by kernel_rfl)
+      (by kernel_rfl) (by kernel_rfl) (by kernel_rfl) (by kernel_rfl) (by kernel_rfl) (by kernel_rfl)
 
 end LffiBridge.Examples.SipHashStatement
