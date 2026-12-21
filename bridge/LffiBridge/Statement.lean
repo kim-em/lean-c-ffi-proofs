@@ -364,8 +364,9 @@ milestone 1: no runtime contracts, every external function under the
 rejects blocks that may touch memory unless their contract admits no
 callback, PLAN.md, *Callbacks*), the image area `area`, and a top-level
 caller that may call in anywhere (`True`: module documentation,
-deviation 3; lvcc #237's shared view is at the pin, but restricting the
-called symbols also needs a symbol-to-address map). `admitted`, the admitted symbols and their
+deviation 3; at the pin the shared view names each function block's
+defining unit and function, lvcc #1122, but the gate is not written
+yet). `admitted`, the admitted symbols and their
 specs, is not read yet. -/
 def LeanEnv (area : Nat → Prop) (admitted : List (String × LeanFnSpec)) : VerifiedCC.C.EnvSpec where
   contract _ := noCallback
