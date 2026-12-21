@@ -10,7 +10,7 @@ import LeanCFrontend.Check.Soundness
 
 `LeanCImplements`'s `WellTyped` conjunct for `SipHashLeanH.unit`: one kernel
 reduction of the frontend's checker, nearly all of
-it lean.h's 650 `static inline` bodies at about 90 ms each. In its own
+it lean.h's 629 `static inline` bodies. In its own
 module, so that Lake builds it once and in parallel with the rest.
 lean-c-frontend #409 (lean.h's parts proved once, a unit as lean.h
 extended) and #410 (the per-body cost) are to make it cheap.

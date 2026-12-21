@@ -12,7 +12,7 @@ with `Array.filter` and `Array.foldl`. The kernel has no array
 primitives: an `Array` is `Array.mk` of a `List`, and `Array.foldl`
 reads element `i` with `List.get`, which walks `i` cells, so a fold over
 `n` elements takes `n²/2` steps (and `Array.push` copies the list). A
-unit that includes `<lean/lean.h>` has 1531 functions (650 of them the
+unit that includes `<lean/lean.h>` has 1504 functions (629 of them the
 header's `static inline` helpers, the rest prototypes), and its intake
 check, `(intake u).2 = #[]` by `decide +kernel`, took 124 s and 21.5 GB
 at lvcc 00d3b2ff, nearly all of it in those folds (README, *The lean.h

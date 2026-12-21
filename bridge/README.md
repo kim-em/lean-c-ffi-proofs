@@ -329,8 +329,8 @@ machine-local `c/lean.local.json` giving the `usr` root, for example
 `{"format":"cfrontend/roots","version":1,"roots":{"usr":"/usr/include"}}`,
 which `scripts/check-bridge.sh` writes unless `usr` is bound; `*.local.json`
 is ignored) and `c/lean.records/fnv1a.c.json` freeze the fixture
-unchanged, with `<lean/lean.h>`. It has 1531 functions (650 of them the
-header's `static inline` bodies), 882 after intake, 59 system files.
+unchanged, with `<lean/lean.h>`. It has 1504 functions (629 of them the
+header's `static inline` bodies), 876 after intake, 59 system files.
 Lvcc's `Slice.intake` loops over the unit with `Array.filter` and
 `Array.foldl`, which the kernel reduces in quadratic time (it reads
 element `i` of an array by walking `i` list cells): its intake check,
@@ -346,14 +346,14 @@ post-intake function about 1 s. The unit's definition is
 ConsBelow` for the lean.h unit, and its `ConsBelowFn` form (`…_fn`), as
 for the stdint copy, by the same body proof. `Examples/Fnv1a.lean`'s AST takes its source positions
 from a function (`psStdint` for the stdint copy; `psLeanH`, the same
-positions three lines up and 209759 bytes on, for this unit), and
+positions three lines up and 204691 bytes on, for this unit), and
 `fnv_body` holds for any. The facts about the post-intake unit (its
 function's body, type and symbol, `funDecls`, `funDefs`) are checked by
 the kernel through `intakeL` (`kernel_rfl`, `KernelRfl.lean`: the
 elaborator does not unfold lvcc's well-founded `Slice.reachable`; the
 kernel does, about 1 s each). The statement module takes 4.4 s; its
-`WellTyped` conjunct, in `Examples/Fnv1aLeanHTyped.lean`, 42 s, nearly
-all of it lean.h's 650 `static inline` bodies at about 90 ms each, which
+`WellTyped` conjunct, in `Examples/Fnv1aLeanHTyped.lean`, about 20 s, nearly
+all of it lean.h's 629 `static inline` bodies, which
 lean-c-frontend #409 (lean.h's parts proved once, a unit as lean.h
 extended) and #410 (the per-body cost) are to make cheap.
 
@@ -362,8 +362,8 @@ extended) and #410 (the per-body cost) are to make cheap.
 `c/src/siphash13.c`, with `lffi_siphash13_leanH_leanCImplementsFrom`
 (`ConsBelowFn`, as for the stdint copy, since the body calls the
 internal `lffi_rotl`). `Examples/SipHash.lean`'s AST takes its positions
-from a function too; `psLeanH` is three lines up and 209759 bytes on for
-`lffi_rotl` but 209752 for `lffi_siphash13`: the frontend's offsets in
+from a function too; `psLeanH` is three lines up and 204691 bytes on for
+`lffi_rotl` but 204684 for `lffi_siphash13`: the frontend's offsets in
 this unit lose 7 bytes more than in the stdint unit across the
 `LFFI_SIPROUND` definition between them, though the text is the same
 (offsets count the preprocessed unit's bytes; lean-c-frontend #402 makes
@@ -371,7 +371,7 @@ them offsets in the original file, and takes this case as a test).
 The kernel checks the bodies of both functions, `funDecls`, `funDefs`,
 `lffi_rotl`'s `funDefIn` and `resolve`, and the declarations' types,
 symbols, linkage and `_Noreturn`. The statement module takes 12 s; its
-`WellTyped` conjunct 41 s.
+`WellTyped` conjunct about 20 s.
 
 Both lean.h statements are about one unit each. For each unit,
 `Examples/LeanHStartup.lean` proves `LeanStartup` of `ConsBelowFn`
@@ -388,9 +388,9 @@ admission premises, is not shown. The combined link (`Link`) and the
 shared image (`FixturesImage`) are proved for the `<stdint.h>` units
 only.
 `scripts/check-bridge.sh` checks that `c/src/fnv1a.c` and `siphash13.c`
-are `c/csrc/src`'s files byte for byte; they are frozen separately, under
-`c/lean.json`, which (unlike `c/csrc/lean.json`) does not set
-`minimalMath`.
+are `c/csrc/src`'s files byte for byte, and that `c/lean.json` is
+`c/csrc/lean.json` byte for byte (`minimalMath` included), so their records
+hash the same headers as `c`'s; they are still frozen separately.
 
 ## Internal calls: the function-block obstruction (`Logic/FnBlocks.lean`, `Examples/NoFnBlock.lean`)
 
