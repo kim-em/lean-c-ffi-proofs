@@ -621,8 +621,12 @@ is, not how much of it remains.
        s.name`) as a candidate at the call's address: not necessarily
        the only one, since the compiler's invariant does not exclude a
        zero-sized function block sharing an address with another target
-       (`SymAddr` asks uniqueness separately). So the gate requires the
-       `Pre` of every admitted symbol at the address, not just of one.
+       (`SymAddr` asks uniqueness of the proof's target, not of the
+       step's: `Step.callIn` may select any eligible target at the
+       address). So the gate rejects an address with any eligible
+       target (a shared function block there that the link defines,
+       `CallInTarget`'s conditions) that is not an admitted symbol, and
+       requires the `Pre` of every admitted symbol there.
        Restricting the called symbols and checking `Pre` is the next
        change to `LeanEnv`; moving a theorem to a longer admitted list
        (`transport`) then needs lean-verified-c-compiler #1181. The scalar placement admission of
