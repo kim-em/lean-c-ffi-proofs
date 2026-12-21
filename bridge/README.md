@@ -4,7 +4,7 @@ This project states milestone 1's `LeanCImplements` and proves it for
 scalar C functions from `VerifiedCCLogic` `Exec` proofs of their bodies,
 through lvcc's call-in bridge (`TrackerTheorems/Logic/CallIn.lean`,
 kim-em/lean-verified-c-compiler#729, drafted here and moved upstream in
-#884). It builds against lvcc at `16bdb343` on Lean `v4.38.0-rc1`.
+#884). It builds against lvcc at `ba49515d` on Lean `v4.38.0-rc1`.
 Everything is proved from the standard axioms only (`propext`,
 `Classical.choice`, `Quot.sound`). `Axioms.lean` prints them.
 
@@ -281,17 +281,17 @@ applies:
 
 ## Bodies with locals: the room obstruction (`BridgeInv.lean`, `Logic/Locals.lean`)
 
-At lvcc `16bdb343`, `CImplements` is not provable for any body that
+At lvcc `ba49515d`, `CImplements` is not provable for any body that
 declares a local: it quantifies over every `MInv`, `EnvClosed` memory
 (`CImplements` is `CImplementsFrom … Mem.EnvClosed`,
-VerifiedCCSpec/C/CallSpec.lean:494, 535). `MInv` (MInv.lean:31) does not
-bound the placement constraints, and `Consistent` (Mem.lean:420) checks
+VerifiedCCSpec/C/CallSpec.lean:496, 537). `MInv` (MInv.lean:31) does not
+bound the placement constraints, and `Consistent` (Mem.lean:455) checks
 them for every recorded pair. A constraint naming a block not yet
 allocated (block `next + 1` at the address of a live block) leaves room
 for the parameter's block (a failed `BindParams` would be excused) but
 none for the local's: `AllocLocals` (Step.lean:600) then fails, which is
-`Step.blockUB` (Step.lean:1454), undefined, and `CallInTotal.safe`
-(CallSpec.lean:375ff) does not excuse it. `Examples/NoRoom.lean` builds
+`Step.blockUB` (Step.lean:1500), undefined, and `CallInTotal.safe`
+(CallSpec.lean:377ff) does not excuse it. `Examples/NoRoom.lean` builds
 such a memory and proves all of this (`badMem_summary`).
 
 The fix used here is an invariant: `ConsBelow m`, every constraint is

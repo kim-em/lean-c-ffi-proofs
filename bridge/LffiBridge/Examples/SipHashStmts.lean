@@ -310,17 +310,17 @@ variable {us : List Ast.Program} {pr : Nat → VerifiedCC.C.Profile} {E : EnvSpe
 /-- The room for `lffi_rotl`'s parameters, bound to `X` and `K`. -/
 theorem rotl_bind (hw : MInv M) (hcb : ConsBelow M) (X K : Int) :
     ∃ a' m' bs, BindParams ⟨T, us, pr⟩ (Act.start 0 d (rBody ps)) M (rBody ps).params.toList [.int X, .int K] a' m' bs := by
-  have hroom1 := room_alloc (size := 8) (align := 8) (vol := []) (kind := .object true) (owner := .unit) (rl := false)
+  have hroom1 := room_alloc (size := 8) (align := 8) (ty := Linked.declTy ⟨T, us, pr⟩ 0 (lvX ps).type) (vol := []) (kind := .object true) (owner := .unit) (rl := false)
     hw hcb (by decide) (by decide)
-  have hcX : CellAt (M.alloc 8 8 [] (.object true)).1 M.next 8 8 :=
+  have hcX : CellAt (M.alloc 8 8 (Linked.declTy ⟨T, us, pr⟩ 0 (lvX ps).type) [] (.object true) .unit false).1 M.next 8 8 :=
     cellAt_alloc (by decide) (by decide) (by decide) (by decide)
   have hw1 := minv_storeMem (v := convInt T .ulong X) hcX ((VerifiedCC.Proof.CStep.alloc_pres hroom1) hw).1
-  have hcb1 : ConsBelow (storeMem (M.alloc 8 8 [] (.object true)).1 M.next 8 (convInt T .ulong X)) :=
+  have hcb1 : ConsBelow (storeMem (M.alloc 8 8 (Linked.declTy ⟨T, us, pr⟩ 0 (lvX ps).type) [] (.object true) .unit false).1 M.next 8 (convInt T .ulong X)) :=
     hcb.alloc.storeMem
-  generalize hM1 : storeMem (M.alloc 8 8 [] (.object true)).1 M.next 8 (convInt T .ulong X) = M1 at hw1 hcb1
-  have hroom2 := room_alloc (size := 4) (align := 4) (vol := []) (kind := .object true) (owner := .unit) (rl := false)
+  generalize hM1 : storeMem (M.alloc 8 8 (Linked.declTy ⟨T, us, pr⟩ 0 (lvX ps).type) [] (.object true) .unit false).1 M.next 8 (convInt T .ulong X) = M1 at hw1 hcb1
+  have hroom2 := room_alloc (size := 4) (align := 4) (ty := Linked.declTy ⟨T, us, pr⟩ 0 (lvB ps).type) (vol := []) (kind := .object true) (owner := .unit) (rl := false)
     hw1 hcb1 (by decide) (by decide)
-  have hcB : CellAt (M1.alloc 4 4 [] (.object true)).1 M1.next 4 4 :=
+  have hcB : CellAt (M1.alloc 4 4 (Linked.declTy ⟨T, us, pr⟩ 0 (lvB ps).type) [] (.object true) .unit false).1 M1.next 4 4 :=
     cellAt_alloc (by decide) (by decide) (by decide) (by decide)
   refine ⟨_, _, _, .cons (n := 8) (c := .int 8 false) (al := 8) rfl rfl hroom1 ?_
     (.cons (n := 4) (c := .int 4 true) (al := 4) rfl rfl hroom2 (initialise_cell hcB _) .nil)⟩
@@ -336,7 +336,7 @@ theorem st_callS {x : String} {i : Nat} {c : Int} (K : Nat) (hc : c = K) (hK0 : 
   subst hc
   obtain ⟨blk, hblk, hal, hkind⟩ := hR.blk
   have hblkM : M.blocks bf = some blk := by rw [hM.agree.low bf hR.lt]; exact hblk
-  have hA : AsgL ⟨⟨T, us, pr⟩, a⟩ M (var x u64 p₀) (P + i) 8 false 8 :=
+  have hA : AsgCellL ⟨⟨T, us, pr⟩, a⟩ M (var x u64 p₀) (P + i) 8 false 8 :=
     ⟨⟨.local x, u64, p₀, rfl, by simp [refBlock, hx], rfl, declVol_f ha x, rfl⟩, hM.cell i hi⟩
   have hbf : refBlock ⟨⟨T, us, pr⟩, a⟩ (.global "lffi_rotl" none) = some bf := by
     simp only [refBlock, hu]; exact hR.res

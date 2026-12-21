@@ -139,14 +139,14 @@ theorem xor_body (f : String) (b : Nat) (us : List Program) (pr : Nat → Verifi
     cases hsz
     cases hacc
     cases hrest
-    have hc : CellAt (m₁.alloc 8 8 [] (.object true)).1 m₁.next 8 8 :=
+    have hc : CellAt (m₁.alloc 8 8 (Linked.declTy ⟨Target.x86_64_linux, us, pr⟩ 0 (xParamAt f b).var.type) [] (.object true) .unit false).1 m₁.next 8 8 :=
       cellAt_alloc (by decide) (by decide) (by decide) (by decide)
-    have hs' : (m₁.alloc 8 8 [] (.object true)).1.Initialise (.int 8 false) 8 (.blk m₁.next 0)
+    have hs' : (m₁.alloc 8 8 (Linked.declTy ⟨Target.x86_64_linux, us, pr⟩ 0 (xParamAt f b).var.type) [] (.object true) .unit false).1.Initialise (.int 8 false) 8 (.blk m₁.next 0)
         (.int (convInt Target.x86_64_linux .ulong (w.toNat : Int))) m₁.next 0 m₃ := hs
     have hm := initialise_cell_inv hc hs'
     subst hm
     -- The memory and the activation after binding.
-    generalize hM : storeMem (m₁.alloc 8 8 [] (.object true)).1 m₁.next 8
+    generalize hM : storeMem (m₁.alloc 8 8 (Linked.declTy ⟨Target.x86_64_linux, us, pr⟩ 0 (xParamAt f b).var.type) [] (.object true) .unit false).1 m₁.next 8
       (convInt Target.x86_64_linux .ulong (w.toNat : Int)) = M
     have hcv : cellVal M m₁.next 8 false 8 = some (w.toNat : Int) := by
       have e1 : Target.x86_64_linux.isSigned .ulong = false := rfl
@@ -203,7 +203,7 @@ theorem xor_impl_at (f : String) (b : Nat) (us : List Program) (pr : Nat → Ver
     (hdefs : Linked.funDefs ⟨Target.x86_64_linux, us, pr⟩ xSym = [(0, d, xBodyAt f b)]) :
     CImplements ⟨Target.x86_64_linux, us, pr⟩ E xSym spec := by
   refine cImplements_of_exec_ret (u := 0) (body := xBodyAt f b) (n := 8) hdefs (by rw [hty]; rfl) rfl
-    ⟨xor_not_noreturn us pr d hsym hnoret hdecls, .ulong, by simp only [Act.start, hty]; rfl, rfl⟩ ?_
+    ⟨rfl, xor_not_noreturn us pr d hsym hnoret hdecls, .ulong, by simp only [Act.start, hty]; rfl, rfl⟩ ?_
   intro stk m log fa args ops lo top m₁ m₂ vs a' m₃ bs _ _ _ _ _ _ _ _ _ hpre _ hd hb
   obtain ⟨w, rfl, hE⟩ := xor_body f b us pr E d stk log fa args ops lo top m₁ m₂ vs a' m₃ bs hd hb
   refine hE.mono ?_

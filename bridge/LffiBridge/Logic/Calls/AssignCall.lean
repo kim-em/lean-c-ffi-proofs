@@ -8,7 +8,7 @@ import LffiBridge.Logic.Calls.Call2
 # Assignment of a call's result to an integer variable
 
 `x = f(e₁, e₂)`, for a non-volatile integer variable `x` whose object is
-a cell (`AsgL`), a function designator `f` and pure arguments: the
+a cell (`AsgCellL`), a function designator `f` and pure arguments: the
 assignment's forms as it is evaluated (`AC`), and every execution of it
 (`exec_assignCall`, from `exec_calls`): the operands are evaluated, in
 any order, up to the call ready to be made; the call (a premise, given
@@ -27,7 +27,7 @@ open VerifiedCC.C LeanCFrontend LeanCFrontend.Ast
 
 /-- The left operand of the assignment: an integer variable whose object
 is the cell `b`, read with chunk `.int n s` and alignment `al`. -/
-structure AsgL (X : Ctx) (m : Mem) (lhs : Ast.Expr) (b n : Nat) (s : Bool) (al : Nat) : Prop where
+structure AsgCellL (X : Ctx) (m : Mem) (lhs : Ast.Expr) (b n : Nat) (s : Bool) (al : Nat) : Prop where
   var : ∃ r t l, lhs = .mk (.var r) t .lvalue l ∧ refBlock X r = some b ∧ intTy t = true ∧ declVol X r = false ∧
     accessOf X.L.target t = some (.int n s, al)
   cell : CellAt m b n al
@@ -35,17 +35,17 @@ structure AsgL (X : Ctx) (m : Mem) (lhs : Ast.Expr) (b n : Nat) (s : Bool) (al :
 section
 variable {X : Ctx} {m : Mem} {lhs rhs : Ast.Expr} {b n : Nat} {s : Bool} {al : Nat} {v : Int}
 
-theorem AsgL.mem {m' : Mem} (h : AsgL X m lhs b n s al) (hc : CellAt m' b n al) : AsgL X m' lhs b n s al :=
+theorem AsgCellL.mem {m' : Mem} (h : AsgCellL X m lhs b n s al) (hc : CellAt m' b n al) : AsgCellL X m' lhs b n s al :=
   ⟨h.var, hc⟩
 
 /-- The left operand's forms do not depend on the memory. -/
-theorem AsgL.pe_mem (h : AsgL X m lhs b n s al) {m₁ m₂ : Mem} {kl : RExpr} (hl : PE X m₁ lhs kl) : PE X m₂ lhs kl := by
+theorem AsgCellL.pe_mem (h : AsgCellL X m lhs b n s al) {m₁ m₂ : Mem} {kl : RExpr} (hl : PE X m₁ lhs kl) : PE X m₂ lhs kl := by
   obtain ⟨r, t, l, rfl, hb, -⟩ := h.var
   rcases hl.var_cases with rfl | ⟨b', hb', rfl⟩
   · exact .src (.inr (.inl ⟨r, t, l, rfl, by simp [hb]⟩))
   · exact .loc hb'
 
-theorem AsgL.red_val (h : AsgL X m lhs b n s al) {ty : QualType} {kl : RExpr} (hl : PE X m lhs kl)
+theorem AsgCellL.red_val (h : AsgCellL X m lhs b n s al) {ty : QualType} {kl : RExpr} (hl : PE X m lhs kl)
     {fp : Footprint} (hf : Reads fp) {v' : Val} {fp' : Footprint} {m' : Mem}
     (hred : Red X (.op (.assign lhs rhs) ty [kl, .val (.int v) fp]) m (.val v' fp') m') :
     v' = .int v ∧ m' = storeMem m b n v ∧ fp'.getLast? = some (asgTouch lhs b n s) ∧ Reads fp'.dropLast := by
@@ -69,7 +69,7 @@ theorem AsgL.red_val (h : AsgL X m lhs b n s al) {ty : QualType} {kl : RExpr} (h
   · simp [asgTouch, Chunk.size]
   · simpa using hf
 
-theorem AsgL.red_node (h : AsgL X m lhs b n s al) {ty : QualType} {kl : RExpr} (hl : PE X m lhs kl)
+theorem AsgCellL.red_node (h : AsgCellL X m lhs b n s al) {ty : QualType} {kl : RExpr} (hl : PE X m lhs kl)
     {fp : Footprint} (hf : Reads fp) {r' : RExpr} {m' : Mem}
     (hred : Red X (.op (.assign lhs rhs) ty [kl, .val (.int v) fp]) m r' m') :
     (∃ fp, r' = .val (.int v) fp ∧ m' = storeMem m b n v) ∨
@@ -111,7 +111,7 @@ theorem AsgL.red_node (h : AsgL X m lhs b n s al) {ty : QualType} {kl : RExpr} (
   | .seqd _ _ _ _, hred => cases hred <;> (first | (cases hl; done) | (simp [compoundLhs, vmStride] at *; done) | skip)
   | .hole _, hred => cases hred <;> (first | (cases hl; done) | (simp [compoundLhs, vmStride] at *; done) | skip)
 
-theorem AsgL.red_exists (h : AsgL X m lhs b n s al) {ty : QualType} {kl : RExpr} (hl : PE X m lhs kl)
+theorem AsgCellL.red_exists (h : AsgCellL X m lhs b n s al) {ty : QualType} {kl : RExpr} (hl : PE X m lhs kl)
     {fp : Footprint} (hf : Reads fp) (hdl : kl.done.isSome) :
     ∃ r' m', Red X (.op (.assign lhs rhs) ty [kl, .val (.int v) fp]) m r' m' := by
   obtain ⟨r, t, l, rfl, hb, hit, hdv, ha⟩ := h.var
@@ -121,7 +121,7 @@ theorem AsgL.red_exists (h : AsgL X m lhs b n s al) {ty : QualType} {kl : RExpr}
   exact ⟨_, _, .assign (by simpa [Ast.Expr.ty] using htv) (by simpa [Ast.Expr.ty] using ha)
     (noConflict_reads (by simp [reads_nil, hf])) (store_cell h.cell v) (not_writeClash_reads (by simpa using hf) _)⟩
 
-theorem AsgL.not_redUB (h : AsgL X m lhs b n s al) {ty : QualType} {kl : RExpr} (hl : PE X m lhs kl)
+theorem AsgCellL.not_redUB (h : AsgCellL X m lhs b n s al) {ty : QualType} {kl : RExpr} (hl : PE X m lhs kl)
     {fp : Footprint} (hf : Reads fp) : ¬ RedUB X (.op (.assign lhs rhs) ty [kl, .val (.int v) fp]) m := by
   have hcell := h.cell
   obtain ⟨r, t, l, rfl, hb, hit, hdv, ha⟩ := h.var
@@ -165,7 +165,7 @@ section
 variable {L : Linked} {a : Act} {m : Mem} {lhs rhs : Ast.Expr} {b n : Nat} {s : Bool} {al : Nat} {v : Int}
 
 /-- The assignment node, its right operand a value. -/
-theorem AsgL.inert_node (h : AsgL ⟨L, a⟩ m lhs b n s al) {ty : QualType} {kl : RExpr}
+theorem AsgCellL.inert_node (h : AsgCellL ⟨L, a⟩ m lhs b n s al) {ty : QualType} {kl : RExpr}
     (hl : PE ⟨L, a⟩ m lhs kl) {fp : Footprint} (hf : Reads fp) :
     Inert L a m (.op (.assign lhs rhs) ty [kl, .val (.int v) fp]) := by
   obtain ⟨r, t, l, rfl, hb, hit, hdv, ha⟩ := h.var
@@ -193,7 +193,7 @@ theorem AsgL.inert_node (h : AsgL ⟨L, a⟩ m lhs b n s al) {ty : QualType} {kl
     notUB := h.not_redUB hl hf
     slice := fun hs => h.red_exists hl hf (hs.1 _ (by simp)) }
 
-theorem AsgL.red_pend (h : AsgL ⟨L, a⟩ m lhs b n s al) {fp : Footprint} {r' : RExpr} {m' : Mem}
+theorem AsgCellL.red_pend (h : AsgCellL ⟨L, a⟩ m lhs b n s al) {fp : Footprint} {r' : RExpr} {m' : Mem}
     (hred : Red ⟨L, a⟩ (.pend (asgPend b n v) (.val (.int v) fp)) m r' m') :
     r' = .val (.int v) fp ∧ m' = storeMem m b n v := by
   cases hred with
@@ -203,7 +203,7 @@ theorem AsgL.red_pend (h : AsgL ⟨L, a⟩ m lhs b n s al) {fp : Footprint} {r' 
     rw [hb'] at hb; cases hb
     exact ⟨rfl, by simp [storeMem, hb', asgPend]⟩
 
-theorem AsgL.inert_pend (h : AsgL ⟨L, a⟩ m lhs b n s al) {fp : Footprint} :
+theorem AsgCellL.inert_pend (h : AsgCellL ⟨L, a⟩ m lhs b n s al) {fp : Footprint} :
     Inert L a m (.pend (asgPend b n v) (.val (.int v) fp)) := by
   have hfire : ∀ m₁, CellAt m₁ b n al → ∃ r' m', Red ⟨L, a⟩ (.pend (asgPend b n v) (.val (.int v) fp)) m₁ r' m' := by
     intro m₁ hc
@@ -265,7 +265,7 @@ theorem red_assign_open {X : Ctx} {m m' : Mem} {ty : QualType} {kl kr x : RExpr}
     | 1, hi => simp at hi; exact hp _ _ hi
 
 /-- The assignment node, its right operand not done. -/
-theorem inert_assign_open (h : AsgL ⟨L, a⟩ m lhs b n s al) {ty : QualType} {kl kr : RExpr}
+theorem inert_assign_open (h : AsgCellL ⟨L, a⟩ m lhs b n s al) {ty : QualType} {kl kr : RExpr}
     (hl : PE ⟨L, a⟩ m lhs kl) (hd : kr.done = none) (hp : ∀ st e, kr ≠ .pend st e) :
     Inert L a m (.op (.assign lhs rhs) ty [kl, kr]) := by
   obtain ⟨r, t, l, rfl, hb, hit, hdv, ha⟩ := h.var
@@ -356,7 +356,7 @@ arguments' values `x` and `y`); every call step from there is silent and
 reaches the node over the call's value `v` in some memory `M` meeting
 `Mr` (`hcall`, from the callee's specification), where the cell is still
 one; and the store of `v` is made in `M`. -/
-theorem exec_assignCall [E.PreTrue] (hc : NotAsm c) (hA : AsgL ⟨L, a⟩ m lhs b n s al) (hAr : ∀ M, Mr M → CellAt M b n al)
+theorem exec_assignCall [E.PreTrue] (hc : NotAsm c) (hA : AsgCellL ⟨L, a⟩ m lhs b n s al) (hAr : ∀ M, Mr M → CellAt M b n al)
     (hbf : refBlock ⟨L, a⟩ rf = some bf) (hx : pureVal ⟨L, a⟩ m e₁ = some x) (hy : pureVal ⟨L, a⟩ m e₂ = some y)
     (hcall : ∀ kl fpa fpb, PE ⟨L, a⟩ m lhs kl → Reads fpa → Reads fpb →
       (∃ l st, CallStep L E log (.op (.assign lhs (call2E rf tf lv pT lf e₁ e₂ fty gen cty ccat cl)) ty

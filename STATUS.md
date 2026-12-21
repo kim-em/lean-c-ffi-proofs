@@ -67,9 +67,9 @@ None yet.
   the two fixture units (the generic `LeanCImplements.link` waits on
   compiler link monotonicity, kim-em/lean-verified-c-compiler#913), and the exit: `LeanCImplementsAll` for the two fixtures,
   `StartupOK` and `StartupEstablishes`) is drafted and proved in
-  `bridge/` against lean-verified-c-compiler 16bdb343, for `<stdint.h>`
-  copies of the fixtures. It moves into `c` once `c` pins the compiler's
-  frontend (at the compiler's next frontend bump, to a467f1b; kim-em/lean-verified-c-compiler#728 is closed), and covers `c`'s
+  `bridge/` against lean-verified-c-compiler ba49515d, for `<stdint.h>`
+  copies of the fixtures. `c` now pins the compiler's frontend (a467f1b8,
+  kim-em/lean-verified-c-compiler#978), so it moves into `c` next, and covers `c`'s
   `lean.h` fixtures once decision 19 is settled; see *Waiting on*.
 - **Milestone 2, `c`, the `lean.h` smoke test, its first half:**
   `#include <lean/lean.h>` with `-DNDEBUG` (`c/csrc/src/lean_h.c`)
@@ -94,7 +94,7 @@ None yet.
   `include_c` with their Lean definitions, and the `lean.h` smoke
   test's elaboration (`scripts/check-c.sh`).
 - `bridge/`: milestone 1's statement layer and its proofs, against
-  lean-verified-c-compiler 16bdb343 (`scripts/check-bridge.sh`; see
+  lean-verified-c-compiler ba49515d (`scripts/check-bridge.sh`; see
   *Waiting on*).
 - `scripts/audit.sh` (with `scripts/audit-selftest.sh`),
   `scripts/check-c.sh` and `scripts/check-bridge.sh` run locally
@@ -103,22 +103,20 @@ None yet.
 ## Open items
 
 - **Deviations PLAN.md states (decision 13, PR #22):**
-  - **The frontend pin.** `c` takes lean-c-frontend 85c8b06 (package
-    `LeanCFrontend`; lean-c-frontend #299, the minimal `<math.h>`, the
-    commit `verified_extern` is to take too, which includes #291, the
+  - **The frontend pin.** `c` takes lean-c-frontend a467f1b8, the
+    compiler's pin since kim-em/lean-verified-c-compiler#978 (package
+    `LeanCFrontend`; it moved from 85c8b06, lean-c-frontend #299, the
+    minimal `<math.h>`, which includes #291, the
     header cache's aliases, #284, the predefined-macro set each
     record hashes, #272, `inline_c`, #271, the header cache's bundled
     headers only, the frontend's headers on disk and the manifest
     locator, and #270, the
     kernel-friendly `WellTyped` checker and its compositional entry,
     with #255, kernel reduction of frozen ASTs, and #254, roots files),
-    with the same `hardwarefloat` revision as the compiler (030807f). The
-    compiler's main pins f8a2f9da (lean-verified-c-compiler #526, lean-c-frontend
-    #281), 11 commits earlier, which has the toolchain's Clang headers
-    (lean-c-frontend #213) that `lean.h`'s `<stdatomic.h>` uses; its
-    earlier pin, 521a0a90, 37 commits earlier, did not. PLAN.md allows
-    the difference until `c` requires the compiler; the pins are made
-    equal before it does.
+    with the same `hardwarefloat` revision as the compiler (cc7213ac).
+    The pins are now equal, as PLAN.md requires before `c` requires the
+    compiler. The move kept the header records: all three replay with
+    no re-record.
   - **The dialect.** GNU C17, PLAN.md's header profile: the frontend's
     ISO modes act as `-pedantic-errors` and reject `lean.h`'s
     `LEAN_CASSERT(...);` at lean.h:155 (an extra `;`,
@@ -152,7 +150,7 @@ None yet.
   about calls made from several threads wait on both.
 
 - **`c` package, milestone 1's statement and proofs.**
-  lean-verified-c-compiler (lvcc) has published `CImplements`, `CallInTotal`, `CImplementsFrom` (#495) and `c_exec` (#704). The statement layer and proofs are drafted in `bridge/`, a standalone project against lvcc 16bdb343:
+  lean-verified-c-compiler (lvcc) has published `CImplements`, `CallInTotal`, `CImplementsFrom` (#495) and `c_exec` (#704). The statement layer and proofs are drafted in `bridge/`, a standalone project against lvcc ba49515d:
   - `LeanCImplements`, `LeanFnSpec.of` and `LeanEnv`;
   - the call-in bridge is lvcc's (`TrackerTheorems/Logic/CallIn.lean`, from #884 for #729), with the expression rules it was drafted with here (`TrackerTheorems/Logic/Call*.lean` and the rest); `bridge/` keeps `BridgeInv.lean`, an adapter from its `RetIn` form to lvcc's `BodyOKWith`, `Call2`, a two-argument specialisation of lvcc's `CallN` that the assignment rules use, its rules for assignments from calls (`AssignCall`, `AssignInternal`), the `do` rules and `FnBlocks`, which lvcc does not have, and local versions, still in use, of rules lvcc now has in its own form (the compound assignment, lvcc's `Cpd`; `ConsBelow m`, lvcc's `ConsBelow m m.next`);
   - `lffi_xor`, FNV-1a and SipHash-1-3 proved end to end.
@@ -160,10 +158,10 @@ None yet.
   The statement's shape is decision 18's (a): the 3-argument form, with the interim deviations PLAN.md lists (*The statement*, *Milestone 1's form*), and a `WellTyped` conjunct, proved for each fixture unit (7ca4cc9).
 
   They move into `c` once each of these is met:
-  - **equal frontend pins:** lvcc #728 is closed and lvcc main's frontend (9d5795b) is past `c`'s 85c8b06; `c` moves to lvcc's frontend at lvcc's next bump (to a467f1b, now starting), so that its records are re-recorded once;
+  - ~~**equal frontend pins:**~~ met: `c` and lvcc both pin lean-c-frontend a467f1b8 (lvcc #978), and `c`'s header records replay unchanged;
   - **the intake classification:** lvcc #853 (for #731) put the occurrence-keyed intake in lvcc's specification (`VerifiedCCSpec/Frontend/SystemFiles.lean`), but it takes the unit's manifest, which an `Embed.Included` names (`manifestPath`) and does not hold, so the statement keeps the interim filename classification (`Statement.lean`, deviation 2) until it has one;
-  - **the top-level gate:** lvcc 16bdb343 has #237's memory-aware contracts (`EnvSpec.topLevel` sees the shared view), but the view erases function blocks' names, so restricting the called symbols and checking the callee's `Pre` also needs a symbol-to-address map (deviation 3); `LeanEnv.topLevel` is still `True`;
-  - **the fixtures' include (decision 19):** the compiler's intake of a `lean.h` unit took 124 s and 21.5 GB in the kernel; through `intakeL` (`bridge/LffiBridge/KernelIntake.lean`) it takes 2 s. FNV-1a and SipHash-1-3 are proved for the fixtures as written, with `<lean/lean.h>` (`bridge/c/src/fnv1a.c`, `siphash13.c`, frozen in `bridge/`), as well as for their `<stdint.h>` copies. `check-bridge.sh` checks that those copies are `c/csrc/src`'s byte for byte. What remains is that these are `bridge/`'s units, not `c`'s: the frontend pins differ until lvcc #728, and so does the header profile (`c/csrc/lean.json` has `minimalMath`, `bridge/c/lean.json` does not, so their records hash different `frontend/math.h`), so the repin makes the port possible but the intake and AST facts must be rechecked against `c`'s units. These are single-unit statements, with each unit's `LeanStartup` obligation and a startup memory meeting the invariant (`LeanHStartup.lean`); the combined link and the shared image (`Link`, `FixturesImage`) still use the `<stdint.h>` units. Each lean.h unit's `WellTyped` takes about 41 s in the kernel (lean-c-frontend #409, #410).
+  - **the top-level gate:** lvcc ba49515d has #237's memory-aware contracts (`EnvSpec.topLevel` sees the shared view), but the view erases function blocks' names, so restricting the called symbols and checking the callee's `Pre` also needs a symbol-to-address map (deviation 3); `LeanEnv.topLevel` is still `True`;
+  - **the fixtures' include (decision 19):** the compiler's intake of a `lean.h` unit took 124 s and 21.5 GB in the kernel; through `intakeL` (`bridge/LffiBridge/KernelIntake.lean`) it takes 2 s. FNV-1a and SipHash-1-3 are proved for the fixtures as written, with `<lean/lean.h>` (`bridge/c/src/fnv1a.c`, `siphash13.c`, frozen in `bridge/`), as well as for their `<stdint.h>` copies. `check-bridge.sh` checks that those copies are `c/csrc/src`'s byte for byte. What remains is that these are `bridge/`'s units, not `c`'s: the frontend pins differed until lvcc #978, and the header profile still does (`c/csrc/lean.json` has `minimalMath`, `bridge/c/lean.json` does not, so their records hash different `frontend/math.h`), so the repin makes the port possible but the intake and AST facts must be rechecked against `c`'s units. These are single-unit statements, with each unit's `LeanStartup` obligation and a startup memory meeting the invariant (`LeanHStartup.lean`); the combined link and the shared image (`Link`, `FixturesImage`) still use the `<stdint.h>` units. Each lean.h unit's `WellTyped` takes about 41 s in the kernel (lean-c-frontend #409, #410).
 
   Until lvcc #799 is fixed, plain `CImplements` is false for any function with a local or an internal call. So FNV-1a and SipHash are proved under `CImplementsFrom (EnvClosed ∧ ConsBelow ∧ FnBlocks)`.
 

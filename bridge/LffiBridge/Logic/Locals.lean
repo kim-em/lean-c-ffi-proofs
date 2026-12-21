@@ -69,9 +69,9 @@ theorem storeMem_comm {m : Mem} {b b' : BlockId} {n n' : Nat} {v v' : Int} (hne 
       by_cases e : x = b' <;> by_cases e' : x = b <;> simp_all
 
 theorem alloc_storeMem {m : Mem} {b : BlockId} {n : Nat} {v : Int} (hb : b ≠ m.next) {size align : Nat}
-    {vol : List (Nat × Nat)} {kind : BlockKind} {owner : Owner} {rl : Bool} :
-    ((storeMem m b n v).alloc size align vol kind owner rl).1 =
-      storeMem (m.alloc size align vol kind owner rl).1 b n v := by
+    {ty : DeclTy} {vol : List (Nat × Nat)} {kind : BlockKind} {owner : Owner} {rl : Bool} :
+    ((storeMem m b n v).alloc size align ty vol kind owner rl).1 =
+      storeMem (m.alloc size align ty vol kind owner rl).1 b n v := by
   unfold storeMem
   cases h : m.blocks b with
   | none => simp [h, alloc_blocks_ne hb]
@@ -117,8 +117,8 @@ theorem minv_storeMem {m : Mem} {b : BlockId} {n al : Nat} {v : Int} (hc : CellA
   (VerifiedCC.Proof.CStep.store_pres (store_cell (s := false) hc v) hw).1
 
 theorem cellAt_alloc_ne {m : Mem} {b : BlockId} {n al : Nat} (hb : b ≠ m.next) (hc : CellAt m b n al)
-    {size align : Nat} {vol : List (Nat × Nat)} {kind : BlockKind} {owner : Owner} {rl : Bool} :
-    CellAt (m.alloc size align vol kind owner rl).1 b n al := by
+    {size align : Nat} {ty : DeclTy} {vol : List (Nat × Nat)} {kind : BlockKind} {owner : Owner} {rl : Bool} :
+    CellAt (m.alloc size align ty vol kind owner rl).1 b n al := by
   obtain ⟨blk, h, hok⟩ := hc
   exact ⟨blk, by rw [alloc_blocks_ne hb]; exact h, hok⟩
 
@@ -162,8 +162,8 @@ theorem PtrBelow.mono {n n' : Nat} {p : VerifiedCC.Spike.Ptr} (h : PtrBelow n p)
   | addr => trivial
   | amb b₁ b₂ => exact ⟨Nat.lt_of_lt_of_le h.1 hn, Nat.lt_of_lt_of_le h.2 hn⟩
 
-theorem ConsBelow.alloc {m : Mem} (h : ConsBelow m) {size align : Nat} {vol : List (Nat × Nat)} {kind : BlockKind}
-    {owner : Owner} {rl : Bool} : ConsBelow (m.alloc size align vol kind owner rl).1 := fun c hc =>
+theorem ConsBelow.alloc {m : Mem} (h : ConsBelow m) {size align : Nat} {ty : DeclTy} {vol : List (Nat × Nat)} {kind : BlockKind}
+    {owner : Owner} {rl : Bool} : ConsBelow (m.alloc size align ty vol kind owner rl).1 := fun c hc =>
   ⟨(h c hc).1.mono (Nat.le_succ _), (h c hc).2.mono (Nat.le_succ _)⟩
 
 theorem ConsBelow.storeMem {m : Mem} (h : ConsBelow m) {b : BlockId} {n : Nat} {v : Int} :
@@ -176,9 +176,9 @@ theorem ConsBelow.storeMem {m : Mem} (h : ConsBelow m) {b : BlockId} {n : Nat} {
 /-- **The room for a local**: in a well-formed memory whose constraints
 are about allocated blocks, a block of alignment `align > 0` that fits
 the address space can be allocated with a consistent placement. -/
-theorem room_alloc {m : Mem} (hw : MInv m) (hcb : ConsBelow m) {size align : Nat} {vol : List (Nat × Nat)}
+theorem room_alloc {m : Mem} (hw : MInv m) (hcb : ConsBelow m) {size align : Nat} {ty : DeclTy} {vol : List (Nat × Nat)}
     {kind : BlockKind} {owner : Owner} {rl : Bool} (hal : 0 < align) (hfit : align + size ≤ Mem.addrBound) :
-    ∃ pl, Mem.Consistent (m.alloc size align vol kind owner rl).1 pl := by
+    ∃ pl, Mem.Consistent (m.alloc size align ty vol kind owner rl).1 pl := by
   obtain ⟨pl, hc⟩ := hw.consistent
   obtain ⟨pl', h, -⟩ := VerifiedCC.Proof.CStep.alloc_consistent hc hw.bounded (vr := vol) (k := kind) (o := owner)
     (rl := rl) hal hfit fun c hc x => ⟨locOf_upd (hcb c hc).1 (Nat.le_refl _) x, locOf_upd (hcb c hc).2 (Nat.le_refl _) x⟩
@@ -201,8 +201,8 @@ structure Agree (m M : Mem) : Prop where
 
 theorem Agree.refl (m : Mem) : Agree m m := ⟨rfl, rfl, rfl, Nat.le_refl _, fun _ _ => rfl⟩
 
-theorem Agree.alloc {m M : Mem} (h : Agree m M) {size align : Nat} {vol : List (Nat × Nat)} {kind : BlockKind}
-    {owner : Owner} {rl : Bool} : Agree m (M.alloc size align vol kind owner rl).1 :=
+theorem Agree.alloc {m M : Mem} (h : Agree m M) {size align : Nat} {ty : DeclTy} {vol : List (Nat × Nat)} {kind : BlockKind}
+    {owner : Owner} {rl : Bool} : Agree m (M.alloc size align ty vol kind owner rl).1 :=
   ⟨h.choice, h.rep, h.cons, Nat.le_succ_of_le h.next, fun b hb => by
     rw [alloc_blocks_ne (Nat.ne_of_lt (Nat.lt_of_lt_of_le hb h.next))]; exact h.low b hb⟩
 

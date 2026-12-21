@@ -15,7 +15,7 @@ open VerifiedCC.C.SemTests VerifiedCC.C.SemTestsR2 VerifiedCC.C.SemTestsCallSpec
 
 /-- **`int h() { return 7; }` implements `retSpec seven`**, through the bridge. -/
 theorem h_seven' : CImplements LH EnvSpec.any hSym (retSpec seven) := by
-  refine cImplements_of_exec_ret (n := 4) rfl rfl rfl ⟨h_not_noreturn, _, rfl, rfl⟩ ?_
+  refine cImplements_of_exec_ret (n := 4) rfl rfl rfl ⟨rfl, h_not_noreturn, _, rfl, rfl⟩ ?_
   intro stk m log fa args ops lo top m₁ m₂ vs a' m₃ bs _ _ _ _ _ _ _ _ _ _ _ _ hb
   cases hb
   exact exec_ret (x := 7) rfl (.done ⟨7, _, rfl, rfl, fun _ _ => rfl⟩)

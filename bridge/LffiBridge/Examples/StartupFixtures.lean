@@ -48,7 +48,7 @@ theorem both'_leanStartup :
 def bF : Block :=
   { size := 1, align := 1, contents := fun _ => .undef, alive := true, addr := some 0x401000, exposed := true,
     born := 0, died := none, volatile := [], shared := true, kind := .function (some 0) "lffi_fnv1a_word",
-    owner := .unit }
+    owner := .unit, ty := .untyped }
 
 def mF : Mem :=
   { blocks := fun b => if b = 0 then some bF else none, next := 1, clock := 1, vaSlots := fun _ _ => none,
@@ -72,13 +72,14 @@ theorem mF_init_of {L : Linked} {f : LeanCFrontend.Ast.FunctionDecl} {body : Lea
     fun b h₁ h₂ => ?_, fun b h => ?_, fun b blk hb _ _ => ?_,
     fun b blk hb => ?_, fun b blk hb => ?_, fun b blk hb => ?_, fun _ => rfl, fun _ => rfl, rfl, rfl, fun _ => rfl, rfl,
     ⟨fun _ => 0x401000, ?_, ?_, by simp [mF]⟩, fun _ _ => rfl, fun _ _ => rfl,
+    fun b blk hb => by obtain ⟨rfl, rfl⟩ := mF_cases b blk hb; rfl,
     fun b blk hb => by obtain ⟨rfl, rfl⟩ := mF_cases b blk hb; rfl⟩
   · rw [hsy] at h
     match b, h with
     | 0, h =>
       cases h
       exact ⟨bF, rfl, .fnUnit hd
-        rfl rfl rfl rfl rfl, rfl, rfl, rfl⟩
+        rfl rfl rfl rfl rfl rfl, rfl, rfl, rfl⟩
     | _ + 1, h => cases h
   · rw [hsy, hst] at h₁
     have : mF.next = 1 := rfl
@@ -115,13 +116,13 @@ theorem fnv_start : ∃ m, InitMem (linkOf [Fnv1a.unit]) m ∧ StartupOK (linkOf
 def bR : Block :=
   { size := 1, align := 1, contents := fun _ => .undef, alive := true, addr := none, exposed := false,
     born := 0, died := none, volatile := [], shared := false, kind := .function (some 0) "lffi_rotl",
-    owner := .unit }
+    owner := .unit, ty := .untyped }
 
 /-- `lffi_siphash13`'s block, at a load address. -/
 def bS : Block :=
   { size := 1, align := 1, contents := fun _ => .undef, alive := true, addr := some 0x401000, exposed := true,
     born := 0, died := none, volatile := [], shared := true, kind := .function (some 0) "lffi_siphash13",
-    owner := .unit }
+    owner := .unit, ty := .untyped }
 
 def mS : Mem :=
   { blocks := fun b => if b = 0 then some bR else if b = 1 then some bS else none, next := 2, clock := 1,
@@ -165,17 +166,18 @@ theorem mS_init_of {L : Linked} {fR fS : LeanCFrontend.Ast.FunctionDecl} {bodyR 
     fun b h₁ h₂ => ?_, fun b h => ?_, fun b blk hb _ _ => ?_,
     fun b blk hb => ?_, fun b blk hb => ?_, fun b blk hb => ?_, fun _ => rfl, fun _ => rfl, rfl, rfl, fun _ => rfl, rfl,
     ⟨fun b => if b = 0 then 0x402000 else 0x401000, ?_, ?_, by simp [mS]⟩, fun _ _ => rfl, fun _ _ => rfl,
+    fun b blk hb => by rcases mS_cases b blk hb with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> rfl,
     fun b blk hb => by rcases mS_cases b blk hb with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> rfl⟩
   · rw [hsy] at h
     match b, h with
     | 0, h =>
       cases h
       exact ⟨bR, rfl, .fnUnit hdR
-        rfl rfl rfl rfl rfl, rfl, rfl, rfl⟩
+        rfl rfl rfl rfl rfl rfl, rfl, rfl, rfl⟩
     | 1, h =>
       cases h
       exact ⟨bS, rfl, .fnUnit hdS
-        rfl rfl rfl rfl rfl, rfl, rfl, rfl⟩
+        rfl rfl rfl rfl rfl rfl, rfl, rfl, rfl⟩
     | _ + 2, h => cases h
   · rw [hsy, hst] at h₁
     have : mS.next = 2 := rfl

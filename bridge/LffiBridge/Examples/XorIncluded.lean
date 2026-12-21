@@ -36,7 +36,7 @@ theorem unit_wellTyped : Check.WellTyped Target.x86_64_linux unit.elaborated.pro
   Check.wellTyped_of_isOk (by decide +kernel)
 
 def opts : VerifiedCC.Compile.Opts :=
-  { unitTag := "lffi_xor", profile := VerifiedCC.C.Profile.base, codeModel := .nonPic }
+  { unitTag := "lffi_xor", profile := VerifiedCC.C.Profile.base, codeModel := .nonPic, debugLines := false, debugPrefixMap := [] }
 
 /-- The link of the one included unit, as `srcOf` builds it. -/
 def LXc : Linked := VerifiedCC.Main.srcOf Target.x86_64_linux [(opts, prog)]

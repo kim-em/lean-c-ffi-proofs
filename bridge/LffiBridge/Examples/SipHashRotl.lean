@@ -149,15 +149,15 @@ theorem rotl_spec (us : List Ast.Program) (pr : Nat → VerifiedCC.C.Profile) (E
   case cons hsz hacc hroomX hsX hrest =>
     cases hsz
     cases hacc
-    have hcX : CellAt (m.alloc 8 8 [] (.object true)).1 m.next 8 8 :=
+    have hcX : CellAt (m.alloc 8 8 (Linked.declTy ⟨T, us, pr⟩ 0 (lvX ps).type) [] (.object true) .unit false).1 m.next 8 8 :=
       cellAt_alloc (by decide) (by decide) (by decide) (by decide)
-    have hsX' : (m.alloc 8 8 [] (.object true)).1.Initialise (.int 8 false) 8 (.blk m.next 0)
+    have hsX' : (m.alloc 8 8 (Linked.declTy ⟨T, us, pr⟩ 0 (lvX ps).type) [] (.object true) .unit false).1.Initialise (.int 8 false) 8 (.blk m.next 0)
         (.int (convInt T .ulong (X.toNat : Int))) m.next 0 _ := hsX
     obtain rfl := initialise_cell_inv hcX hsX'
-    have hroomX' : ∃ pl, Mem.Consistent (m.alloc 8 8 [] (.object true)).1 pl := hroomX
+    have hroomX' : ∃ pl, Mem.Consistent (m.alloc 8 8 (Linked.declTy ⟨T, us, pr⟩ 0 (lvX ps).type) [] (.object true) .unit false).1 pl := hroomX
     have hw1 := minv_storeMem (v := convInt T .ulong (X.toNat : Int)) hcX
       ((VerifiedCC.Proof.CStep.alloc_pres hroomX') hw).1
-    generalize hM1 : storeMem (m.alloc 8 8 [] (.object true)).1 m.next 8 (convInt T .ulong (X.toNat : Int)) = M1
+    generalize hM1 : storeMem (m.alloc 8 8 (Linked.declTy ⟨T, us, pr⟩ 0 (lvX ps).type) [] (.object true) .unit false).1 m.next 8 (convInt T .ulong (X.toNat : Int)) = M1
       at hw1 hrest
     have hn1 : M1.next = m.next + 1 := by rw [← hM1, storeMem_fields.2.2.1]; rfl
     cases hrest
@@ -166,15 +166,15 @@ theorem rotl_spec (us : List Ast.Program) (pr : Nat → VerifiedCC.C.Profile) (E
       cases hsz
       cases hacc
       cases hrest
-      have hcB : CellAt (M1.alloc 4 4 [] (.object true)).1 M1.next 4 4 :=
+      have hcB : CellAt (M1.alloc 4 4 (Linked.declTy ⟨T, us, pr⟩ 0 (lvB ps).type) [] (.object true) .unit false).1 M1.next 4 4 :=
         cellAt_alloc (by decide) (by decide) (by decide) (by decide)
-      have hsB' : (M1.alloc 4 4 [] (.object true)).1.Initialise (.int 4 true) 4 (.blk M1.next 0)
+      have hsB' : (M1.alloc 4 4 (Linked.declTy ⟨T, us, pr⟩ 0 (lvB ps).type) [] (.object true) .unit false).1.Initialise (.int 4 true) 4 (.blk M1.next 0)
           (.int (convInt T .int (K : Int))) M1.next 0 _ := hsB
       obtain rfl := initialise_cell_inv hcB hsB'
-      have hroomB' : ∃ pl, Mem.Consistent (M1.alloc 4 4 [] (.object true)).1 pl := hroomB
+      have hroomB' : ∃ pl, Mem.Consistent (M1.alloc 4 4 (Linked.declTy ⟨T, us, pr⟩ 0 (lvB ps).type) [] (.object true) .unit false).1 pl := hroomB
       have hw2 := minv_storeMem (v := convInt T .int (K : Int)) hcB
         ((VerifiedCC.Proof.CStep.alloc_pres hroomB') hw1).1
-      generalize hM2 : storeMem (M1.alloc 4 4 [] (.object true)).1 M1.next 4 (convInt T .int (K : Int)) = M2 at hw2
+      generalize hM2 : storeMem (M1.alloc 4 4 (Linked.declTy ⟨T, us, pr⟩ 0 (lvB ps).type) [] (.object true) .unit false).1 M1.next 4 (convInt T .int (K : Int)) = M2 at hw2
       -- The cells.
       have hne : m.next ≠ M1.next := by rw [hn1]; exact Nat.ne_of_lt (Nat.lt_succ_self _)
       have hcx : cellVal M2 m.next 8 false 8 = some (X.toNat : Int) := by
@@ -192,7 +192,7 @@ theorem rotl_spec (us : List Ast.Program) (pr : Nat → VerifiedCC.C.Profile) (E
       rw [hn1] at hcb ⊢
       have hag : Agree m M2 := by
         have h1 : Agree m M1 := hM1 ▸ (Agree.refl m).alloc.storeMem (Nat.le_refl _)
-        have h2 : Agree m (storeMem (M1.alloc 4 4 [] (.object true)).1 M1.next 4 (convInt T .int (K : Int))) :=
+        have h2 : Agree m (storeMem (M1.alloc 4 4 (Linked.declTy ⟨T, us, pr⟩ 0 (lvB ps).type) [] (.object true) .unit false).1 M1.next 4 (convInt T .int (K : Int))) :=
           h1.alloc.storeMem (by rw [hn1]; exact Nat.le_succ _)
         rw [← hM2]; exact h2
       have hcB2 : CellAt M2 (m.next + 1) 4 4 := cellAt_of_cellVal hcb
