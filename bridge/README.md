@@ -49,9 +49,10 @@ theorem cImplementsFrom_of_exec {Pre Post : Mem → Prop} …
     CImplementsFrom L E (fun m => m.EnvClosed ∧ Pre m) sym spec
 ```
 
-- `RetFacts L a n` means the function is not `_Noreturn` and returns an
-  integer type of `n` bytes. For a concrete link it is
-  `⟨notNoreturn, _, rfl, rfl⟩`.
+- `RetFacts L a n` means the result is not returned in memory
+  (`a.resDest = none`), the function is not `_Noreturn`, and it returns
+  an integer type of `n` bytes. For a concrete link it is
+  `⟨rfl, notNoreturn, _, rfl, rfl⟩`.
 - `BodyOK` takes any admitted entry (`lo`, `top`: the stack range the
   `callIn` event carries), with its memories, the contract check
   (`ContractOK`), the target, `spec.pre` of the entry (`entryOf`), the
@@ -229,7 +230,7 @@ the statement vacuously, because lvcc's `SymAddr` premise would fail.
    `e.args` (ABI values, `.mk (8*size) bits`) to `r = some (.mk …)`, and
    set `ends`/`trap` to `False`.
 3. **Apply the bridge.**
-   `refine cImplements_of_exec_ret (u := 0) (body := …) (n := size) hdefs rfl rfl ⟨hnr, _, rfl, rfl⟩ ?_`
+   `refine cImplements_of_exec_ret (u := 0) (body := …) (n := size) hdefs rfl rfl ⟨rfl, hnr, _, rfl, rfl⟩ ?_`
    (`hdefs`, then `DefCovered` and `hasVolParam`, both by `rfl` for a
    concrete declaration).
    `hdefs` and `funDecls` hold by `rfl`, even for the included unit.
