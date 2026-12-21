@@ -12,11 +12,11 @@ import LffiBridge.KernelRfl
 The fixture `c/src/fnv1a.c`, which includes `<lean/lean.h>` as an extern
 does, frozen under `c/lean.json` (the `usr` root bound by a machine-local
 `c/lean.local.json`). The unit has 1504 functions (628 of them the
-headers' `static inline` bodies), 876 after intake. Its intake check, for
-the earlier profile's 1531-function unit, took
-124 s and 21.5 GB with lvcc's `Slice.intake` reduced in the kernel; with
-`LeanFFI.intake_eq_intakeL` it takes about 2 s and 1.7 GB, and the
-lookup of the post-intake function about 1 s.
+headers' `static inline` bodies), 876 after intake. Its intake check,
+`decide +kernel` of lvcc's `Slice.intake`, takes about 2 s and 1.7 GB,
+and the lookup of the post-intake function about 1 s. (For the earlier
+profile's 1531-function unit it took 124 s and 21.5 GB, until lvcc #942
+made the intake's loops linear in the kernel.)
 
 The statement is in `Fnv1aLeanHStatement.lean`, the `WellTyped`
 conjunct, about 20 s (46 s and 7.3 GB under the earlier profile), in `Fnv1aLeanHTyped.lean`
@@ -33,7 +33,7 @@ noncomputable def unit : Embed.Included := include_c "fnv1a.c" using "../../c/le
 
 /-- **The intake rejects nothing** (`LeanCImplements`'s first conjunct). -/
 theorem unit_intake : (LeanFFI.intake unit).2 = #[] := by
-  rw [LeanFFI.intake_eq_intakeL]; decide +kernel
+  decide +kernel
 
 /-- The post-intake unit has one declaration of `lffi_fnv1a_word`, a
 definition (with a body), among 876 functions. -/
@@ -41,7 +41,7 @@ theorem unit_fn : ((LeanFFI.intake unit).1.functions.toList.filter
       (fun d => d.symbol == "lffi_fnv1a_word" && d.body.isSome)).length = 1 ∧
     ((LeanFFI.intake unit).1.functions.toList.filter (·.symbol == "lffi_fnv1a_word")).length = 1 ∧
     (LeanFFI.intake unit).1.functions.size = 876 := by
-  rw [LeanFFI.intake_eq_intakeL]; decide +kernel
+  decide +kernel
 
 end LffiBridge.Examples.Fnv1aLeanH
 
@@ -55,11 +55,11 @@ same, three lines higher. Offsets are within the file's own preprocessed
 text (lean-c-frontend #448), so lean.h's bytes do not shift them. -/
 def psLeanH (l c o : Nat) : SrcPos := { file := "src/fnv1a.c", line := l - 3, col := c, offset := o }
 
-/-- The post-intake program, through `intakeL`. -/
+/-- The post-intake program. -/
 noncomputable def post : Ast.Program :=
-  (LffiBridge.KernelIntake.intakeL (fun f => (systemFiles unit.record).contains f) unit.elaborated.program).1
+  (intake unit).1
 
-theorem intake_fst : (intake unit).1 = post := by rw [intake_eq_intakeL]; rfl
+theorem intake_fst : (intake unit).1 = post := rfl
 
 /-- The post-intake definition of `lffi_fnv1a_word`. -/
 noncomputable def dL : FunctionDecl :=

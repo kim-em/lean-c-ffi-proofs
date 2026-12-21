@@ -335,14 +335,16 @@ unchanged, with `<lean/lean.h>`. It has 1504 functions (628 of them the
 headers' `static inline` bodies), 876 after intake, 59 system files
 (1531, 650 and 882 under the earlier header profile, without
 `minimalMath`, where the intake measurements below were taken).
-Lvcc's `Slice.intake` loops over the unit with `Array.filter` and
+Lvcc's `Slice.intake` looped over the unit with `Array.filter` and
 `Array.foldl`, which the kernel reduces in quadratic time (it reads
 element `i` of an array by walking `i` list cells): its intake check,
 `(intake unit).2 = #[]` by `decide +kernel`, took 124 s at 21.5 GB.
-`KernelIntake.lean`'s `intakeL` is the same function with list loops,
-and `LeanFFI.intake_eq_intakeL` proves them equal; rewriting with it
-first, the check takes about 2 s at 1.7 GB, and the lookup of the
-post-intake function about 1 s. The unit's definition is
+The bridge then reduced a copy with list loops (`intakeL`, about 2 s).
+Lvcc #942 wrote `Slice.intake`'s loops over `Array.toList`, so the
+bridge reduces lvcc's own intake: at lvcc 4f01568c the check takes
+1.8 s at 1.7 GB (1.75 s through the copy), the 876-function count
+0.7 s (0.65 s), and the lookup of the post-intake function 1.0 s
+(0.84 s). The unit's definition is
 `noncomputable` (otherwise compiling it takes 42 s instead of 16 s).
 
 **The statement for this unit** (`Examples/Fnv1aLeanHStatement.lean`):
@@ -350,10 +352,11 @@ post-intake function about 1 s. The unit's definition is
 ConsBelow` for the lean.h unit, and its `ConsBelowFn` form (`…_fn`), as
 for the stdint copy, by the same body proof. `Examples/Fnv1a.lean`'s AST takes its source positions
 from a function (`psStdint` for the stdint copy; `psLeanH`, the same
-positions three lines up and 204691 bytes on, for this unit), and
+positions three lines up, for this unit: offsets are per file,
+lean-c-frontend #448), and
 `fnv_body` holds for any. The facts about the post-intake unit (its
 function's body, type and symbol, `funDecls`, `funDefs`) are checked by
-the kernel through `intakeL` (`kernel_rfl`, `KernelRfl.lean`: the
+the kernel (`kernel_rfl`, `KernelRfl.lean`: the
 elaborator does not unfold lvcc's well-founded `Slice.reachable`; the
 kernel does, about 1 s each). The statement module takes 4.4 s; its
 `WellTyped` conjunct, in `Examples/Fnv1aLeanHTyped.lean`, about 20 s, nearly

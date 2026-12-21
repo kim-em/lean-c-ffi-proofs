@@ -15,7 +15,7 @@ unit, `LeanStartup` of `ConsBelowFn` (`StartupOK` of every memory, and
 `EnvClosed ∧ ConsBelowFn` established in every startup memory, so that
 startup supplies the statement's invariant), by kernel evaluation of
 `noStaticsCheck` and `fnBlocksCheck` on the post-intake link
-(`linkOf_eq`, through `intakeL`); and a startup memory (`C.InitMem`)
+(`linkOf_eq`); and a startup memory (`C.InitMem`)
 meeting the invariant. Intake leaves lean.h's declarations, but the
 link's symbols are only the definitions and the declarations they use:
 `lffi_fnv1a_word` alone, and `lffi_rotl` and `lffi_siphash13`, as for
