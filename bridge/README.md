@@ -4,7 +4,7 @@ This project states milestone 1's `LeanCImplements` and proves it for
 scalar C functions from `VerifiedCCLogic` `Exec` proofs of their bodies,
 through lvcc's call-in bridge (`TrackerTheorems/Logic/CallIn.lean`,
 kim-em/lean-verified-c-compiler#729, drafted here and moved upstream in
-#884). It builds against lvcc at `4f01568c` on Lean `v4.38.0-rc1`.
+#884). It builds against lvcc at `e216d58b` on Lean `v4.38.0-rc1`.
 Everything is proved from the standard axioms only (`propext`,
 `Classical.choice`, `Quot.sound`). `Axioms.lean` prints them.
 
@@ -191,9 +191,10 @@ the details.
    (`Embed.Included.manifest`, lean-c-frontend #463), not a filename set
    read from the record.
 3. **`topLevel` is `True`.** lvcc #237 (at the pin) gives `topLevel`
-   the shared view; restricting the called symbols also needs the
-   symbols' addresses, which the shared view does not show (it erases
-   function blocks' names).
+   the shared view, and since lvcc #1122 (for #1072, at the pin) its
+   function blocks carry their defining unit and name, so the link
+   recovers the called symbol. The gate (restricting the called symbols
+   and checking their `Pre`) is not written yet.
 4. **`AreaAdmissible` is `True`.** No milestone-1 C-level proof uses
    the area.
 5. **`toCSpec` reads `Pre`/`Spec` at `LeanHeap.empty`**, since
@@ -280,7 +281,7 @@ applies:
 
 ## Bodies with locals: the room obstruction (`BridgeInv.lean`, `Logic/Locals.lean`)
 
-At lvcc `4f01568c`, `CImplements` is not provable for any body that
+At lvcc `e216d58b`, `CImplements` is not provable for any body that
 declares a local: it quantifies over every `MInv`, `EnvClosed` memory
 (`CImplements` is `CImplementsFrom … Mem.EnvClosed`,
 VerifiedCCSpec/C/CallSpec.lean:496, 537). `MInv` (MInv.lean:31) does not

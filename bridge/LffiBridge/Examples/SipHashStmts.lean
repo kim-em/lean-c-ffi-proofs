@@ -310,18 +310,18 @@ variable {us : List Ast.Program} {pr : Nat → VerifiedCC.C.Profile} {E : EnvSpe
 /-- The room for `lffi_rotl`'s parameters, bound to `X` and `K`. -/
 theorem rotl_bind (hw : MInv M) (hcb : ConsBelow M) (X K : Int) :
     ∃ a' m' bs, BindParams ⟨T, us, pr⟩ (Act.start 0 d (rBody ps)) M (rBody ps).params.toList [.int X, .int K] a' m' bs := by
-  have hroom1 := room_alloc (size := 8) (align := 8) (ty := Linked.declTy ⟨T, us, pr⟩ 0 (lvX ps).type) (vol := []) (kind := .object true) (owner := .unit) (rl := false)
+  have hroom1 := room_alloc (size := 8) (align := 8) (ty := Linked.declTy ⟨T, us, pr⟩ 0 (lvX ps).type) (kind := .object true) (owner := .unit) (rl := false)
     hw hcb (by decide) (by decide)
-  have hcX : CellAt (M.alloc 8 8 (Linked.declTy ⟨T, us, pr⟩ 0 (lvX ps).type) [] (.object true) .unit false).1 M.next 8 8 :=
-    cellAt_alloc (by decide) (by decide) (by decide) (by decide)
+  have hcX : CellAt (M.alloc 8 8 (Linked.declTy ⟨T, us, pr⟩ 0 (lvX ps).type) (.object true) .unit false).1 M.next 8 8 :=
+    cellAt_alloc_decl (by decide) (by decide) (by decide) (by decide) rfl rfl rfl
   have hw1 := minv_storeMem (v := convInt T .ulong X) hcX ((VerifiedCC.Proof.CStep.alloc_pres hroom1) hw).1
-  have hcb1 : ConsBelow (storeMem (M.alloc 8 8 (Linked.declTy ⟨T, us, pr⟩ 0 (lvX ps).type) [] (.object true) .unit false).1 M.next 8 (convInt T .ulong X)) :=
+  have hcb1 : ConsBelow (storeMem (M.alloc 8 8 (Linked.declTy ⟨T, us, pr⟩ 0 (lvX ps).type) (.object true) .unit false).1 M.next 8 (convInt T .ulong X)) :=
     hcb.alloc.storeMem
-  generalize hM1 : storeMem (M.alloc 8 8 (Linked.declTy ⟨T, us, pr⟩ 0 (lvX ps).type) [] (.object true) .unit false).1 M.next 8 (convInt T .ulong X) = M1 at hw1 hcb1
-  have hroom2 := room_alloc (size := 4) (align := 4) (ty := Linked.declTy ⟨T, us, pr⟩ 0 (lvB ps).type) (vol := []) (kind := .object true) (owner := .unit) (rl := false)
+  generalize hM1 : storeMem (M.alloc 8 8 (Linked.declTy ⟨T, us, pr⟩ 0 (lvX ps).type) (.object true) .unit false).1 M.next 8 (convInt T .ulong X) = M1 at hw1 hcb1
+  have hroom2 := room_alloc (size := 4) (align := 4) (ty := Linked.declTy ⟨T, us, pr⟩ 0 (lvB ps).type) (kind := .object true) (owner := .unit) (rl := false)
     hw1 hcb1 (by decide) (by decide)
-  have hcB : CellAt (M1.alloc 4 4 (Linked.declTy ⟨T, us, pr⟩ 0 (lvB ps).type) [] (.object true) .unit false).1 M1.next 4 4 :=
-    cellAt_alloc (by decide) (by decide) (by decide) (by decide)
+  have hcB : CellAt (M1.alloc 4 4 (Linked.declTy ⟨T, us, pr⟩ 0 (lvB ps).type) (.object true) .unit false).1 M1.next 4 4 :=
+    cellAt_alloc_decl (by decide) (by decide) (by decide) (by decide) rfl rfl rfl
   refine ⟨_, _, _, .cons (n := 8) (c := .int 8 false) (al := 8) rfl rfl hroom1 ?_
     (.cons (n := 4) (c := .int 4 true) (al := 4) rfl rfl hroom2 (initialise_cell hcB _) .nil)⟩
   rw [← hM1]

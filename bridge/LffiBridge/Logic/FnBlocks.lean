@@ -17,7 +17,7 @@ nothing of that block for any function but the one called in, so a body
 that makes an internal call has, from some admitted entry, an undefined
 call (`Examples/NoFnBlock.lean`: plain `CImplements`, and
 `CImplementsFrom` relative to `ConsBelow` alone, are false for
-`lffi_siphash13` at lvcc 4f01568c, a second instance of lvcc #799).
+`lffi_siphash13` at lvcc e216d58b, a second instance of lvcc #799).
 
 `FnBlocks L m` is the narrowest generic fact that excludes those
 memories: every name a unit resolves (`Linked.resolve u name = some b`)

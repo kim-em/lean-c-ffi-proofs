@@ -9,7 +9,7 @@ implements `siphash13` for a Lean caller, relative to the invariant
 `ConsBelowFn` (`LffiBridge/Logic/FnBlocks.lean`): `ConsBelow`, which
 gives its locals room, and the units' function blocks, which its 30
 calls of the internal `lffi_rotl` need (without them the statement is
-false at lvcc 4f01568c: `LffiBridge/Examples/NoFnBlock.lean`).
+false at lvcc e216d58b: `LffiBridge/Examples/NoFnBlock.lean`).
 -/
 import LffiBridge.Examples.SipHashBody
 import LffiBridge.BridgeInv

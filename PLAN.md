@@ -612,12 +612,14 @@ is, not how much of it remains.
        the bridge first built against (00d3b2ff), `EnvSpec.topLevel` saw
        no memory, so it could not restrict the called symbols or check
        `Pre`. Compiler #237's memory-aware contracts give `topLevel` the
-       shared view, and the bridge's pin (4f01568c) has them. The view
-       alone does not name the callee (`Block.shKind` erases a function
-       block's name and unit, and a first call has no history), so the
-       gate also needs a resolved symbol-to-address map to select the
-       callee's `Pre`; with it, restricting the called symbols and
-       checking `Pre` is the next change to `LeanEnv`. The scalar placement admission of
+       shared view, and the bridge's pin (e216d58b) has them. Until
+       compiler #1072 the view did not name the callee (`Block.shKind`
+       erased a function block's name and unit). Since compiler #1122
+       (in the bridge's pin) `ShKind.function` carries the block's
+       defining unit and name, so the link recovers the called symbol
+       (`L.funDefs s = [(u, _, _)]` and kind `.function (some u)
+       s.name`); restricting the called symbols and checking `Pre` is
+       the next change to `LeanEnv`. The scalar placement admission of
        milestone 1's gate is a different condition: the shared view does
        not show the private blocks and placement constraints it depends
        on, and until a top-level check can state it, the statement relies
@@ -658,7 +660,7 @@ is, not how much of it remains.
      definition's body changes, not the bindings' statements.
   5. **Where it lives** (compiler #728). The definitions belong to the C
      package, `c`. They are drafted in `bridge/`, a standalone project
-     against compiler 4f01568c, and so against its frontend pin 650ee909
+     against compiler e216d58b, and so against its frontend pin 650ee909
      (compiler #1096), which `c` now pins too, since `c` must have one
      frontend before it requires the compiler (*Language and
      dependencies*); they move into `c` next. The
@@ -1219,7 +1221,7 @@ Phases are those of the four-repository plan, shared with
      every inline body `lean.h` defines needed more intake support at
      compiler 00d3b2ff (`lean_float_array_cptr` returns `double *`, and
      string-literal bodies such as `lean_version_get_special_desc`). At
-     compiler 4f01568c (the bridge's pin) the intake has the floats
+     compiler e216d58b (the bridge's pin) the intake has the floats
      slice with `double *` results (compiler #927) and accepts supported
      string literals (`checkStrings`); whether `lean.h`'s actual bodies
      pass, and the full-header test, are not rechecked yet. The builtins branch is pinned instead only once

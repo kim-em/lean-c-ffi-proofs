@@ -47,7 +47,7 @@ theorem both'_leanStartup :
 /-- `lffi_fnv1a_word`'s block, at a load address. -/
 def bF : Block :=
   { size := 1, align := 1, contents := fun _ => .undef, alive := true, addr := some 0x401000, exposed := true,
-    born := 0, died := none, volatile := [], shared := true, kind := .function (some 0) "lffi_fnv1a_word",
+    born := 0, died := none, shared := true, kind := .function (some 0) "lffi_fnv1a_word",
     owner := .unit, ty := .untyped }
 
 def mF : Mem :=
@@ -79,7 +79,7 @@ theorem mF_init_of {L : Linked} {f : LeanCFrontend.Ast.FunctionDecl} {body : Lea
     | 0, h =>
       cases h
       exact ⟨bF, rfl, .fnUnit hd
-        rfl rfl rfl rfl rfl rfl, rfl, rfl, rfl⟩
+        rfl rfl rfl rfl rfl, rfl, rfl, rfl⟩
     | _ + 1, h => cases h
   · rw [hsy, hst] at h₁
     have : mF.next = 1 := rfl
@@ -115,13 +115,13 @@ theorem fnv_start : ∃ m, InitMem (linkOf [Fnv1a.unit]) m ∧ StartupOK (linkOf
 /-- `lffi_rotl`'s block: internal, so private, unexposed and unplaced. -/
 def bR : Block :=
   { size := 1, align := 1, contents := fun _ => .undef, alive := true, addr := none, exposed := false,
-    born := 0, died := none, volatile := [], shared := false, kind := .function (some 0) "lffi_rotl",
+    born := 0, died := none, shared := false, kind := .function (some 0) "lffi_rotl",
     owner := .unit, ty := .untyped }
 
 /-- `lffi_siphash13`'s block, at a load address. -/
 def bS : Block :=
   { size := 1, align := 1, contents := fun _ => .undef, alive := true, addr := some 0x401000, exposed := true,
-    born := 0, died := none, volatile := [], shared := true, kind := .function (some 0) "lffi_siphash13",
+    born := 0, died := none, shared := true, kind := .function (some 0) "lffi_siphash13",
     owner := .unit, ty := .untyped }
 
 def mS : Mem :=
@@ -173,11 +173,11 @@ theorem mS_init_of {L : Linked} {fR fS : LeanCFrontend.Ast.FunctionDecl} {bodyR 
     | 0, h =>
       cases h
       exact ⟨bR, rfl, .fnUnit hdR
-        rfl rfl rfl rfl rfl rfl, rfl, rfl, rfl⟩
+        rfl rfl rfl rfl rfl, rfl, rfl, rfl⟩
     | 1, h =>
       cases h
       exact ⟨bS, rfl, .fnUnit hdS
-        rfl rfl rfl rfl rfl rfl, rfl, rfl, rfl⟩
+        rfl rfl rfl rfl rfl, rfl, rfl, rfl⟩
     | _ + 2, h => cases h
   · rw [hsy, hst] at h₁
     have : mS.next = 2 := rfl

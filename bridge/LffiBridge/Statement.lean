@@ -22,7 +22,7 @@ LeanCImplements units sym (LeanFnSpec.of sig f)
 
 It is written as it will go into the `c` package, which now pins
 lean-verified-c-compiler's frontend (650ee909); until it moves it lives
-in `bridge/`, which builds against lvcc 4f01568c.
+in `bridge/`, which builds against lvcc e216d58b.
 
 * `LeanTy`, `LeanSig`: the scalar ABI signatures of milestone 1 (`UInt8`,
   `UInt16`, `UInt32`, `UInt64`, `USize`, `Bool`, `Float`), each read
@@ -432,7 +432,7 @@ def LeanCImplements (units : List Embed.Included) (sym : String) (spec : LeanFnS
 with `C.CImplementsFrom` under `Mem.EnvClosed ∧ Inv` for `C.CImplements`
 (under `Mem.EnvClosed`): the call is covered from entries whose memory
 after the call's operations also satisfies `Inv`, and it re-establishes
-`Inv`. For a body that declares locals at lvcc 4f01568c, `Inv` must
+`Inv`. For a body that declares locals at lvcc e216d58b, `Inv` must
 give the locals room (`LffiBridge/BridgeInv.lean`). -/
 def LeanCImplementsFrom (Inv : VerifiedCC.C.Mem → Prop) (units : List Embed.Included) (sym : String)
     (spec : LeanFnSpec) : Prop :=

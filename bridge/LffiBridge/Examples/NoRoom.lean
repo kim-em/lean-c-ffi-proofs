@@ -4,7 +4,7 @@ Released under the Apache License 2.0; see LICENSE and NOTICE.
 -/
 /-
 **A well-formed, closed memory with room for a parameter but none for
-a local after it.** `CImplements` (lvcc 4f01568c) covers calls from
+a local after it.** `CImplements` (lvcc e216d58b) covers calls from
 every memory with `MInv` and `Mem.EnvClosed` (VerifiedCCSpec/C/CallSpec.lean,
 `CImplementsFrom`, `CImplements`). `MInv` (VerifiedCCSpec/C/MInv.lean)
 asks for a consistent placement, but does not bound the recorded
@@ -27,7 +27,7 @@ open VerifiedCC.C LffiBridge.Logic
 /-- Block 0: live, 8 bytes, born at time 0. -/
 def blk0 : Block :=
   { size := 8, align := 8, contents := fun _ => .undef, alive := true, addr := none, exposed := false, born := 0,
-    died := none, kind := .object true, owner := .unit, ty := .unknown, volatile := [] }
+    died := none, kind := .object true, owner := .unit, ty := .unknown }
 
 /-- Block 0 live, and the constraint "block 2 is at block 0's address". -/
 def badMem : Mem where
@@ -76,7 +76,7 @@ theorem badMem_envClosed : badMem.EnvClosed := by
 /-- The memory after allocating block 1 (a parameter), at whatever
 declared type parameter binding gives it (`BindParams.cons` uses
 `L.declTy a.unit p.var.type`). -/
-abbrev m1 (ty : DeclTy) : Mem := (badMem.alloc 8 8 ty [] (.object true) .unit false).1
+abbrev m1 (ty : DeclTy) : Mem := (badMem.alloc 8 8 ty (.object true) .unit false).1
 
 theorem m1_block {ty : DeclTy} {b : BlockId} {blk : Block} (h : (m1 ty).blocks b = some blk) :
     (b = 0 ∧ blk = blk0) ∨ (b = 1 ∧ blk.size = 8 ∧ blk.align = 8 ∧ blk.addr = none) := by
@@ -110,9 +110,9 @@ theorem badMem_room_one (ty : DeclTy) : ∃ pl, Mem.Consistent (m1 ty) pl := by
 alignment, kind or owner: the constraint puts it at block 0's address,
 and two live blocks of positive size are disjoint in every consistent
 placement. -/
-theorem badMem_no_room_two {ty₁ : DeclTy} {size align : Nat} (hs : 0 < size) {ty : DeclTy} {vol : List (Nat × Nat)} {kind : BlockKind}
+theorem badMem_no_room_two {ty₁ : DeclTy} {size align : Nat} (hs : 0 < size) {ty : DeclTy} {kind : BlockKind}
     {owner : Owner} {rl : Bool} :
-    ¬ ∃ pl, Mem.Consistent ((m1 ty₁).alloc size align ty vol kind owner rl).1 pl := by
+    ¬ ∃ pl, Mem.Consistent ((m1 ty₁).alloc size align ty kind owner rl).1 pl := by
   rintro ⟨pl, -, hdis, hcon⟩
   have hc := hcon ⟨.blk 2 0, .blk 0 0, true⟩ (.head _)
   have hc := of_decide_eq_true hc; simp only [Mem.locOf, Nat.add_zero] at hc
@@ -125,10 +125,10 @@ theorem badMem_no_room_two {ty₁ : DeclTy} {size align : Nat} (hs : 0 < size) {
 for one block and none for a second; `ConsBelow` excludes it. -/
 theorem badMem_summary :
     MInv badMem ∧ badMem.EnvClosed ∧ (∀ ty₁, ∃ pl, Mem.Consistent (m1 ty₁) pl) ∧
-      (∀ ty₁ size align ty vol kind owner rl, 0 < size →
-        ¬ ∃ pl, Mem.Consistent ((m1 ty₁).alloc size align ty vol kind owner rl).1 pl) ∧
+      (∀ ty₁ size align ty kind owner rl, 0 < size →
+        ¬ ∃ pl, Mem.Consistent ((m1 ty₁).alloc size align ty kind owner rl).1 pl) ∧
       ¬ ConsBelow badMem :=
-  ⟨badMem_minv, badMem_envClosed, badMem_room_one, fun _ _ _ _ _ _ _ _ hs => badMem_no_room_two hs, fun h => by
+  ⟨badMem_minv, badMem_envClosed, badMem_room_one, fun _ _ _ _ _ _ _ hs => badMem_no_room_two hs, fun h => by
     have h2 : PtrBelow badMem.next (.blk 2 0) := (h ⟨.blk 2 0, .blk 0 0, true⟩ (.head _)).1
     have : (2 : Nat) < 1 := h2
     omega⟩

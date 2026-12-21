@@ -40,11 +40,12 @@ theorem PSM.start (hw : MInv m₁) (hcb : ConsBelow m₁) (V : Nat → UInt64) :
   ⟨hw, Agree.refl _, hcb, rfl, rfl, fun _ h => absurd h (Nat.not_lt_zero _), fun _ h => absurd h (Nat.not_lt_zero _)⟩
 
 theorem PSM.room (h : PSM m₁ P k n V M) {ty : DeclTy} {o : Owner} {rl : Bool} :
-    ∃ pl, Mem.Consistent (M.alloc 8 8 ty [] (.object true) o rl).1 pl :=
+    ∃ pl, Mem.Consistent (M.alloc 8 8 ty (.object true) o rl).1 pl :=
   room_alloc h.minv h.cb (by decide) (by decide)
 
-theorem PSM.alloc (h : PSM m₁ P k n V M) (hnk : n ≤ k) {ty : DeclTy} {o : Owner} {rl : Bool} :
-    PSM m₁ P (k + 1) n V (M.alloc 8 8 ty [] (.object true) o rl).1 where
+theorem PSM.alloc (h : PSM m₁ P k n V M) (hnk : n ≤ k) {ty : DeclTy} {o : Owner} {rl : Bool}
+    (hv : tyVolFree ty = true) (hc : tyConstFree ty = true) :
+    PSM m₁ P (k + 1) n V (M.alloc 8 8 ty (.object true) o rl).1 where
   minv := ((VerifiedCC.Proof.CStep.alloc_pres h.room) h.minv).1
   agree := h.agree.alloc
   cb := h.cb.alloc
@@ -52,7 +53,7 @@ theorem PSM.alloc (h : PSM m₁ P k n V M) (hnk : n ≤ k) {ty : DeclTy} {o : Ow
   next := by show M.next + 1 = _; rw [h.next]; rfl
   cell i hi := by
     by_cases hik : i = k
-    · subst hik; rw [← h.next]; exact cellAt_alloc (by decide) (by decide) (by decide) (by decide)
+    · subst hik; rw [← h.next]; exact cellAt_alloc (by decide) (by decide) (by decide) (by decide) hv hc
     · exact cellAt_alloc_ne (by rw [h.next]; bomega) (h.cell i (by omega))
   val i hi := by rw [cellVal_alloc_ne (by rw [h.next]; bomega)]; exact h.val i hi
 
@@ -109,15 +110,15 @@ theorem bind_u64 {lv : LocalVar} (hlt : lv.type = u64) (hla : lv.align = 8) {a :
   case cons hsz hacc hroom hs hrest =>
     cases hsz
     cases hacc
-    have hcX : CellAt (M.alloc 8 8 (Linked.declTy ⟨T, us, pr⟩ a.unit u64) [] (.object true) .unit false).1 M.next 8 8 :=
-      cellAt_alloc (by decide) (by decide) (by decide) (by decide)
-    have hs' : (M.alloc 8 8 (Linked.declTy ⟨T, us, pr⟩ a.unit u64) [] (.object true) .unit false).1.Initialise (.int 8 false) 8 (.blk M.next 0)
+    have hcX : CellAt (M.alloc 8 8 (Linked.declTy ⟨T, us, pr⟩ a.unit u64) (.object true) .unit false).1 M.next 8 8 :=
+      cellAt_alloc_decl (by decide) (by decide) (by decide) (by decide) rfl rfl rfl
+    have hs' : (M.alloc 8 8 (Linked.declTy ⟨T, us, pr⟩ a.unit u64) (.object true) .unit false).1.Initialise (.int 8 false) 8 (.blk M.next 0)
         (.int (convInt T .ulong (X.toNat : Int))) M.next 0 _ := hs
     obtain rfl := initialise_cell_inv hcX hs'
     refine ⟨_, by show M.next :: _ = _; rw [h.next],
-      storeMem (M.alloc 8 8 (Linked.declTy ⟨T, us, pr⟩ a.unit u64) [] (.object true) .unit false).1 M.next 8 (convInt T .ulong (X.toNat : Int)), ?_, ?_⟩
+      storeMem (M.alloc 8 8 (Linked.declTy ⟨T, us, pr⟩ a.unit u64) (.object true) .unit false).1 M.next 8 (convInt T .ulong (X.toNat : Int)), ?_, ?_⟩
     · rw [convInt_u64, h.next]
-      exact (h.alloc (Nat.le_refl _)).store (Nat.lt_succ_self _) X
+      exact (h.alloc (Nat.le_refl _) (tyVolFree_declared rfl rfl) (tyConstFree_declared rfl rfl)).store (Nat.lt_succ_self _) X
     · have e : a.bind name (P + k) = a.bind name M.next := by rw [h.next]
       show BindParams _ (a.bind name (P + k)) _ ps vs a' m' _
       rw [e]; exact hrest
@@ -130,7 +131,8 @@ theorem alloc_u64 {n : Nat} (hnk : n ≤ k) {a : Act} {x : String} {lv : LocalVa
   obtain ⟨name, src, ty, al, ea, loc, ar, nr⟩ := lv
   simp only at hlt hla
   subst hlt hla
-  refine ⟨_, h.alloc hnk (ty := Linked.declTy ⟨T, us, pr⟩ a.unit u64) (o := .unit) (rl := regLikeIn a.body ⟨name, src, u64, 8, ea, loc, ar, nr⟩), fun xs a'' m'' bs hal => ?_⟩
+  refine ⟨_, h.alloc hnk (ty := Linked.declTy ⟨T, us, pr⟩ a.unit u64) (o := .unit) (rl := regLikeIn a.body ⟨name, src, u64, 8, ea, loc, ar, nr⟩)
+    (tyVolFree_declared rfl rfl) (tyConstFree_declared rfl rfl), fun xs a'' m'' bs hal => ?_⟩
   have e : P + k = M.next := h.next.symm
   rw [e] at hal ⊢
   exact .cons hlv rfl h.room hal
