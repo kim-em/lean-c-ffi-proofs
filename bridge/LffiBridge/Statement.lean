@@ -47,13 +47,10 @@ Each is tied to the upstream issue that removes it.
    folds in `LeanCImplementsAll`, and the intake is a conjunct of it, which
    folds in `FrozenUnits.intake`; so is `WellTyped` of each frozen
    program, which folds in `FrozenUnits.typed`.
-2. **The intake classification.** PLAN.md asks for the occurrence-keyed
-   `systemFiles` intake. lvcc #853 (for #731) moved that intake into
-   lvcc's specification (`VerifiedCC.Frontend.SystemFiles.intake m r p`),
-   but it takes the manifest, which an `Embed.Included` names but does
-   not hold. Until the statement has the manifest, a header is a system
-   header when its logical path is in the filename set `systemFiles`
-   reads from the unit's record (see there).
+2. ~~**The intake classification.**~~ Met: the intake is lvcc's
+   `SystemFiles.intake` (lvcc #853, for #731) of each unit's frozen
+   manifest and record (`Embed.Included.manifest`, lean-c-frontend #463),
+   not a filename set read from the record.
 3. **`LeanEnv.topLevel` is `True`.** At lvcc 00d3b2ff `EnvSpec.topLevel`
    saw no memory; lvcc #237 gives it the shared view, and the pin has it,
    so restricting which symbols the caller calls is the next change. For
@@ -377,34 +374,16 @@ def LeanEnv (area : Nat → Prop) (admitted : List (String × LeanFnSpec)) : Ver
 
 /-! ## The units -/
 
-/-- **The interim system-header classification** (module documentation,
-deviation 2): the logical paths the record shows found
-by an angle-bracket inclusion (`#include <…>`, `#include_next <…>`,
-`#import <…>`), other than the primary file. Existence and resource
-queries (`__has_include`, `#embed`) are no inclusion.
-
-Its error is lenient in one direction only: a user header that a unit
-includes with `<…>` through a user search root is taken as a system
-header, so intake prunes its unused internal-linkage definitions instead
-of rejecting them. A system header reached only by `"…"` is taken as a
-user one, which can only add rejections.
-
-Each path is given by the name the unit's locations use for it
-(`VerifiedCC.Frontend.SystemFiles.presumedName`): the frontend's own
-headers, found under `frontend/`, are named in `<cfrontend-include>/`
-(lean-c-frontend #290); every other path is its own name. -/
-def systemFiles (r : Pinned.Record) : List String :=
-  r.events.toList.filterMap fun
-    | .query (.find op _ false _ _ (some f)) =>
-      if (op == "#include" || op == "#include_next" || op == "#import") && f != r.main then
-        some (VerifiedCC.Frontend.SystemFiles.presumedName f)
-      else none
-    | _ => none
-
 /-- The slice intake of a frozen unit: the post-intake program and the
-rejections (`Slice.intake`, with `systemFiles`). -/
+rejections, lvcc's `SystemFiles.intake` (`VerifiedCCSpec/Frontend/SystemFiles.lean`,
+lvcc #853) of the unit's frozen manifest, record and program. That is
+`Slice.intake` with lvcc's classification of the unit's system headers
+from the manifest's search roots and the record's lookups
+(`SystemFiles.systemFiles`), as the compiler's frozen path classifies
+them. `include_c` checks at elaboration that `u.manifest`'s digest is
+`u.record.manifest` and that it passes `Manifest.validate`. -/
 def intake (u : Embed.Included) : Ast.Program × Array VerifiedCC.Frontend.Slice.Rejection :=
-  VerifiedCC.Frontend.Slice.intake (fun f => (systemFiles u.record).contains f) u.elaborated.program
+  VerifiedCC.Frontend.SystemFiles.intake u.manifest u.record u.elaborated.program
 
 /-- The first exit's compilation options of a unit. `srcOf` reads only
 the profile. -/
