@@ -20,9 +20,9 @@ in the 3-argument shape `verified_extern`'s decoder reads (decision 18):
 LeanCImplements units sym (LeanFnSpec.of sig f)
 ```
 
-It is written as it will go into the `c` package once `c` pins
-lean-verified-c-compiler's frontend; until then it lives in `bridge/`,
-which builds against lvcc 16bdb343.
+It is written as it will go into the `c` package, which now pins
+lean-verified-c-compiler's frontend (a467f1b8); until it moves it lives
+in `bridge/`, which builds against lvcc ba49515d.
 
 * `LeanTy`, `LeanSig`: the scalar ABI signatures of milestone 1 (`UInt8`,
   `UInt16`, `UInt32`, `UInt64`, `USize`, `Bool`, `Float`), each read
@@ -412,7 +412,7 @@ theorem intake_eq_intakeL (u : Embed.Included) :
 /-- The first exit's compilation options of a unit. `srcOf` reads only
 the profile. -/
 def unitOpts (u : Embed.Included) : VerifiedCC.Compile.Opts :=
-  { unitTag := u.record.main, profile := VerifiedCC.C.Profile.base, codeModel := .nonPic }
+  { unitTag := u.record.main, profile := VerifiedCC.C.Profile.base, codeModel := .nonPic, debugLines := false, debugPrefixMap := [] }
 
 /-- The source link of the post-intake units, as the lvcc statements take
 it (`VerifiedCC.Main.srcOf` at `Target.x86_64_linux`). -/
@@ -456,7 +456,7 @@ def LeanCImplements (units : List Embed.Included) (sym : String) (spec : LeanFnS
 with `C.CImplementsFrom` under `Mem.EnvClosed ∧ Inv` for `C.CImplements`
 (under `Mem.EnvClosed`): the call is covered from entries whose memory
 after the call's operations also satisfies `Inv`, and it re-establishes
-`Inv`. For a body that declares locals at lvcc 16bdb343, `Inv` must
+`Inv`. For a body that declares locals at lvcc ba49515d, `Inv` must
 give the locals room (`LffiBridge/BridgeInv.lean`). -/
 def LeanCImplementsFrom (Inv : VerifiedCC.C.Mem → Prop) (units : List Embed.Included) (sym : String)
     (spec : LeanFnSpec) : Prop :=

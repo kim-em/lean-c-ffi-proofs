@@ -25,7 +25,7 @@ require lean_object_model from git
 -- #526); the pins are made equal before `c` requires the compiler
 -- (STATUS.md, *Open items*).
 require LeanCFrontend from git
-  "https://github.com/kim-em/lean-c-frontend" @ "85c8b066b3598ca96f402f91e8918f3017924bf5"
+  "https://github.com/kim-em/lean-c-frontend" @ "a467f1b8b6975fa0af8ac5bdd4c585b0e120cc56"
 
 /-- The header lock (PLAN.md, *The packages*, `c`, *Header lock*; the
 frontend's docs/INTERFACE.md, *Embedding C in Lean*, *Rebuilds*): the

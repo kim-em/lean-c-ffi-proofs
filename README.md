@@ -27,7 +27,7 @@ user trusts, and [STATUS.md](STATUS.md) for what exists.
   SipHash-1-3 and FNV-1a in C, frozen with `include_c`, the frozen
   `lean.h` of the smoke test, and their tests.
 - `bridge/`: a standalone Lake project against lean-verified-c-compiler
-  16bdb343. The call-in bridge's adapter, and milestone 1's statement layer
+  ba49515d. The call-in bridge's adapter, and milestone 1's statement layer
   (`LeanCImplements`, `LeanFnSpec.of`, `LeanEnv`) with its proofs for
   `lffi_xor`, FNV-1a and SipHash-1-3. It moves into `c` once the
   `c` pins the compiler's frontend (at the compiler's next frontend bump). Its

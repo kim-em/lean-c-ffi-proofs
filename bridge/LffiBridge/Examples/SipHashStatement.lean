@@ -9,7 +9,7 @@ implements `siphash13` for a Lean caller, relative to the invariant
 `ConsBelowFn` (`LffiBridge/Logic/FnBlocks.lean`): `ConsBelow`, which
 gives its locals room, and the units' function blocks, which its 30
 calls of the internal `lffi_rotl` need (without them the statement is
-false at lvcc 16bdb343: `LffiBridge/Examples/NoFnBlock.lean`).
+false at lvcc ba49515d: `LffiBridge/Examples/NoFnBlock.lean`).
 -/
 import LffiBridge.Examples.SipHashBody
 import LffiBridge.BridgeInv
@@ -56,15 +56,15 @@ theorem sip_impl_at (us : List Ast.Program) (pr : Nat → VerifiedCC.C.Profile) 
     (hRnr : dR'.noreturn = false) (hRlk : dR'.linkage = .internal) :
     CImplementsFrom ⟨T, us, pr⟩ E (fun m => m.EnvClosed ∧ ConsBelowFn ⟨T, us, pr⟩ m) fSym spec := by
   refine LffiBridge.cImplementsFrom_of_exec (u := 0) (body := (fBody ps)) (n := 8) hdefs rfl
-    ⟨sip_not_noreturn us pr d hsym hnoret hdecls, .ulong, by simp only [Act.start, hty]; rfl, rfl⟩ ?_ (fun _ h => h)
+    ⟨rfl, sip_not_noreturn us pr d hsym hnoret hdecls, .ulong, by simp only [Act.start, hty]; rfl, rfl⟩ ?_ (fun _ h => h)
   intro stk m log fa args ops lo top m₁ m₂ vs a' m₃ bs _ hw hc hcb _ hpre hd hb
   obtain ⟨blk, hblk, hal, hkind⟩ := hcb.2 0 "lffi_rotl" bf dR' (rBody ps) hres hdefR
   have hR : (RotlAt ps) ⟨T, us, pr⟩ m₁ dR' bf :=
     ⟨hres, lt_next_of_blocks hw hblk, ⟨blk, hblk, hal, hkind⟩, hdefR, hRty, hRnr, hRlk⟩
   obtain ⟨w₀, w₁, w₂, rfl, hE⟩ := sip_body us pr E d stk log fa args ops lo top m₁ m₂ vs a' m₃ bs hR hw hcb.1 hd hb
   refine hE.mono ?_
-  rintro _ ⟨k, a₁, M, rfl, hfn, hun, hwF, hcF, hcbF, hag⟩
-  exact ⟨_, k, a₁, M, rfl, hfn, hun, hwF, hcF hc, ⟨hcbF, hcb.2.agree hw hag⟩, fun _ _ => by
+  rintro _ ⟨k, a₁, M, rfl, hfn, hun, hrd, hwF, hcF, hcbF, hag⟩
+  exact ⟨_, k, a₁, M, rfl, hfn, hun, hrd, hwF, hcF hc, ⟨hcbF, hcb.2.agree hw hag⟩, fun _ _ => by
     rw [abiInt_u64]; exact hpost _ w₀ w₁ w₂ hpre rfl _ _⟩
 
 end LffiBridge.Examples.SipHash

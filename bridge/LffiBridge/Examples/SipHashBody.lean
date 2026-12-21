@@ -39,12 +39,12 @@ variable {m₁ : Mem} {P k n : Nat} {V : Nat → UInt64} {M : Mem}
 theorem PSM.start (hw : MInv m₁) (hcb : ConsBelow m₁) (V : Nat → UInt64) : PSM m₁ m₁.next 0 0 V m₁ :=
   ⟨hw, Agree.refl _, hcb, rfl, rfl, fun _ h => absurd h (Nat.not_lt_zero _), fun _ h => absurd h (Nat.not_lt_zero _)⟩
 
-theorem PSM.room (h : PSM m₁ P k n V M) {o : Owner} {rl : Bool} :
-    ∃ pl, Mem.Consistent (M.alloc 8 8 [] (.object true) o rl).1 pl :=
+theorem PSM.room (h : PSM m₁ P k n V M) {ty : DeclTy} {o : Owner} {rl : Bool} :
+    ∃ pl, Mem.Consistent (M.alloc 8 8 ty [] (.object true) o rl).1 pl :=
   room_alloc h.minv h.cb (by decide) (by decide)
 
-theorem PSM.alloc (h : PSM m₁ P k n V M) (hnk : n ≤ k) {o : Owner} {rl : Bool} :
-    PSM m₁ P (k + 1) n V (M.alloc 8 8 [] (.object true) o rl).1 where
+theorem PSM.alloc (h : PSM m₁ P k n V M) (hnk : n ≤ k) {ty : DeclTy} {o : Owner} {rl : Bool} :
+    PSM m₁ P (k + 1) n V (M.alloc 8 8 ty [] (.object true) o rl).1 where
   minv := ((VerifiedCC.Proof.CStep.alloc_pres h.room) h.minv).1
   agree := h.agree.alloc
   cb := h.cb.alloc
@@ -109,13 +109,13 @@ theorem bind_u64 {lv : LocalVar} (hlt : lv.type = u64) (hla : lv.align = 8) {a :
   case cons hsz hacc hroom hs hrest =>
     cases hsz
     cases hacc
-    have hcX : CellAt (M.alloc 8 8 [] (.object true)).1 M.next 8 8 :=
+    have hcX : CellAt (M.alloc 8 8 (Linked.declTy ⟨T, us, pr⟩ a.unit u64) [] (.object true) .unit false).1 M.next 8 8 :=
       cellAt_alloc (by decide) (by decide) (by decide) (by decide)
-    have hs' : (M.alloc 8 8 [] (.object true)).1.Initialise (.int 8 false) 8 (.blk M.next 0)
+    have hs' : (M.alloc 8 8 (Linked.declTy ⟨T, us, pr⟩ a.unit u64) [] (.object true) .unit false).1.Initialise (.int 8 false) 8 (.blk M.next 0)
         (.int (convInt T .ulong (X.toNat : Int))) M.next 0 _ := hs
     obtain rfl := initialise_cell_inv hcX hs'
     refine ⟨_, by show M.next :: _ = _; rw [h.next],
-      storeMem (M.alloc 8 8 [] (.object true)).1 M.next 8 (convInt T .ulong (X.toNat : Int)), ?_, ?_⟩
+      storeMem (M.alloc 8 8 (Linked.declTy ⟨T, us, pr⟩ a.unit u64) [] (.object true) .unit false).1 M.next 8 (convInt T .ulong (X.toNat : Int)), ?_, ?_⟩
     · rw [convInt_u64, h.next]
       exact (h.alloc (Nat.le_refl _)).store (Nat.lt_succ_self _) X
     · have e : a.bind name (P + k) = a.bind name M.next := by rw [h.next]
@@ -130,7 +130,7 @@ theorem alloc_u64 {n : Nat} (hnk : n ≤ k) {a : Act} {x : String} {lv : LocalVa
   obtain ⟨name, src, ty, al, ea, loc, ar, nr⟩ := lv
   simp only at hlt hla
   subst hlt hla
-  refine ⟨_, h.alloc hnk (o := .unit) (rl := regLikeIn a.body ⟨name, src, u64, 8, ea, loc, ar, nr⟩), fun xs a'' m'' bs hal => ?_⟩
+  refine ⟨_, h.alloc hnk (ty := Linked.declTy ⟨T, us, pr⟩ a.unit u64) (o := .unit) (rl := regLikeIn a.body ⟨name, src, u64, 8, ea, loc, ar, nr⟩), fun xs a'' m'' bs hal => ?_⟩
   have e : P + k = M.next := h.next.symm
   rw [e] at hal ⊢
   exact .cons hlv rfl h.room hal
@@ -195,7 +195,7 @@ scopes, is well formed, closed if the entry memory `m` was, records
 constraints about allocated blocks only (`ConsBelow`), and agrees with
 `m` (`Agree`). -/
 def SipPost (m : Mem) (a : Act) (stk : List Frame) (x : Int) (st : VerifiedCC.C.State) : Prop :=
-  ∃ (k : Cont) (a₁ : Act) (M : Mem), st = .ret (.int x) k a₁ stk M ∧ a₁.fn = a.fn ∧ a₁.unit = a.unit ∧
+  ∃ (k : Cont) (a₁ : Act) (M : Mem), st = .ret (.int x) k a₁ stk M ∧ a₁.fn = a.fn ∧ a₁.unit = a.unit ∧ a₁.resDest = a.resDest ∧
     MInv (M.freeAll k.scopes) ∧ (m.EnvClosed → (M.freeAll k.scopes).EnvClosed) ∧ ConsBelow (M.freeAll k.scopes) ∧
     Agree m (M.freeAll k.scopes)
 
@@ -285,7 +285,7 @@ theorem sip_body (us : List Ast.Program) (pr : Nat → VerifiedCC.C.Profile) (E 
     ((pv_retE ha h0 h1 h2 h3 (hS.val 3 (by omega)) (hS.val 4 (by omega)) (hS.val 5 (by omega))
       (hS.val 6 (by omega)) _ _ _ _ _ _ _ _ _ _ _).trans ?_) (.done ?_))
   · rfl
-  · refine ⟨_, _, _, rfl, by rw [← hA]; rfl, by rw [← hA]; rfl, ?_⟩
+  · refine ⟨_, _, _, rfl, by rw [← hA]; rfl, by rw [← hA]; rfl, by rw [← hA]; rfl, ?_⟩
     exact hS.final8 hw hcb
 
 end LffiBridge.Examples.SipHash

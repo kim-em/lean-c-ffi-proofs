@@ -610,7 +610,7 @@ is, not how much of it remains.
        the bridge first built against (00d3b2ff), `EnvSpec.topLevel` saw
        no memory, so it could not restrict the called symbols or check
        `Pre`. Compiler #237's memory-aware contracts give `topLevel` the
-       shared view, and the bridge's pin (16bdb343) has them. The view
+       shared view, and the bridge's pin (ba49515d) has them. The view
        alone does not name the callee (`Block.shKind` erases a function
        block's name and unit, and a first call has no history), so the
        gate also needs a resolved symbol-to-address map to select the
@@ -656,16 +656,15 @@ is, not how much of it remains.
      definition's body changes, not the bindings' statements.
   5. **Where it lives** (compiler #728). The definitions belong to the C
      package, `c`. They are drafted in `bridge/`, a standalone project
-     against compiler 16bdb343, and so against its frontend pin 9d5795b.
-     Compiler #728 (closed) moved the compiler's frontend past `c`'s
-     85c8b06; they move into `c` once `c` pins the compiler's frontend
-     (at the compiler's next bump, to a467f1b), since `c` must have one
+     against compiler ba49515d, and so against its frontend pin a467f1b8
+     (compiler #978), which `c` now pins too, since `c` must have one
      frontend before it requires the compiler (*Language and
-     dependencies*). The
+     dependencies*); they move into `c` next. The
      `WellTyped` conjunct is the frontend's `Check.WellTyped`, which
-     differs between the two pins (lean-c-frontend #371's scoping and
-     #377's `alloca` builtins are in 9d5795b, not 85c8b06), so it is
-     rechecked when `c` moves. Each `<stdint.h>` fixture unit proves it
+     differed between the two earlier pins (lean-c-frontend #371's
+     scoping and #377's `alloca` builtins were in the compiler's 9d5795b,
+     not `c`'s 85c8b06); with one pin it is rechecked against `c`'s units
+     when they move. Each `<stdint.h>` fixture unit proves it
      with one `decide +kernel` of the frontend's checker, in at most 4 s
      of kernel time (0.4 s for `lffi_xor`, 0.9 s for FNV-1a, 3.7 s for
      SipHash-1-3). The bridge's `lean.h` units (FNV-1a and SipHash-1-3
@@ -1117,7 +1116,7 @@ Phases are those of the four-repository plan, shared with
      every inline body `lean.h` defines needed more intake support at
      compiler 00d3b2ff (`lean_float_array_cptr` returns `double *`, and
      string-literal bodies such as `lean_version_get_special_desc`). At
-     compiler 16bdb343 (the bridge's pin) the intake has the floats
+     compiler ba49515d (the bridge's pin) the intake has the floats
      slice with `double *` results (compiler #927) and accepts supported
      string literals (`checkStrings`); whether `lean.h`'s actual bodies
      pass, and the full-header test, are not rechecked yet. The builtins branch is pinned instead only once

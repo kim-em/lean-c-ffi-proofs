@@ -58,8 +58,8 @@ theorem decode_unique {m₂ vs} (h : OfAbiList LXi.target (LXi.comps 0) (LXi.enu
       exact ⟨rfl, rfl⟩
 
 /-- `x`'s cell (block 1, 8 bytes) can be placed at 128. -/
-theorem consistent :
-    Mem.Consistent (m0.alloc 8 8 [] (.object true)).1 (fun b => if b = 0 then 64 else 128) := by
+theorem consistent {ty : DeclTy} :
+    Mem.Consistent (m0.alloc 8 8 ty [] (.object true) .unit false).1 (fun b => if b = 0 then 64 else 128) := by
   refine ⟨fun b blk hb => ?_, fun b b' blk blk' hne hb hb' _ _ => ?_, by simp [Mem.alloc, Mem.update, fnMem, mem1]⟩
   · by_cases h0 : b = 0
     · subst h0; simp [Mem.alloc, Mem.update, fnMem, mem1] at hb; subst hb; simp [blk0, Block.Fits, Mem.addrBound]
@@ -92,10 +92,11 @@ theorem bind : ∃ a' m₃ bs, BindParams LXi (Act.start 0 dXi bXi) m0 bXi.param
     (.mk (.blk rfl rfl rfl (by decide) (SemTestsVarargs.aligned_of rfl (by decide) (by decide))) rfl rfl) .nil⟩
 
 theorem admits : CallAdmits LXi EXi m0 64 [.mk 64 0] [] := by
-  intro u d body m₁ m₂ vs ht _ hops ha
+  intro u d body m₁ m₂ vs dest ht _ hops ha
   cases hops
   obtain ⟨rfl, rfl, rfl⟩ := fn_target hdef ht
-  obtain ⟨rfl, rfl⟩ := decode_unique ha
+  obtain ⟨hd, rfl⟩ := ha.scalar_of_retInMem rfl
+  obtain ⟨rfl, rfl⟩ := decode_unique hd
   exact bind
 
 /-- A finite run of an `Exec` proof: every execution reaches `Q`, so one
@@ -117,7 +118,7 @@ theorem runs : ∃ sn c, Star (openLTS LXi EXi) (.wait [] m0, [])
   have h1 : (openLTS LXi EXi).step (.wait [] m0, []) (some (.callIn 64 [.mk 64 0] [] 0 0))
       (.stmt bXi.body (.endBlock bs .stop) a' (recordEv [] (.callIn 64 [.mk 64 0] [] 0 0)) m₃,
         [.callIn 64 [.mk 64 0] [] 0 0]) :=
-    ⟨Step.callIn trivial ⟨0, _, "lffi_xor", rfl, rfl, rfl, rfl, rfl, hdef, rfl⟩ (by decide +kernel) .nil decode rfl hb
+    ⟨Step.callIn trivial ⟨0, _, "lffi_xor", rfl, rfl, rfl, rfl, rfl, hdef, rfl⟩ (by decide +kernel) .nil (.scalar rfl decode) rfl hb
       (Mem.not_envMeets_zero _ _), rfl⟩
   obtain ⟨w, hw, hE⟩ := xor_body "src/lffi_xor.c" 2195 _ _ EXi dXi [] [] 64 [.mk 64 0] [] 0 0 m0 m0 [.int 0] a' m₃ bs
     decode hb
@@ -125,10 +126,10 @@ theorem runs : ∃ sn c, Star (openLTS LXi EXi) (.wait [] m0, [])
   subst hw
   obtain ⟨s₂, ⟨x, k, rfl, hk, hx⟩, h2⟩ := exec_star hE
   have hf : RetFacts LXi a' 8 := by
-    obtain ⟨hfn, -⟩ := bindParams_act hb
+    obtain ⟨hfn, -, hrd⟩ := bindParams_act hb
     unfold RetFacts
-    rw [hfn]
-    exact ⟨xor_not_noreturn _ _ dXi rfl rfl hdecls, .ulong, rfl, rfl⟩
+    rw [hfn, hrd]
+    exact ⟨rfl, xor_not_noreturn _ _ dXi rfl rfl hdecls, .ulong, rfl, rfl⟩
   obtain ⟨hw₃, hc₃⟩ := bindParams_freeAll hb (fnMem_minv _) (fnMem_closed _)
   rw [← hk] at hw₃ hc₃
   have hs : CallerStack (recordEv [] (.callIn 64 [.mk 64 0] [] 0 0)) := CallIn.callerStack_recordEv (stk := []) trivial _

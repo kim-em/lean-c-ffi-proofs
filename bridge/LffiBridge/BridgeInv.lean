@@ -18,9 +18,9 @@ only closure is itself, `retOK_of_envClosed`) and satisfies `Inv`.
 
 Why an `Inv` at all: under the baseline invariant `EnvClosed` alone
 (`CImplements`), a body that declares a local has no proof at lvcc
-16bdb343: entering the local's block is undefined unless the
+ba49515d: entering the local's block is undefined unless the
 memory after the allocation has a consistent placement (`AllocLocals`,
-`Step.blockUB`, VerifiedCCSpec/C/Step.lean:600, 1454), and an
+`Step.blockUB`, VerifiedCCSpec/C/Step.lean:600, 1500), and an
 arbitrary entry memory (`MInv`, `EnvClosed`) can record a placement
 constraint (`Mem.constraints`) on the block the local will get that no
 placement meets once it is allocated; `CallInTotal.safe` excuses only
@@ -41,14 +41,14 @@ to `stk`, in an activation of the function of `a` (blocks bind their
 locals in it) of its unit, whose freed memory is well formed, closed, satisfies
 `Inv`, and meets `P` at the result. -/
 def RetIn (Inv : Mem → Prop) (a : Act) (stk : List Frame) (n : Nat) (P : AbiVal → Mem → Prop) (st : State) : Prop :=
-  ∃ (x : Int) (k : Cont) (a₁ : Act) (m : Mem), st = .ret (.int x) k a₁ stk m ∧ a₁.fn = a.fn ∧ a₁.unit = a.unit ∧
+  ∃ (x : Int) (k : Cont) (a₁ : Act) (m : Mem), st = .ret (.int x) k a₁ stk m ∧ a₁.fn = a.fn ∧ a₁.unit = a.unit ∧ a₁.resDest = a.resDest ∧
     MInv (m.freeAll k.scopes) ∧ (m.freeAll k.scopes).EnvClosed ∧ Inv (m.freeAll k.scopes) ∧
     P (abiInt n x) (m.freeAll k.scopes)
 
 theorem RetIn.retOK {Inv : Mem → Prop} {a : Act} {stk : List Frame} {n : Nat} {P : AbiVal → Mem → Prop} {st : State}
     (h : RetIn Inv a stk n P st) : RetOK a stk n (fun r mf => P r mf ∧ Inv mf) st := by
-  obtain ⟨x, k, a₁, m, he, hfn, -, hw, hc, hi, hp⟩ := h
-  exact retOK_of_envClosed he hfn hw hc ⟨hp, hi⟩
+  obtain ⟨x, k, a₁, m, he, hfn, -, hrd, hw, hc, hi, hp⟩ := h
+  exact retOK_of_envClosed he ⟨hfn, hrd⟩ hw hc ⟨hp, hi⟩
 
 /-- **What the examples prove of a body, relative to `Inv`**: lvcc's
 `BodyOKWith Inv Inv`, with `RetIn Inv` for its return condition, from

@@ -7,7 +7,7 @@ Released under the Apache License 2.0; see LICENSE and NOTICE.
 copy `c/src/fnv1a_stdint.c` of the fixture `c/csrc/src/fnv1a.c`)
 implements `fnv1aWord` for a Lean caller, relative to the invariant
 `ConsBelow` (`LffiBridge/BridgeInv.lean`: without it the statement is
-false at lvcc 16bdb343, since an entry memory may leave the locals no
+false at lvcc ba49515d, since an entry memory may leave the locals no
 room).
 -/
 import LffiBridge.Examples.Fnv1aBody
@@ -50,12 +50,12 @@ theorem fnv_impl_at {u : Nat} (us : List Ast.Program) (pr : Nat → VerifiedCC.C
     (hdefs : Linked.funDefs ⟨T, us, pr⟩ fSym = [(u, d, (fBody ps))]) :
     CImplementsFrom ⟨T, us, pr⟩ E (fun m => m.EnvClosed ∧ ConsBelow m) fSym spec := by
   refine LffiBridge.cImplementsFrom_of_exec (u := u) (body := (fBody ps)) (n := 8) hdefs rfl
-    ⟨fnv_not_noreturn us pr d hsym hnoret hdecls, .ulong, by simp only [Act.start, hty]; rfl, rfl⟩ ?_ (fun _ h => h)
+    ⟨rfl, fnv_not_noreturn us pr d hsym hnoret hdecls, .ulong, by simp only [Act.start, hty]; rfl, rfl⟩ ?_ (fun _ h => h)
   intro stk m log fa args ops lo top m₁ m₂ vs a' m₃ bs _ hw hc hcb _ hpre hd hb
   obtain ⟨w, rfl, hE⟩ := fnv_body us pr E d stk log fa args ops lo top m₁ m₂ vs a' m₃ bs hw hcb hd hb
   refine hE.mono ?_
-  rintro _ ⟨k, a₁, M, rfl, hfn, hun, hwF, hcF, hcbF, -⟩
-  exact ⟨_, k, a₁, M, rfl, hfn, hun, hwF, hcF hc, hcbF, fun _ _ => by
+  rintro _ ⟨k, a₁, M, rfl, hfn, hun, hrd, hwF, hcF, hcbF, -⟩
+  exact ⟨_, k, a₁, M, rfl, hfn, hun, hrd, hwF, hcF hc, hcbF, fun _ _ => by
     rw [abiInt_u64]; exact hpost _ w hpre rfl _ _⟩
 
 /-- `fnv_impl_at`, relative to `ConsBelowFn` (`LffiBridge/Logic/FnBlocks.lean`):
@@ -69,12 +69,12 @@ theorem fnv_impl_at_fn {u : Nat} (us : List Ast.Program) (pr : Nat → VerifiedC
     (hdefs : Linked.funDefs ⟨T, us, pr⟩ fSym = [(u, d, (fBody ps))]) :
     CImplementsFrom ⟨T, us, pr⟩ E (fun m => m.EnvClosed ∧ ConsBelowFn ⟨T, us, pr⟩ m) fSym spec := by
   refine LffiBridge.cImplementsFrom_of_exec (u := u) (body := (fBody ps)) (n := 8) hdefs rfl
-    ⟨fnv_not_noreturn us pr d hsym hnoret hdecls, .ulong, by simp only [Act.start, hty]; rfl, rfl⟩ ?_ (fun _ h => h)
+    ⟨rfl, fnv_not_noreturn us pr d hsym hnoret hdecls, .ulong, by simp only [Act.start, hty]; rfl, rfl⟩ ?_ (fun _ h => h)
   intro stk m log fa args ops lo top m₁ m₂ vs a' m₃ bs _ hw hc hcb _ hpre hd hb
   obtain ⟨w, rfl, hE⟩ := fnv_body us pr E d stk log fa args ops lo top m₁ m₂ vs a' m₃ bs hw hcb.1 hd hb
   refine hE.mono ?_
-  rintro _ ⟨k, a₁, M, rfl, hfn, hun, hwF, hcF, hcbF, hag⟩
-  exact ⟨_, k, a₁, M, rfl, hfn, hun, hwF, hcF hc, ⟨hcbF, hcb.2.agree hw hag⟩, fun _ _ => by
+  rintro _ ⟨k, a₁, M, rfl, hfn, hun, hrd, hwF, hcF, hcbF, hag⟩
+  exact ⟨_, k, a₁, M, rfl, hfn, hun, hrd, hwF, hcF hc, ⟨hcbF, hcb.2.agree hw hag⟩, fun _ _ => by
     rw [abiInt_u64]; exact hpost _ w hpre rfl _ _⟩
 
 end LffiBridge.Examples.Fnv1a
