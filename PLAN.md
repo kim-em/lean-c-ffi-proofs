@@ -1041,8 +1041,10 @@ milestone named.
   milestone 16 (`include_c`, the header lock, and #213's support for the
   toolchain's Clang headers). #200's occurrence-keyed `systemFiles`
   gates the scalar proofs (the `FrozenUnits` slice witness, at both
-  levels); milestone 1's form takes the compiler's `SystemFiles.intake`
-  (*The statement*, item 2); its `elaboratePinned` serves the compiler's pinned-source
+  levels), except milestone 1's form, which takes the compiler's
+  frozen-unit `SystemFiles.intake` as it is, not yet occurrence-aware
+  (*The statement*, item 2), so occurrence-aware intake does not block
+  moving milestone 1's proofs into `c`; its `elaboratePinned` serves the compiler's pinned-source
   replay, which only the `lvcc` level needs. The
   rest also wait on the C-level part of compiler milestone 14
   (`CImplements`, `CallInTotal` and `c_exec`, which
