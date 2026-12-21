@@ -113,7 +113,7 @@ None yet.
     locator, and #270, the
     kernel-friendly `WellTyped` checker and its compositional entry,
     with #255, kernel reduction of frozen ASTs, and #254, roots files),
-    with the same `hardwarefloat` revision as the compiler (cc7213ac).
+    with the same `hardwarefloat` revision as the compiler (c992de6c).
     The pins are now equal, as PLAN.md requires before `c` requires the
     compiler. The move kept the header records: all three replay with
     no re-record.

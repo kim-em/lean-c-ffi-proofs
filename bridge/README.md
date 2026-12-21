@@ -331,7 +331,8 @@ is ignored) and `c/lean.records/fnv1a.c.json` freeze the fixture
 unchanged, with `<lean/lean.h>`. It has 1504 functions (628 of them the
 headers' `static inline` bodies), 876 after intake, 59 system files
 (1531, 650 and 882 under the earlier header profile, without
-`minimalMath`, where the intake measurements below were taken).
+`minimalMath`, where the 124 s measurement below was taken; the later
+timings are of the current unit).
 Lvcc's `Slice.intake` looped over the unit with `Array.filter` and
 `Array.foldl`, which the kernel reduces in quadratic time (it reads
 element `i` of an array by walking `i` list cells): its intake check,
