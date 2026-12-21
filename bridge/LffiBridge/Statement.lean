@@ -7,6 +7,7 @@ import LeanCFrontendEmbed
 import LeanCFrontend.Check.WellTyped
 import VerifiedCCSpec.Correctness
 import VerifiedCCSpec.Frontend.Slice
+import VerifiedCCSpec.Frontend.SystemFiles
 import VerifiedCCSpec.C.CallSpec
 import LffiBridge.KernelIntake
 
@@ -21,8 +22,8 @@ LeanCImplements units sym (LeanFnSpec.of sig f)
 ```
 
 It is written as it will go into the `c` package, which now pins
-lean-verified-c-compiler's frontend (a467f1b8); until it moves it lives
-in `bridge/`, which builds against lvcc ba49515d.
+lean-verified-c-compiler's frontend (650ee909); until it moves it lives
+in `bridge/`, which builds against lvcc 4f01568c.
 
 * `LeanTy`, `LeanSig`: the scalar ABI signatures of milestone 1 (`UInt8`,
   `UInt16`, `UInt32`, `UInt64`, `USize`, `Bool`, `Float`), each read
@@ -387,11 +388,18 @@ Its error is lenient in one direction only: a user header that a unit
 includes with `<…>` through a user search root is taken as a system
 header, so intake prunes its unused internal-linkage definitions instead
 of rejecting them. A system header reached only by `"…"` is taken as a
-user one, which can only add rejections. -/
+user one, which can only add rejections.
+
+Each path is given by the name the unit's locations use for it
+(`VerifiedCC.Frontend.SystemFiles.presumedName`): the frontend's own
+headers, found under `frontend/`, are named in `<cfrontend-include>/`
+(lean-c-frontend #290); every other path is its own name. -/
 def systemFiles (r : Pinned.Record) : List String :=
   r.events.toList.filterMap fun
     | .query (.find op _ false _ _ (some f)) =>
-      if (op == "#include" || op == "#include_next" || op == "#import") && f != r.main then some f else none
+      if (op == "#include" || op == "#include_next" || op == "#import") && f != r.main then
+        some (VerifiedCC.Frontend.SystemFiles.presumedName f)
+      else none
     | _ => none
 
 /-- The slice intake of a frozen unit: the post-intake program and the
@@ -456,7 +464,7 @@ def LeanCImplements (units : List Embed.Included) (sym : String) (spec : LeanFnS
 with `C.CImplementsFrom` under `Mem.EnvClosed ∧ Inv` for `C.CImplements`
 (under `Mem.EnvClosed`): the call is covered from entries whose memory
 after the call's operations also satisfies `Inv`, and it re-establishes
-`Inv`. For a body that declares locals at lvcc ba49515d, `Inv` must
+`Inv`. For a body that declares locals at lvcc 4f01568c, `Inv` must
 give the locals room (`LffiBridge/BridgeInv.lean`). -/
 def LeanCImplementsFrom (Inv : VerifiedCC.C.Mem → Prop) (units : List Embed.Included) (sym : String)
     (spec : LeanFnSpec) : Prop :=

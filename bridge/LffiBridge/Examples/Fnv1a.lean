@@ -77,46 +77,46 @@ def ullong : QualType := .mk (.int .ullong) {} none
 def tInt : QualType := .mk (.int .int) {} none
 
 def var (x : String) (t : QualType) (p : SrcPos) : Expr := .mk (.var (.local x)) t .lvalue p
-def rd (x : String) (t : QualType) (p : SrcPos) : Expr := .mk (.conv .lvalue (var x t p) false false) t .rvalue p
+def rd (x : String) (t : QualType) (p : SrcPos) : Expr := .mk (.conv .lvalue (var x t p) false false []) t .rvalue p
 
-def lvW : LocalVar := { name := "w", source := "w", type := u64, align := 8, loc := ps 14 35 2240 }
-def lvH : LocalVar := { name := "h", source := "h", type := u64, align := 8, loc := ps 15 12 2256 }
-def lvI : LocalVar := { name := "i", source := "i", type := tInt, align := 4, loc := ps 16 12 2294 }
+def lvW : LocalVar := { name := "w", source := "w", type := u64, align := 8, loc := ps 14 35 34 }
+def lvH : LocalVar := { name := "h", source := "h", type := u64, align := 8, loc := ps 15 12 50 }
+def lvI : LocalVar := { name := "i", source := "i", type := tInt, align := 4, loc := ps 16 12 88 }
 
 /-- `0xcbf29ce484222325ULL`, converted to `uint64_t`. -/
 def initH : Expr :=
-  .mk (.conv .assign (.mk (.intConst 14695981039346656037) ullong .rvalue (ps 15 16 2260)) false false) ulong .rvalue
-    (ps 15 16 2260)
-def initI : Expr := .mk (.intConst 0) tInt .rvalue (ps 16 16 2298)
+  .mk (.conv .assign (.mk (.intConst 14695981039346656037) ullong .rvalue (ps 15 16 54)) false false []) ulong .rvalue
+    (ps 15 16 54)
+def initI : Expr := .mk (.intConst 0) tInt .rvalue (ps 16 16 92)
 /-- `i < 8`. -/
 def condE : Expr :=
-  .mk (.cmp .lt (.signed 32) (rd "i" tInt (ps 16 19 2301)) (.mk (.intConst 8) tInt .rvalue (ps 16 23 2305)) false) tInt
-    .rvalue (ps 16 21 2303)
+  .mk (.cmp .lt (.signed 32) (rd "i" tInt (ps 16 19 95)) (.mk (.intConst 8) tInt .rvalue (ps 16 23 99)) false) tInt
+    .rvalue (ps 16 21 97)
 /-- `i++`. -/
-def incI : Expr := .mk (.incDec false true (var "i" tInt (ps 16 26 2308)) (.signed 32) tInt false) tInt .rvalue (ps 16 27 2309)
+def incI : Expr := .mk (.incDec false true (var "i" tInt (ps 16 26 102)) (.signed 32) tInt false) tInt .rvalue (ps 16 27 103)
 /-- `8 * i`. -/
 def mulIE : Expr :=
-  .mk (.arith .mul (.signed 32) (.mk (.intConst 8) tInt .rvalue (ps 17 17 2331)) (rd "i" tInt (ps 17 21 2335)) false)
-    tInt .rvalue (ps 17 19 2333)
+  .mk (.arith .mul (.signed 32) (.mk (.intConst 8) tInt .rvalue (ps 17 17 125)) (rd "i" tInt (ps 17 21 129)) false)
+    tInt .rvalue (ps 17 19 127)
 /-- `w >> (8 * i)`. -/
-def shiftE : Expr := .mk (.arith .shr (.unsigned 64) (rd "w" u64 (ps 17 11 2325)) (mulIE ps) false) u64 .rvalue (ps 17 13 2327)
+def shiftE : Expr := .mk (.arith .shr (.unsigned 64) (rd "w" u64 (ps 17 11 119)) (mulIE ps) false) u64 .rvalue (ps 17 13 121)
 /-- `0xff`, converted to `uint64_t`. -/
 def c255E : Expr :=
-  .mk (.conv .usualArith (.mk (.intConst 255) tInt .rvalue (ps 17 27 2341)) false false) ulong .rvalue (ps 17 27 2341)
+  .mk (.conv .usualArith (.mk (.intConst 255) tInt .rvalue (ps 17 27 135)) false false []) ulong .rvalue (ps 17 27 135)
 /-- `(w >> (8 * i)) & 0xff`. -/
-def byteE : Expr := .mk (.arith .bitAnd (.unsigned 64) (shiftE ps) (c255E ps) false) ulong .rvalue (ps 17 25 2339)
+def byteE : Expr := .mk (.arith .bitAnd (.unsigned 64) (shiftE ps) (c255E ps) false) ulong .rvalue (ps 17 25 133)
 /-- `h ^= (w >> (8 * i)) & 0xff`. -/
 def xorE : Expr :=
-  .mk (.compoundAssign .bitXor (.unsigned 64) (var "h" u64 (ps 17 5 2319)) (byteE ps) ulong .usualArith .assign false) ulong
-    .rvalue (ps 17 7 2321)
+  .mk (.compoundAssign .bitXor (.unsigned 64) (var "h" u64 (ps 17 5 113)) (byteE ps) ulong .usualArith .assign false) ulong
+    .rvalue (ps 17 7 115)
 /-- `h *= 0x100000001b3ULL`. -/
 def mulE : Expr :=
-  .mk (.compoundAssign .mul (.unsigned 64) (var "h" u64 (ps 18 5 2351))
-    (.mk (.intConst 1099511628211) ullong .rvalue (ps 18 10 2356)) ullong .usualArith .assign false) ulong .rvalue
-    (ps 18 7 2353)
+  .mk (.compoundAssign .mul (.unsigned 64) (var "h" u64 (ps 18 5 145))
+    (.mk (.intConst 1099511628211) ullong .rvalue (ps 18 10 150)) ullong .usualArith .assign false) ulong .rvalue
+    (ps 18 7 147)
 def loopBody : Stmt := .block #[] #[.expr (xorE ps), .expr (mulE ps)]
 def loop : Stmt := .for (some (condE ps)) (some (incI ps)) (loopBody ps) (.decl #["i"])
-def retE : Expr := rd "h" u64 (ps 20 10 2387)
+def retE : Expr := rd "h" u64 (ps 20 10 181)
 def bodyStmt : Stmt :=
   .block #["h"] #[.init "h" #[.store #[] (initH ps)], .block #["i"] #[.init "i" #[.store #[] (initI ps)], (loop ps)], .ret (some (retE ps))]
 

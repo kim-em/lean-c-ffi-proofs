@@ -4,7 +4,7 @@ Released under the Apache License 2.0; see LICENSE and NOTICE.
 -/
 /-
 **An entry memory in which `lffi_siphash13`'s first call is undefined.**
-`CImplementsFrom` (lvcc ba49515d, VerifiedCCSpec/C/CallSpec.lean) covers
+`CImplementsFrom` (lvcc 4f01568c, VerifiedCCSpec/C/CallSpec.lean) covers
 calls in from every memory with `MInv`, `Mem.EnvClosed`, the invariant,
 `SymAddr` (a live, shared function block of the callee at the address
 called) and `CallAdmits`. None of these says where the units' *other*
@@ -102,13 +102,15 @@ theorem noFnMem_consBelow : ConsBelow noFnMem := fun _ hc => nomatch hc
 /-- `lffi_siphash13` can be called in at 4096. -/
 theorem noFnMem_callInTarget :
     ∃ d, CallInTarget (L := linkOf [SipHash.unit]) noFnMem 4096 0 d (fBody psStdint) :=
-  ⟨_, 1, fnBlk, "lffi_siphash13", rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  ⟨(intake SipHash.unit).1.functions[1]!, 1, fnBlk, "lffi_siphash13", by kernel_rfl, by kernel_rfl, by kernel_rfl,
+    by kernel_rfl, by kernel_rfl, by kernel_rfl, by kernel_rfl⟩
 
 /-- **`FnBlocks` fails**: `lffi_rotl`, defined in unit 0, resolves to
 block 0, which `noFnMem` lacks. -/
 theorem noFnMem_not_fnBlocks : ¬ FnBlocks (linkOf [SipHash.unit]) noFnMem := by
   intro h
-  obtain ⟨blk, hb, -⟩ := h 0 "lffi_rotl" 0 _ (rBody psStdint) rfl rfl
+  obtain ⟨blk, hb, -⟩ := h 0 "lffi_rotl" 0 (intake SipHash.unit).1.functions[0]! (rBody psStdint) (by kernel_rfl)
+    (by kernel_rfl)
   simp [noFnMem] at hb
 
 /-- Every memory that agrees with `noFnMem` lacks block 0. -/
@@ -129,7 +131,7 @@ theorem first_call_wrong {E : EnvSpec} {log : List Event} {a : Act} {c : ExprCon
         (.mk (.intConst n) tInt .rvalue p₅) rotlFT false ulong .rvalue p₆)) ty
         [kl, ready2 (.global "lffi_rotl" none) fnQT lv fnPtrQT lf (rdP x p₃ p₄) (.mk (.intConst n) tInt .rvalue p₅)
           rotlFT false ulong 0 v w fpa fpb]) c k a stk M) none .wrong := by
-  refine ⟨by simp only [refBlock, hu]; rfl, assignCall_wrong hl fun blk hb => ?_⟩
+  refine ⟨by simp only [refBlock, hu]; kernel_rfl, assignCall_wrong hl fun blk hb => ?_⟩
   rw [agree_no_fn hM] at hb
   cases hb
 
@@ -141,7 +143,7 @@ theorem noFnMem_summary :
       (∃ d, CallInTarget (L := linkOf [SipHash.unit]) noFnMem 4096 0 d (fBody psStdint)) ∧
       (linkOf [SipHash.unit]).resolve 0 "lffi_rotl" = some 0 ∧ noFnMem.blocks 0 = none ∧
       ¬ ConsBelowFn (linkOf [SipHash.unit]) noFnMem :=
-  ⟨noFnMem_minv, noFnMem_envClosed, noFnMem_consBelow, noFnMem_callInTarget, rfl, rfl,
+  ⟨noFnMem_minv, noFnMem_envClosed, noFnMem_consBelow, noFnMem_callInTarget, by kernel_rfl, rfl,
     fun h => noFnMem_not_fnBlocks h.2⟩
 
 end LffiBridge.Examples.NoFnBlock

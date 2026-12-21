@@ -66,7 +66,7 @@ theorem AsgCellL.red_val (h : AsgCellL X m lhs b n s al) {ty : QualType} {kl : R
   rw [hb] at hb''; cases hb''; cases hkl
   obtain ⟨rfl, rfl, rfl⟩ := store_cell_inv hcell hst
   refine ⟨rfl, rfl, ?_, ?_⟩
-  · simp [asgTouch, Chunk.size]
+  · simp [asgTouch, Chunk.size, MemberRepr, lvRepr]
   · simpa using hf
 
 theorem AsgCellL.red_node (h : AsgCellL X m lhs b n s al) {ty : QualType} {kl : RExpr} (hl : PE X m lhs kl)

@@ -18,7 +18,7 @@ only closure is itself, `retOK_of_envClosed`) and satisfies `Inv`.
 
 Why an `Inv` at all: under the baseline invariant `EnvClosed` alone
 (`CImplements`), a body that declares a local has no proof at lvcc
-ba49515d: entering the local's block is undefined unless the
+4f01568c: entering the local's block is undefined unless the
 memory after the allocation has a consistent placement (`AllocLocals`,
 `Step.blockUB`, VerifiedCCSpec/C/Step.lean:600, 1500), and an
 arbitrary entry memory (`MInv`, `EnvClosed`) can record a placement

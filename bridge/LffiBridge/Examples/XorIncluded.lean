@@ -47,6 +47,6 @@ whose body is `xBodyAt` at the file's positions. -/
 def dXc : FunctionDecl := prog.functions[0]!
 
 theorem lffi_xor_included_spec (E : EnvSpec) : CImplements LXc E xSym xorSpec :=
-  xor_spec_at "src/lffi_xor.c" 2195 [prog] _ E dXc rfl rfl rfl rfl rfl
+  xor_spec_at "src/lffi_xor.c" 0 [prog] _ E dXc rfl rfl rfl rfl rfl
 
 end LffiBridge.Examples.XorIncluded

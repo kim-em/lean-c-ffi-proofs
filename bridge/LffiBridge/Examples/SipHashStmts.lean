@@ -228,11 +228,11 @@ theorem st_initXor {x k : String} {c : Int} {C : UInt64} (hC : c = (C.toNat : In
     Exec ⟨T, us, pr⟩ E log Q (.stmt (initXor x k c p₀ p₁ p₂ p₃ p₄ p₅) kk a stk M) := by
   subst hC
   have hv : pureVal ⟨⟨T, us, pr⟩, a⟩ M (.mk (.conv .assign
-      (.mk (.arith .bitXor (.unsigned 64) (.mk (.conv .usualArith (rdP k p₀ p₁) false false) ullong .rvalue p₂)
-        (.mk (.intConst (C.toNat : Int)) ullong .rvalue p₃) false) ullong .rvalue p₄) false false) ulong .rvalue p₅) =
+      (.mk (.arith .bitXor (.unsigned 64) (.mk (.conv .usualArith (rdP k p₀ p₁) false false []) ullong .rvalue p₂)
+        (.mk (.intConst (C.toNat : Int)) ullong .rvalue p₃) false) ullong .rvalue p₄) false false []) ulong .rvalue p₅) =
       some (((V j) ^^^ C).toNat : Int) := by
     have h1 := pv_rdP (us := us) (pr := pr) ha hk (hM.val j hj) p₀ p₁
-    have h2 : pureVal ⟨⟨T, us, pr⟩, a⟩ M (.mk (.conv .usualArith (rdP k p₀ p₁) false false) ullong .rvalue p₂) =
+    have h2 : pureVal ⟨⟨T, us, pr⟩, a⟩ M (.mk (.conv .usualArith (rdP k p₀ p₁) false false []) ullong .rvalue p₂) =
         some ((V j).toNat : Int) := by
       show (if _ then _ else _) = _
       simp only [intConvKind, rdP, Ast.Expr.ty, intTy, u64, ullong]
@@ -254,14 +254,14 @@ theorem st_initB {n : Nat} {lv : LocalVar} {p₀ p₁ p₂ p₃ : SrcPos} (hM : 
     Exec ⟨T, us, pr⟩ E log Q (.stmt (initB p₀ p₁ p₂ p₃) kk a stk M) := by
   have hB : (((8 : UInt64) <<< 56).toNat : Int) = 576460752303423488 := by
     rw [UInt64.toNat_shiftLeft]; rfl
-  have h8 : pureVal ⟨⟨T, us, pr⟩, a⟩ M (.mk (.conv .cast (.mk (.intConst 8) tInt .rvalue p₀) true false) u64 .rvalue p₁) =
+  have h8 : pureVal ⟨⟨T, us, pr⟩, a⟩ M (.mk (.conv .cast (.mk (.intConst 8) tInt .rvalue p₀) true false []) u64 .rvalue p₁) =
       some 8 := by
     show (if _ then _ else _) = _
     simp only [intConvKind, Ast.Expr.ty, intTy, tInt, u64]
     show Option.map _ (some 8) = _
     rfl
   have hv : pureVal ⟨⟨T, us, pr⟩, a⟩ M (.mk (.arith .shl (.unsigned 64)
-      (.mk (.conv .cast (.mk (.intConst 8) tInt .rvalue p₀) true false) u64 .rvalue p₁)
+      (.mk (.conv .cast (.mk (.intConst 8) tInt .rvalue p₀) true false []) u64 .rvalue p₁)
       (.mk (.intConst 56) tInt .rvalue p₂) false) u64 .rvalue p₃) = some (((8 : UInt64) <<< 56).toNat : Int) := by
     rw [pureVal_arith' rfl rfl rfl h8 rfl, hB]
     simp only [intArith]; rw [ite_eq_right (by omega)]; rfl

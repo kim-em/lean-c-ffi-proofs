@@ -48,7 +48,7 @@ theorem lffi_xor_leanCImplements :
     rw [List.mem_singleton] at hu
     subst hu
     rfl
-  · exact xor_impl_at "src/lffi_xor.c" 2195 _ _ _ _ (fun ent w _ hargs mf tr => of_xor_post ent w hargs mf tr)
+  · exact xor_impl_at "src/lffi_xor.c" 0 _ _ _ _ (fun ent w _ hargs mf tr => of_xor_post ent w hargs mf tr)
       ((intake XorIncluded.unit).1.functions[0]!) rfl rfl rfl rfl rfl
 
 /-! ### The shape `verified_extern`'s decoder reads

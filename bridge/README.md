@@ -4,7 +4,7 @@ This project states milestone 1's `LeanCImplements` and proves it for
 scalar C functions from `VerifiedCCLogic` `Exec` proofs of their bodies,
 through lvcc's call-in bridge (`TrackerTheorems/Logic/CallIn.lean`,
 kim-em/lean-verified-c-compiler#729, drafted here and moved upstream in
-#884). It builds against lvcc at `ba49515d` on Lean `v4.38.0-rc1`.
+#884). It builds against lvcc at `4f01568c` on Lean `v4.38.0-rc1`.
 Everything is proved from the standard axioms only (`propext`,
 `Classical.choice`, `Quot.sound`). `Axioms.lean` prints them.
 
@@ -95,7 +95,7 @@ which read no return mask.
 
 A draft of milestone 1's `LeanCImplements` (PLAN.md, *The statement*;
 decision 18), in namespace `LeanFFI`, written as it will go into the `c`
-package, which now pins lvcc's frontend (a467f1b8, lvcc #978). It needs core's
+package, which now pins lvcc's frontend (650ee909, lvcc #1096). It needs core's
 scalar `LeanRepr` and `AbiVal`, so this project also requires
 `lean_object_model` (kim-em/lean-object-model) by git, where they live
 in namespace `LeanObjectModel`; the bridge defines
@@ -187,7 +187,9 @@ the details.
    one `decide +kernel` of the frontend's checker).
 2. **Intake.** System headers are classified by a filename set read
    from the record: files found by an angle-bracket `#include`,
-   `#include_next` or `#import`, other than the primary file. This
+   `#include_next` or `#import`, other than the primary file, each
+   under the name locations give it (lvcc's `presumedName`: the
+   frontend's own headers are named in `<cfrontend-include>/`). This
    stands in for the occurrence-keyed `systemFiles`, which lvcc #853
    (for #731) put in lvcc's specification but which takes the unit's
    manifest, which `Embed.Included` does not hold.
@@ -281,7 +283,7 @@ applies:
 
 ## Bodies with locals: the room obstruction (`BridgeInv.lean`, `Logic/Locals.lean`)
 
-At lvcc `ba49515d`, `CImplements` is not provable for any body that
+At lvcc `4f01568c`, `CImplements` is not provable for any body that
 declares a local: it quantifies over every `MInv`, `EnvClosed` memory
 (`CImplements` is `CImplementsFrom … Mem.EnvClosed`,
 VerifiedCCSpec/C/CallSpec.lean:496, 537). `MInv` (MInv.lean:31) does not

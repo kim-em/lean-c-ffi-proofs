@@ -4,7 +4,7 @@ Released under the Apache License 2.0; see LICENSE and NOTICE.
 -/
 /-
 **A well-formed, closed memory with room for a parameter but none for
-a local after it.** `CImplements` (lvcc ba49515d) covers calls from
+a local after it.** `CImplements` (lvcc 4f01568c) covers calls from
 every memory with `MInv` and `Mem.EnvClosed` (VerifiedCCSpec/C/CallSpec.lean,
 `CImplementsFrom`, `CImplements`). `MInv` (VerifiedCCSpec/C/MInv.lean)
 asks for a consistent placement, but does not bound the recorded

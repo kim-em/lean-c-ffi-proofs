@@ -109,8 +109,8 @@ def tInt : QualType := .mk (.int .int) {} none
 
 def var (x : String) (t : QualType) (p : SrcPos) : Expr := .mk (.var (.local x)) t .lvalue p
 /-- The read of the `uint64_t` variable `x`. -/
-def rdP (x : String) (p₁ p₂ : SrcPos) : Expr := .mk (.conv .lvalue (var x u64 p₁) false false) u64 .rvalue p₂
-def rdI (x : String) (p₁ p₂ : SrcPos) : Expr := .mk (.conv .lvalue (var x tInt p₁) false false) tInt .rvalue p₂
+def rdP (x : String) (p₁ p₂ : SrcPos) : Expr := .mk (.conv .lvalue (var x u64 p₁) false false []) u64 .rvalue p₂
+def rdI (x : String) (p₁ p₂ : SrcPos) : Expr := .mk (.conv .lvalue (var x tInt p₁) false false []) tInt .rvalue p₂
 
 /-- `lffi_rotl`'s type, `uint64_t (uint64_t, int)`. -/
 def rotlFT : FunType := .mk u64 [u64, tInt] false true
@@ -122,16 +122,16 @@ def fnPtrQT : QualType := .mk (.pointer fnQT) {} none
 /-- `(x << b) | (x >> (64 - b))`. -/
 def rotlE : Expr :=
   .mk (.arith .bitOr (.unsigned 64)
-    (.mk (.arith .shl (.unsigned 64) (rdP "x" (ps 16 56 2269) (ps 16 56 2269)) (rdI "b" (ps 16 61 2274) (ps 16 61 2274))
-      false) u64 .rvalue (ps 16 58 2271))
-    (.mk (.arith .shr (.unsigned 64) (rdP "x" (ps 16 67 2280) (ps 16 67 2280))
-      (.mk (.arith .sub (.signed 32) (.mk (.intConst 64) tInt .rvalue (ps 16 73 2286))
-        (rdI "b" (ps 16 78 2291) (ps 16 78 2291)) false) tInt .rvalue (ps 16 76 2289))
-      false) u64 .rvalue (ps 16 69 2282))
-    false) ulong .rvalue (ps 16 64 2277)
+    (.mk (.arith .shl (.unsigned 64) (rdP "x" (ps 16 56 55) (ps 16 56 55)) (rdI "b" (ps 16 61 60) (ps 16 61 60))
+      false) u64 .rvalue (ps 16 58 57))
+    (.mk (.arith .shr (.unsigned 64) (rdP "x" (ps 16 67 66) (ps 16 67 66))
+      (.mk (.arith .sub (.signed 32) (.mk (.intConst 64) tInt .rvalue (ps 16 73 72))
+        (rdI "b" (ps 16 78 77) (ps 16 78 77)) false) tInt .rvalue (ps 16 76 75))
+      false) u64 .rvalue (ps 16 69 68))
+    false) ulong .rvalue (ps 16 64 63)
 
-def lvX : LocalVar := { name := "x", source := "x", type := u64, align := 8, loc := ps 16 36 2249 }
-def lvB : LocalVar := { name := "b", source := "b", type := tInt, align := 4, loc := ps 16 43 2256 }
+def lvX : LocalVar := { name := "x", source := "x", type := u64, align := 8, loc := ps 16 36 35 }
+def lvB : LocalVar := { name := "b", source := "b", type := tInt, align := 4, loc := ps 16 43 42 }
 
 def rBody : FunctionBody :=
   { params := #[{ var := (lvX ps), incoming := u64, fenvAccess := false }, { var := (lvB ps), incoming := tInt, fenvAccess := false }],
@@ -144,13 +144,13 @@ def rSym : Sym := ⟨some 0, "lffi_rotl"⟩
 /-- `x = k ^ C` (a declaration's initialiser). -/
 def initXor (x k : String) (c : Int) (p₀ p₁ p₂ p₃ p₄ p₅ : SrcPos) : Stmt :=
   .init x #[.store #[] (.mk (.conv .assign
-    (.mk (.arith .bitXor (.unsigned 64) (.mk (.conv .usualArith (rdP k p₀ p₁) false false) ullong .rvalue p₂)
-      (.mk (.intConst c) ullong .rvalue p₃) false) ullong .rvalue p₄) false false) ulong .rvalue p₅)]
+    (.mk (.arith .bitXor (.unsigned 64) (.mk (.conv .usualArith (rdP k p₀ p₁) false false []) ullong .rvalue p₂)
+      (.mk (.intConst c) ullong .rvalue p₃) false) ullong .rvalue p₄) false false []) ulong .rvalue p₅)]
 
 /-- `b = (uint64_t)8 << 56`. -/
 def initB (p₀ p₁ p₂ p₃ : SrcPos) : Stmt :=
   .init "b" #[.store #[] (.mk (.arith .shl (.unsigned 64)
-    (.mk (.conv .cast (.mk (.intConst 8) tInt .rvalue p₀) true false) u64 .rvalue p₁)
+    (.mk (.conv .cast (.mk (.intConst 8) tInt .rvalue p₀) true false []) u64 .rvalue p₁)
     (.mk (.intConst 56) tInt .rvalue p₂) false) u64 .rvalue p₃)]
 
 /-- `x op= y`. -/
@@ -161,12 +161,12 @@ def cmpV (o : ArithOp) (x y : String) (p₀ p₁ p₂ p₃ : SrcPos) : Stmt :=
 /-- `v2 ^= 0xff`. -/
 def cmpFF (p₀ p₁ p₂ p₃ : SrcPos) : Stmt :=
   .expr (.mk (.compoundAssign .bitXor (.unsigned 64) (var "v2" u64 p₀)
-    (.mk (.conv .usualArith (.mk (.intConst 255) tInt .rvalue p₁) false false) ulong .rvalue p₂) ulong .usualArith
+    (.mk (.conv .usualArith (.mk (.intConst 255) tInt .rvalue p₁) false false []) ulong .rvalue p₂) ulong .usualArith
     .assign false) ulong .rvalue p₃)
 
 /-- The designator `lffi_rotl`, decayed. -/
 def rotlD (p₁ p₂ : SrcPos) : Expr :=
-  .mk (.conv .functionDecay (.mk (.var (.global "lffi_rotl" none)) fnQT .lvalue p₁) false false) fnPtrQT .rvalue p₂
+  .mk (.conv .functionDecay (.mk (.var (.global "lffi_rotl" none)) fnQT .lvalue p₁) false false []) fnPtrQT .rvalue p₂
 
 /-- The call `lffi_rotl(x, n)`. -/
 def rotlCall (x : String) (n : Int) (p₁ p₂ p₃ p₄ p₅ p₆ : SrcPos) : Expr :=
@@ -208,11 +208,11 @@ def retS (p₀ p₁ p₂ p₃ p₄ p₅ p₆ p₇ p₈ p₉ p₁₀ : SrcPos) : 
 
 /-- The positions of the five `LFFI_SIPROUND` expansions, in the order `roundS` takes them. -/
 def rposs : List (List SrcPos) := [
-  [ps 32 12 2618, ps 32 12 2624, ps 32 12 2624, ps 32 12 2621, ps 32 12 2628, ps 32 12 2633, ps 32 12 2633, ps 32 12 2643, ps 32 12 2643, ps 32 12 2647, ps 32 12 2642, ps 32 12 2631, ps 32 12 2652, ps 32 12 2658, ps 32 12 2658, ps 32 12 2655, ps 32 12 2662, ps 32 12 2667, ps 32 12 2667, ps 32 12 2677, ps 32 12 2677, ps 32 12 2681, ps 32 12 2676, ps 32 12 2665, ps 32 12 2686, ps 32 12 2692, ps 32 12 2692, ps 32 12 2689, ps 32 12 2696, ps 32 12 2701, ps 32 12 2701, ps 32 12 2711, ps 32 12 2711, ps 32 12 2715, ps 32 12 2710, ps 32 12 2699, ps 32 12 2720, ps 32 12 2726, ps 32 12 2726, ps 32 12 2723, ps 32 12 2730, ps 32 12 2736, ps 32 12 2736, ps 32 12 2733, ps 32 12 2740, ps 32 12 2745, ps 32 12 2745, ps 32 12 2755, ps 32 12 2755, ps 32 12 2759, ps 32 12 2754, ps 32 12 2743, ps 32 12 2764, ps 32 12 2770, ps 32 12 2770, ps 32 12 2767, ps 32 12 2774, ps 32 12 2780, ps 32 12 2780, ps 32 12 2777, ps 32 12 2784, ps 32 12 2789, ps 32 12 2789, ps 32 12 2799, ps 32 12 2799, ps 32 12 2803, ps 32 12 2798, ps 32 12 2787, ps 32 12 2808, ps 32 12 2814, ps 32 12 2814, ps 32 12 2811, ps 32 12 2818, ps 32 12 2823, ps 32 12 2823, ps 32 12 2833, ps 32 12 2833, ps 32 12 2837, ps 32 12 2832, ps 32 12 2821, ps 32 12 2851],
-  [ps 33 12 2880, ps 33 12 2886, ps 33 12 2886, ps 33 12 2883, ps 33 12 2890, ps 33 12 2895, ps 33 12 2895, ps 33 12 2905, ps 33 12 2905, ps 33 12 2909, ps 33 12 2904, ps 33 12 2893, ps 33 12 2914, ps 33 12 2920, ps 33 12 2920, ps 33 12 2917, ps 33 12 2924, ps 33 12 2929, ps 33 12 2929, ps 33 12 2939, ps 33 12 2939, ps 33 12 2943, ps 33 12 2938, ps 33 12 2927, ps 33 12 2948, ps 33 12 2954, ps 33 12 2954, ps 33 12 2951, ps 33 12 2958, ps 33 12 2963, ps 33 12 2963, ps 33 12 2973, ps 33 12 2973, ps 33 12 2977, ps 33 12 2972, ps 33 12 2961, ps 33 12 2982, ps 33 12 2988, ps 33 12 2988, ps 33 12 2985, ps 33 12 2992, ps 33 12 2998, ps 33 12 2998, ps 33 12 2995, ps 33 12 3002, ps 33 12 3007, ps 33 12 3007, ps 33 12 3017, ps 33 12 3017, ps 33 12 3021, ps 33 12 3016, ps 33 12 3005, ps 33 12 3026, ps 33 12 3032, ps 33 12 3032, ps 33 12 3029, ps 33 12 3036, ps 33 12 3042, ps 33 12 3042, ps 33 12 3039, ps 33 12 3046, ps 33 12 3051, ps 33 12 3051, ps 33 12 3061, ps 33 12 3061, ps 33 12 3065, ps 33 12 3060, ps 33 12 3049, ps 33 12 3070, ps 33 12 3076, ps 33 12 3076, ps 33 12 3073, ps 33 12 3080, ps 33 12 3085, ps 33 12 3085, ps 33 12 3095, ps 33 12 3095, ps 33 12 3099, ps 33 12 3094, ps 33 12 3083, ps 33 12 3113],
-  [ps 35 3 3147, ps 35 3 3153, ps 35 3 3153, ps 35 3 3150, ps 35 3 3157, ps 35 3 3162, ps 35 3 3162, ps 35 3 3172, ps 35 3 3172, ps 35 3 3176, ps 35 3 3171, ps 35 3 3160, ps 35 3 3181, ps 35 3 3187, ps 35 3 3187, ps 35 3 3184, ps 35 3 3191, ps 35 3 3196, ps 35 3 3196, ps 35 3 3206, ps 35 3 3206, ps 35 3 3210, ps 35 3 3205, ps 35 3 3194, ps 35 3 3215, ps 35 3 3221, ps 35 3 3221, ps 35 3 3218, ps 35 3 3225, ps 35 3 3230, ps 35 3 3230, ps 35 3 3240, ps 35 3 3240, ps 35 3 3244, ps 35 3 3239, ps 35 3 3228, ps 35 3 3249, ps 35 3 3255, ps 35 3 3255, ps 35 3 3252, ps 35 3 3259, ps 35 3 3265, ps 35 3 3265, ps 35 3 3262, ps 35 3 3269, ps 35 3 3274, ps 35 3 3274, ps 35 3 3284, ps 35 3 3284, ps 35 3 3288, ps 35 3 3283, ps 35 3 3272, ps 35 3 3293, ps 35 3 3299, ps 35 3 3299, ps 35 3 3296, ps 35 3 3303, ps 35 3 3309, ps 35 3 3309, ps 35 3 3306, ps 35 3 3313, ps 35 3 3318, ps 35 3 3318, ps 35 3 3328, ps 35 3 3328, ps 35 3 3332, ps 35 3 3327, ps 35 3 3316, ps 35 3 3337, ps 35 3 3343, ps 35 3 3343, ps 35 3 3340, ps 35 3 3347, ps 35 3 3352, ps 35 3 3352, ps 35 3 3362, ps 35 3 3362, ps 35 3 3366, ps 35 3 3361, ps 35 3 3350, ps 35 3 3380],
-  [ps 35 18 3389, ps 35 18 3395, ps 35 18 3395, ps 35 18 3392, ps 35 18 3399, ps 35 18 3404, ps 35 18 3404, ps 35 18 3414, ps 35 18 3414, ps 35 18 3418, ps 35 18 3413, ps 35 18 3402, ps 35 18 3423, ps 35 18 3429, ps 35 18 3429, ps 35 18 3426, ps 35 18 3433, ps 35 18 3438, ps 35 18 3438, ps 35 18 3448, ps 35 18 3448, ps 35 18 3452, ps 35 18 3447, ps 35 18 3436, ps 35 18 3457, ps 35 18 3463, ps 35 18 3463, ps 35 18 3460, ps 35 18 3467, ps 35 18 3472, ps 35 18 3472, ps 35 18 3482, ps 35 18 3482, ps 35 18 3486, ps 35 18 3481, ps 35 18 3470, ps 35 18 3491, ps 35 18 3497, ps 35 18 3497, ps 35 18 3494, ps 35 18 3501, ps 35 18 3507, ps 35 18 3507, ps 35 18 3504, ps 35 18 3511, ps 35 18 3516, ps 35 18 3516, ps 35 18 3526, ps 35 18 3526, ps 35 18 3530, ps 35 18 3525, ps 35 18 3514, ps 35 18 3535, ps 35 18 3541, ps 35 18 3541, ps 35 18 3538, ps 35 18 3545, ps 35 18 3551, ps 35 18 3551, ps 35 18 3548, ps 35 18 3555, ps 35 18 3560, ps 35 18 3560, ps 35 18 3570, ps 35 18 3570, ps 35 18 3574, ps 35 18 3569, ps 35 18 3558, ps 35 18 3579, ps 35 18 3585, ps 35 18 3585, ps 35 18 3582, ps 35 18 3589, ps 35 18 3594, ps 35 18 3594, ps 35 18 3604, ps 35 18 3604, ps 35 18 3608, ps 35 18 3603, ps 35 18 3592, ps 35 18 3622],
-  [ps 35 33 3631, ps 35 33 3637, ps 35 33 3637, ps 35 33 3634, ps 35 33 3641, ps 35 33 3646, ps 35 33 3646, ps 35 33 3656, ps 35 33 3656, ps 35 33 3660, ps 35 33 3655, ps 35 33 3644, ps 35 33 3665, ps 35 33 3671, ps 35 33 3671, ps 35 33 3668, ps 35 33 3675, ps 35 33 3680, ps 35 33 3680, ps 35 33 3690, ps 35 33 3690, ps 35 33 3694, ps 35 33 3689, ps 35 33 3678, ps 35 33 3699, ps 35 33 3705, ps 35 33 3705, ps 35 33 3702, ps 35 33 3709, ps 35 33 3714, ps 35 33 3714, ps 35 33 3724, ps 35 33 3724, ps 35 33 3728, ps 35 33 3723, ps 35 33 3712, ps 35 33 3733, ps 35 33 3739, ps 35 33 3739, ps 35 33 3736, ps 35 33 3743, ps 35 33 3749, ps 35 33 3749, ps 35 33 3746, ps 35 33 3753, ps 35 33 3758, ps 35 33 3758, ps 35 33 3768, ps 35 33 3768, ps 35 33 3772, ps 35 33 3767, ps 35 33 3756, ps 35 33 3777, ps 35 33 3783, ps 35 33 3783, ps 35 33 3780, ps 35 33 3787, ps 35 33 3793, ps 35 33 3793, ps 35 33 3790, ps 35 33 3797, ps 35 33 3802, ps 35 33 3802, ps 35 33 3812, ps 35 33 3812, ps 35 33 3816, ps 35 33 3811, ps 35 33 3800, ps 35 33 3821, ps 35 33 3827, ps 35 33 3827, ps 35 33 3824, ps 35 33 3831, ps 35 33 3836, ps 35 33 3836, ps 35 33 3846, ps 35 33 3846, ps 35 33 3850, ps 35 33 3845, ps 35 33 3834, ps 35 33 3864]
+  [ps 32 12 374, ps 32 12 380, ps 32 12 380, ps 32 12 377, ps 32 12 384, ps 32 12 389, ps 32 12 389, ps 32 12 399, ps 32 12 399, ps 32 12 403, ps 32 12 398, ps 32 12 387, ps 32 12 408, ps 32 12 414, ps 32 12 414, ps 32 12 411, ps 32 12 418, ps 32 12 423, ps 32 12 423, ps 32 12 433, ps 32 12 433, ps 32 12 437, ps 32 12 432, ps 32 12 421, ps 32 12 442, ps 32 12 448, ps 32 12 448, ps 32 12 445, ps 32 12 452, ps 32 12 457, ps 32 12 457, ps 32 12 467, ps 32 12 467, ps 32 12 471, ps 32 12 466, ps 32 12 455, ps 32 12 476, ps 32 12 482, ps 32 12 482, ps 32 12 479, ps 32 12 486, ps 32 12 492, ps 32 12 492, ps 32 12 489, ps 32 12 496, ps 32 12 501, ps 32 12 501, ps 32 12 511, ps 32 12 511, ps 32 12 515, ps 32 12 510, ps 32 12 499, ps 32 12 520, ps 32 12 526, ps 32 12 526, ps 32 12 523, ps 32 12 530, ps 32 12 536, ps 32 12 536, ps 32 12 533, ps 32 12 540, ps 32 12 545, ps 32 12 545, ps 32 12 555, ps 32 12 555, ps 32 12 559, ps 32 12 554, ps 32 12 543, ps 32 12 564, ps 32 12 570, ps 32 12 570, ps 32 12 567, ps 32 12 574, ps 32 12 579, ps 32 12 579, ps 32 12 589, ps 32 12 589, ps 32 12 593, ps 32 12 588, ps 32 12 577, ps 32 12 607],
+  [ps 33 12 636, ps 33 12 642, ps 33 12 642, ps 33 12 639, ps 33 12 646, ps 33 12 651, ps 33 12 651, ps 33 12 661, ps 33 12 661, ps 33 12 665, ps 33 12 660, ps 33 12 649, ps 33 12 670, ps 33 12 676, ps 33 12 676, ps 33 12 673, ps 33 12 680, ps 33 12 685, ps 33 12 685, ps 33 12 695, ps 33 12 695, ps 33 12 699, ps 33 12 694, ps 33 12 683, ps 33 12 704, ps 33 12 710, ps 33 12 710, ps 33 12 707, ps 33 12 714, ps 33 12 719, ps 33 12 719, ps 33 12 729, ps 33 12 729, ps 33 12 733, ps 33 12 728, ps 33 12 717, ps 33 12 738, ps 33 12 744, ps 33 12 744, ps 33 12 741, ps 33 12 748, ps 33 12 754, ps 33 12 754, ps 33 12 751, ps 33 12 758, ps 33 12 763, ps 33 12 763, ps 33 12 773, ps 33 12 773, ps 33 12 777, ps 33 12 772, ps 33 12 761, ps 33 12 782, ps 33 12 788, ps 33 12 788, ps 33 12 785, ps 33 12 792, ps 33 12 798, ps 33 12 798, ps 33 12 795, ps 33 12 802, ps 33 12 807, ps 33 12 807, ps 33 12 817, ps 33 12 817, ps 33 12 821, ps 33 12 816, ps 33 12 805, ps 33 12 826, ps 33 12 832, ps 33 12 832, ps 33 12 829, ps 33 12 836, ps 33 12 841, ps 33 12 841, ps 33 12 851, ps 33 12 851, ps 33 12 855, ps 33 12 850, ps 33 12 839, ps 33 12 869],
+  [ps 35 3 903, ps 35 3 909, ps 35 3 909, ps 35 3 906, ps 35 3 913, ps 35 3 918, ps 35 3 918, ps 35 3 928, ps 35 3 928, ps 35 3 932, ps 35 3 927, ps 35 3 916, ps 35 3 937, ps 35 3 943, ps 35 3 943, ps 35 3 940, ps 35 3 947, ps 35 3 952, ps 35 3 952, ps 35 3 962, ps 35 3 962, ps 35 3 966, ps 35 3 961, ps 35 3 950, ps 35 3 971, ps 35 3 977, ps 35 3 977, ps 35 3 974, ps 35 3 981, ps 35 3 986, ps 35 3 986, ps 35 3 996, ps 35 3 996, ps 35 3 1000, ps 35 3 995, ps 35 3 984, ps 35 3 1005, ps 35 3 1011, ps 35 3 1011, ps 35 3 1008, ps 35 3 1015, ps 35 3 1021, ps 35 3 1021, ps 35 3 1018, ps 35 3 1025, ps 35 3 1030, ps 35 3 1030, ps 35 3 1040, ps 35 3 1040, ps 35 3 1044, ps 35 3 1039, ps 35 3 1028, ps 35 3 1049, ps 35 3 1055, ps 35 3 1055, ps 35 3 1052, ps 35 3 1059, ps 35 3 1065, ps 35 3 1065, ps 35 3 1062, ps 35 3 1069, ps 35 3 1074, ps 35 3 1074, ps 35 3 1084, ps 35 3 1084, ps 35 3 1088, ps 35 3 1083, ps 35 3 1072, ps 35 3 1093, ps 35 3 1099, ps 35 3 1099, ps 35 3 1096, ps 35 3 1103, ps 35 3 1108, ps 35 3 1108, ps 35 3 1118, ps 35 3 1118, ps 35 3 1122, ps 35 3 1117, ps 35 3 1106, ps 35 3 1136],
+  [ps 35 18 1145, ps 35 18 1151, ps 35 18 1151, ps 35 18 1148, ps 35 18 1155, ps 35 18 1160, ps 35 18 1160, ps 35 18 1170, ps 35 18 1170, ps 35 18 1174, ps 35 18 1169, ps 35 18 1158, ps 35 18 1179, ps 35 18 1185, ps 35 18 1185, ps 35 18 1182, ps 35 18 1189, ps 35 18 1194, ps 35 18 1194, ps 35 18 1204, ps 35 18 1204, ps 35 18 1208, ps 35 18 1203, ps 35 18 1192, ps 35 18 1213, ps 35 18 1219, ps 35 18 1219, ps 35 18 1216, ps 35 18 1223, ps 35 18 1228, ps 35 18 1228, ps 35 18 1238, ps 35 18 1238, ps 35 18 1242, ps 35 18 1237, ps 35 18 1226, ps 35 18 1247, ps 35 18 1253, ps 35 18 1253, ps 35 18 1250, ps 35 18 1257, ps 35 18 1263, ps 35 18 1263, ps 35 18 1260, ps 35 18 1267, ps 35 18 1272, ps 35 18 1272, ps 35 18 1282, ps 35 18 1282, ps 35 18 1286, ps 35 18 1281, ps 35 18 1270, ps 35 18 1291, ps 35 18 1297, ps 35 18 1297, ps 35 18 1294, ps 35 18 1301, ps 35 18 1307, ps 35 18 1307, ps 35 18 1304, ps 35 18 1311, ps 35 18 1316, ps 35 18 1316, ps 35 18 1326, ps 35 18 1326, ps 35 18 1330, ps 35 18 1325, ps 35 18 1314, ps 35 18 1335, ps 35 18 1341, ps 35 18 1341, ps 35 18 1338, ps 35 18 1345, ps 35 18 1350, ps 35 18 1350, ps 35 18 1360, ps 35 18 1360, ps 35 18 1364, ps 35 18 1359, ps 35 18 1348, ps 35 18 1378],
+  [ps 35 33 1387, ps 35 33 1393, ps 35 33 1393, ps 35 33 1390, ps 35 33 1397, ps 35 33 1402, ps 35 33 1402, ps 35 33 1412, ps 35 33 1412, ps 35 33 1416, ps 35 33 1411, ps 35 33 1400, ps 35 33 1421, ps 35 33 1427, ps 35 33 1427, ps 35 33 1424, ps 35 33 1431, ps 35 33 1436, ps 35 33 1436, ps 35 33 1446, ps 35 33 1446, ps 35 33 1450, ps 35 33 1445, ps 35 33 1434, ps 35 33 1455, ps 35 33 1461, ps 35 33 1461, ps 35 33 1458, ps 35 33 1465, ps 35 33 1470, ps 35 33 1470, ps 35 33 1480, ps 35 33 1480, ps 35 33 1484, ps 35 33 1479, ps 35 33 1468, ps 35 33 1489, ps 35 33 1495, ps 35 33 1495, ps 35 33 1492, ps 35 33 1499, ps 35 33 1505, ps 35 33 1505, ps 35 33 1502, ps 35 33 1509, ps 35 33 1514, ps 35 33 1514, ps 35 33 1524, ps 35 33 1524, ps 35 33 1528, ps 35 33 1523, ps 35 33 1512, ps 35 33 1533, ps 35 33 1539, ps 35 33 1539, ps 35 33 1536, ps 35 33 1543, ps 35 33 1549, ps 35 33 1549, ps 35 33 1546, ps 35 33 1553, ps 35 33 1558, ps 35 33 1558, ps 35 33 1568, ps 35 33 1568, ps 35 33 1572, ps 35 33 1567, ps 35 33 1556, ps 35 33 1577, ps 35 33 1583, ps 35 33 1583, ps 35 33 1580, ps 35 33 1587, ps 35 33 1592, ps 35 33 1592, ps 35 33 1602, ps 35 33 1602, ps 35 33 1606, ps 35 33 1601, ps 35 33 1590, ps 35 33 1620]
 ]
 
 /-- The positions of round `r`. -/
@@ -220,32 +220,32 @@ def rpos (r : Nat) (i : Nat) : SrcPos := (((rposs ps).getD r []).getD i default)
 
 /-- The body's statements (`c/src/siphash13_stdint.c`, lines 27–36). -/
 def stmts : List Stmt := [
-  initXor "v0" "k0" 8317987319222330741 (ps 27 17 2408) (ps 27 17 2408) (ps 27 17 2408) (ps 27 22 2413) (ps 27 20 2411) (ps 27 20 2411),
-  initXor "v1" "k1" 7237128888997146477 (ps 28 17 2452) (ps 28 17 2452) (ps 28 17 2452) (ps 28 22 2457) (ps 28 20 2455) (ps 28 20 2455),
-  initXor "v2" "k0" 7816392313619706465 (ps 29 17 2496) (ps 29 17 2496) (ps 29 17 2496) (ps 29 22 2501) (ps 29 20 2499) (ps 29 20 2499),
-  initXor "v3" "k1" 8387220255154660723 (ps 30 17 2540) (ps 30 17 2540) (ps 30 17 2540) (ps 30 22 2545) (ps 30 20 2543) (ps 30 20 2543),
-  initB (ps 31 26 2593) (ps 31 26 2593) (ps 31 31 2598) (ps 31 28 2595),
-  cmpV .bitXor "v3" "m" (ps 32 3 2604) (ps 32 9 2610) (ps 32 9 2610) (ps 32 6 2607),
+  initXor "v0" "k0" 8317987319222330741 (ps 27 17 164) (ps 27 17 164) (ps 27 17 164) (ps 27 22 169) (ps 27 20 167) (ps 27 20 167),
+  initXor "v1" "k1" 7237128888997146477 (ps 28 17 208) (ps 28 17 208) (ps 28 17 208) (ps 28 22 213) (ps 28 20 211) (ps 28 20 211),
+  initXor "v2" "k0" 7816392313619706465 (ps 29 17 252) (ps 29 17 252) (ps 29 17 252) (ps 29 22 257) (ps 29 20 255) (ps 29 20 255),
+  initXor "v3" "k1" 8387220255154660723 (ps 30 17 296) (ps 30 17 296) (ps 30 17 296) (ps 30 22 301) (ps 30 20 299) (ps 30 20 299),
+  initB (ps 31 26 349) (ps 31 26 349) (ps 31 31 354) (ps 31 28 351),
+  cmpV .bitXor "v3" "m" (ps 32 3 360) (ps 32 9 366) (ps 32 9 366) (ps 32 6 363),
   roundS ((rpos ps) 0),
-  cmpV .bitXor "v0" "m" (ps 32 27 2855) (ps 32 33 2861) (ps 32 33 2861) (ps 32 30 2858),
-  cmpV .bitXor "v3" "b" (ps 33 3 2866) (ps 33 9 2872) (ps 33 9 2872) (ps 33 6 2869),
+  cmpV .bitXor "v0" "m" (ps 32 27 611) (ps 32 33 617) (ps 32 33 617) (ps 32 30 614),
+  cmpV .bitXor "v3" "b" (ps 33 3 622) (ps 33 9 628) (ps 33 9 628) (ps 33 6 625),
   roundS ((rpos ps) 1),
-  cmpV .bitXor "v0" "b" (ps 33 27 3117) (ps 33 33 3123) (ps 33 33 3123) (ps 33 30 3120),
-  cmpFF (ps 34 3 3128) (ps 34 9 3134) (ps 34 9 3134) (ps 34 6 3131),
+  cmpV .bitXor "v0" "b" (ps 33 27 873) (ps 33 33 879) (ps 33 33 879) (ps 33 30 876),
+  cmpFF (ps 34 3 884) (ps 34 9 890) (ps 34 9 890) (ps 34 6 887),
   roundS ((rpos ps) 2),
   roundS ((rpos ps) 3),
   roundS ((rpos ps) 4),
-  retS (ps 36 10 3877) (ps 36 10 3877) (ps 36 15 3882) (ps 36 15 3882) (ps 36 13 3880) (ps 36 20 3887) (ps 36 20 3887) (ps 36 18 3885) (ps 36 25 3892) (ps 36 25 3892) (ps 36 23 3890)
+  retS (ps 36 10 1633) (ps 36 10 1633) (ps 36 15 1638) (ps 36 15 1638) (ps 36 13 1636) (ps 36 20 1643) (ps 36 20 1643) (ps 36 18 1641) (ps 36 25 1648) (ps 36 25 1648) (ps 36 23 1646)
 ]
 
-def lvK0 : LocalVar := { name := "k0", source := "k0", type := u64, align := 8, loc := ps 26 34 2361 }
-def lvK1 : LocalVar := { name := "k1", source := "k1", type := u64, align := 8, loc := ps 26 47 2374 }
-def lvM : LocalVar := { name := "m", source := "m", type := u64, align := 8, loc := ps 26 60 2387 }
-def lvV0 : LocalVar := { name := "v0", source := "v0", type := u64, align := 8, loc := ps 27 12 2403 }
-def lvV1 : LocalVar := { name := "v1", source := "v1", type := u64, align := 8, loc := ps 28 12 2447 }
-def lvV2 : LocalVar := { name := "v2", source := "v2", type := u64, align := 8, loc := ps 29 12 2491 }
-def lvV3 : LocalVar := { name := "v3", source := "v3", type := u64, align := 8, loc := ps 30 12 2535 }
-def lvBB : LocalVar := { name := "b", source := "b", type := u64, align := 8, loc := ps 31 12 2579 }
+def lvK0 : LocalVar := { name := "k0", source := "k0", type := u64, align := 8, loc := ps 26 34 117 }
+def lvK1 : LocalVar := { name := "k1", source := "k1", type := u64, align := 8, loc := ps 26 47 130 }
+def lvM : LocalVar := { name := "m", source := "m", type := u64, align := 8, loc := ps 26 60 143 }
+def lvV0 : LocalVar := { name := "v0", source := "v0", type := u64, align := 8, loc := ps 27 12 159 }
+def lvV1 : LocalVar := { name := "v1", source := "v1", type := u64, align := 8, loc := ps 28 12 203 }
+def lvV2 : LocalVar := { name := "v2", source := "v2", type := u64, align := 8, loc := ps 29 12 247 }
+def lvV3 : LocalVar := { name := "v3", source := "v3", type := u64, align := 8, loc := ps 30 12 291 }
+def lvBB : LocalVar := { name := "b", source := "b", type := u64, align := 8, loc := ps 31 12 335 }
 
 def bodyStmt : Stmt := .block #["v0", "v1", "v2", "v3", "b"] (stmts ps).toArray
 

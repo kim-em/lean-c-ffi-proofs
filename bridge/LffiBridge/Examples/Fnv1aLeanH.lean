@@ -51,8 +51,9 @@ open LeanCFrontend LeanCFrontend.Ast LeanFFI
 
 /-- The source positions of `src/fnv1a.c`'s unit, as a shift of
 `src/fnv1a_stdint.c`'s (`Fnv1a.psStdint`): the function's text is the
-same, three lines higher, after lean.h's preprocessed bytes. -/
-def psLeanH (l c o : Nat) : SrcPos := { file := "src/fnv1a.c", line := l - 3, col := c, offset := o + 204691 }
+same, three lines higher. Offsets are within the file's own preprocessed
+text (lean-c-frontend #448), so lean.h's bytes do not shift them. -/
+def psLeanH (l c o : Nat) : SrcPos := { file := "src/fnv1a.c", line := l - 3, col := c, offset := o }
 
 /-- The post-intake program, through `intakeL`. -/
 noncomputable def post : Ast.Program :=

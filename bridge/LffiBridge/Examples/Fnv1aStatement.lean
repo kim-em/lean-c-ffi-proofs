@@ -7,7 +7,7 @@ Released under the Apache License 2.0; see LICENSE and NOTICE.
 copy `c/src/fnv1a_stdint.c` of the fixture `c/csrc/src/fnv1a.c`)
 implements `fnv1aWord` for a Lean caller, relative to the invariant
 `ConsBelow` (`LffiBridge/BridgeInv.lean`: without it the statement is
-false at lvcc ba49515d, since an entry memory may leave the locals no
+false at lvcc 4f01568c, since an entry memory may leave the locals no
 room).
 -/
 import LffiBridge.Examples.Fnv1aBody

@@ -14,7 +14,7 @@ package «lffi-bridge» where
     ⟨`warningAsError, true⟩]
 
 require «verified-c-compiler» from git
-  "https://github.com/kim-em/lean-verified-c-compiler" @ "ba49515de77ecc54eda2bed118ef188368ca91bd"
+  "https://github.com/kim-em/lean-verified-c-compiler" @ "4f01568cc44b628f4cd1a4b665f7e6c4c9f934eb"
 
 -- The object model (scalar `LeanRepr`, `AbiVal`, `Own`), for the
 -- milestone-1 statement layer (`LffiBridge/Statement.lean`), pinned to a commit
