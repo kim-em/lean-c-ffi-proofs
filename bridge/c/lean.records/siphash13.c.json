@@ -1,4 +1,4 @@
-{"format":"cfrontend/record","version":1,"manifest":"3ea0930544bf4c50bc965d43d6730991b2e49730c6aab836410fe8b5afd20a2e","main":"src/siphash13.c","predefines":"3708a1ce198becc98035ffc56d1f25e44f44f9b3d122216532fa8f28b0603a95","queries":"5fd6fafd4d8427849f497ef1a3477365119c4a7577a2de08b9e62ee0dcbbcbc8","events":[
+{"format":"cfrontend/record","version":1,"manifest":"3ea0930544bf4c50bc965d43d6730991b2e49730c6aab836410fe8b5afd20a2e","main":"src/siphash13.c","predefines":"3708a1ce198becc98035ffc56d1f25e44f44f9b3d122216532fa8f28b0603a95","queries":"caf4eb08961d121c6ce6de37c43f35990ef3ae3df5cacf91288fa5c062e5211f","events":[
 {"read":"src/siphash13.c","sha256":"2111dd841be4c4ddf341c8a146e16d6f2160bf6b9df66b140de2210a8fb4149b"},
 {"identity":"src/siphash13.c","canonical":"src/siphash13.c"},
 {"lookup":"lean/lean/lean.h","found":true},
@@ -350,7 +350,7 @@
 {"lookup":"lean/lean/version.h","found":true},
 {"identity":"lean/lean/version.h","canonical":"lean/lean/version.h"},
 {"query":"#include","name":"lean/version.h","quoted":false,"start":0,"found":"lean/lean/version.h"},
-{"read":"lean/lean/version.h","sha256":"e7646107f574c90ccb34b9d0b64f6821f6a0a1170060882ed1f7c0f0a65dc4f8"},
+{"read":"lean/lean/version.h","sha256":"c3037de375f1036ce957422c38f03646bb9a213631e8f2013dbe0f54024f714a"},
 {"lookup":"lean/lean/mimalloc.h","found":true},
 {"identity":"lean/lean/mimalloc.h","canonical":"lean/lean/mimalloc.h"},
 {"query":"#include","name":"lean/mimalloc.h","quoted":false,"start":0,"found":"lean/lean/mimalloc.h"},

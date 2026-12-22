@@ -21,8 +21,8 @@ LeanCImplements units sym (LeanFnSpec.of sig f)
 ```
 
 It is written as it will go into the `c` package, which now pins
-lean-verified-c-compiler's frontend (650ee909); until it moves it lives
-in `bridge/`, which builds against lvcc e216d58b.
+lean-verified-c-compiler's frontend (d4fe3bf7); until it moves it lives
+in `bridge/`, which builds against lvcc 5a92895f.
 
 * `LeanTy`, `LeanSig`: the scalar ABI signatures of milestone 1 (`UInt8`,
   `UInt16`, `UInt32`, `UInt64`, `USize`, `Bool`, `Float`), each read
@@ -356,7 +356,7 @@ is otherwise `Contract.any`. The compiler's own default, `Contract.any`,
 allows callbacks, so `LeanEnv` uses this one instead (PLAN.md,
 *Callbacks*). Milestone 1 registers no runtime contracts. -/
 def noCallback : VerifiedCC.C.Contract where
-  allowed _ _ _ _ _ e := match e with
+  allowed _ _ _ _ _ _ e := match e with
     | .callIn .. => False
     | _ => True
 
@@ -374,7 +374,7 @@ specs, is not read yet. -/
 def LeanEnv (area : Nat → Prop) (admitted : List (String × LeanFnSpec)) : VerifiedCC.C.EnvSpec where
   contract _ := noCallback
   imageArea := area
-  topLevel _ _ _ := True
+  topLevel _ _ _ _ := True
 
 /-! ## The units -/
 
@@ -436,7 +436,7 @@ def LeanCImplements (units : List Embed.Included) (sym : String) (spec : LeanFnS
 with `C.CImplementsFrom` under `Mem.EnvClosed ∧ Inv` for `C.CImplements`
 (under `Mem.EnvClosed`): the call is covered from entries whose memory
 after the call's operations also satisfies `Inv`, and it re-establishes
-`Inv`. For a body that declares locals at lvcc e216d58b, `Inv` must
+`Inv`. For a body that declares locals at lvcc 5a92895f, `Inv` must
 give the locals room (`LffiBridge/BridgeInv.lean`). -/
 def LeanCImplementsFrom (Inv : VerifiedCC.C.Mem → Prop) (units : List Embed.Included) (sym : String)
     (spec : LeanFnSpec) : Prop :=

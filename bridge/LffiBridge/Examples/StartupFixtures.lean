@@ -50,14 +50,19 @@ def bF : Block :=
     born := 0, died := none, shared := true, kind := .function (some 0) "lffi_fnv1a_word",
     owner := .unit, ty := .untyped }
 
-def mF : Mem :=
+/-- `mF` before its handoff view is recorded. -/
+def mF₀ : Mem :=
   { blocks := fun b => if b = 0 then some bF else none, next := 1, clock := 1, vaSlots := fun _ _ => none,
-    ambRep := id, vaLive := fun _ _ => false, retMasks := [] }
+    ambRep := id, vaLive := fun _ _ => false, retMasks := [], handoffViews := [] }
+
+/-- The startup memory of FNV-1a: the view at the startup handoff is its own
+shared view, which does not read the handoff views. -/
+def mF : Mem := { mF₀ with handoffViews := [mF₀.sharedView] }
 
 theorem mF_cases (b : BlockId) (blk : Block) (h : mF.blocks b = some blk) : b = 0 ∧ blk = bF := by
   by_cases hb : b = 0
   · subst hb; exact ⟨rfl, (Option.some.inj h).symm⟩
-  · simp [mF, hb] at h
+  · simp [mF, mF₀, hb] at h
 
 theorem syms_F : (linkOf [Fnv1a.unit]).syms = [⟨none, "lffi_fnv1a_word"⟩] := by decide +kernel
 theorem strs_F : (linkOf [Fnv1a.unit]).strs = [] := by decide +kernel
@@ -70,8 +75,8 @@ theorem mF_init_of {L : Linked} {f : LeanCFrontend.Ast.FunctionDecl} {body : Lea
     (hd : L.funDefs ⟨none, "lffi_fnv1a_word"⟩ = [(0, f, body)]) : InitMem L mF := by
   refine ⟨by rw [hsy, hst]; decide, rfl, fun b s h => ?_, fun i x h => by simp [hst] at h,
     fun b h₁ h₂ => ?_, fun b h => ?_, fun b blk hb _ _ => ?_,
-    fun b blk hb => ?_, fun b blk hb => ?_, fun b blk hb => ?_, fun _ => rfl, fun _ => rfl, rfl, rfl, fun _ => rfl, rfl,
-    ⟨fun _ => 0x401000, ?_, ?_, by simp [mF]⟩, fun _ _ => rfl, fun _ _ => rfl,
+    fun b blk hb => ?_, fun b blk hb => ?_, fun b blk hb => ?_, fun _ => rfl, fun _ => rfl, rfl, rfl, fun _ => rfl, rfl, rfl,
+    ⟨fun _ => 0x401000, ?_, ?_, by simp [mF, mF₀]⟩, fun _ _ => rfl, fun _ _ => rfl,
     fun b blk hb => by obtain ⟨rfl, rfl⟩ := mF_cases b blk hb; rfl,
     fun b blk hb => by obtain ⟨rfl, rfl⟩ := mF_cases b blk hb; rfl⟩
   · rw [hsy] at h
@@ -85,7 +90,7 @@ theorem mF_init_of {L : Linked} {f : LeanCFrontend.Ast.FunctionDecl} {body : Lea
     have : mF.next = 1 := rfl
     rw [this] at h₂; simp only [List.length_singleton, List.length_nil] at h₁; omega
   · have hb : b ≠ 0 := by intro hb; subst hb; exact absurd h (by decide)
-    simp [mF, hb]
+    simp [mF, mF₀, hb]
   · obtain ⟨rfl, rfl⟩ := mF_cases b blk hb; cases ‹bF.isObject = true›
   · obtain ⟨rfl, rfl⟩ := mF_cases b blk hb
     exact ⟨fun _ => .sym (s := ⟨none, "lffi_fnv1a_word"⟩) (by rw [hsy]; rfl) rfl, fun _ => rfl⟩
@@ -124,9 +129,13 @@ def bS : Block :=
     born := 0, died := none, shared := true, kind := .function (some 0) "lffi_siphash13",
     owner := .unit, ty := .untyped }
 
-def mS : Mem :=
+/-- `mS` before its handoff view is recorded. -/
+def mS₀ : Mem :=
   { blocks := fun b => if b = 0 then some bR else if b = 1 then some bS else none, next := 2, clock := 1,
-    vaSlots := fun _ _ => none, ambRep := id, vaLive := fun _ _ => false, retMasks := [] }
+    vaSlots := fun _ _ => none, ambRep := id, vaLive := fun _ _ => false, retMasks := [], handoffViews := [] }
+
+/-- The startup memory of SipHash-1-3, its handoff view its own shared view. -/
+def mS : Mem := { mS₀ with handoffViews := [mS₀.sharedView] }
 
 theorem mS_cases (b : BlockId) (blk : Block) (h : mS.blocks b = some blk) :
     (b = 0 ∧ blk = bR) ∨ (b = 1 ∧ blk = bS) := by
@@ -134,7 +143,7 @@ theorem mS_cases (b : BlockId) (blk : Block) (h : mS.blocks b = some blk) :
   · subst h0; exact .inl ⟨rfl, (Option.some.inj h).symm⟩
   · by_cases h1 : b = 1
     · subst h1; exact .inr ⟨rfl, (Option.some.inj h).symm⟩
-    · simp [mS, h0, h1] at h
+    · simp [mS, mS₀, h0, h1] at h
 
 theorem syms_S : (linkOf [SipHash.unit]).syms = [⟨some 0, "lffi_rotl"⟩, ⟨none, "lffi_siphash13"⟩] := by
   decide +kernel
@@ -164,8 +173,8 @@ theorem mS_init_of {L : Linked} {fR fS : LeanCFrontend.Ast.FunctionDecl} {bodyR 
     (hdS : L.funDefs ⟨none, "lffi_siphash13"⟩ = [(0, fS, bodyS)]) : InitMem L mS := by
   refine ⟨by rw [hsy, hst]; decide, rfl, fun b s h => ?_, fun i x h => by simp [hst] at h,
     fun b h₁ h₂ => ?_, fun b h => ?_, fun b blk hb _ _ => ?_,
-    fun b blk hb => ?_, fun b blk hb => ?_, fun b blk hb => ?_, fun _ => rfl, fun _ => rfl, rfl, rfl, fun _ => rfl, rfl,
-    ⟨fun b => if b = 0 then 0x402000 else 0x401000, ?_, ?_, by simp [mS]⟩, fun _ _ => rfl, fun _ _ => rfl,
+    fun b blk hb => ?_, fun b blk hb => ?_, fun b blk hb => ?_, fun _ => rfl, fun _ => rfl, rfl, rfl, fun _ => rfl, rfl, rfl,
+    ⟨fun b => if b = 0 then 0x402000 else 0x401000, ?_, ?_, by simp [mS, mS₀]⟩, fun _ _ => rfl, fun _ _ => rfl,
     fun b blk hb => by rcases mS_cases b blk hb with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> rfl,
     fun b blk hb => by rcases mS_cases b blk hb with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> rfl⟩
   · rw [hsy] at h
@@ -184,7 +193,7 @@ theorem mS_init_of {L : Linked} {fR fS : LeanCFrontend.Ast.FunctionDecl} {bodyR 
     rw [this] at h₂; simp only [List.length_cons, List.length_nil] at h₁; omega
   · have h0 : b ≠ 0 := by intro hb; subst hb; exact absurd h (by decide)
     have h1 : b ≠ 1 := by intro hb; subst hb; exact absurd h (by decide)
-    simp [mS, h0, h1]
+    simp [mS, mS₀, h0, h1]
   · rcases mS_cases b blk hb with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> cases ‹Block.isObject _ = true›
   · rcases mS_cases b blk hb with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · exact ⟨fun h => (by cases h), fun h => absurd (mS_reach hsy h) (by decide)⟩

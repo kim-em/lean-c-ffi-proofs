@@ -4,7 +4,7 @@ Released under the Apache License 2.0; see LICENSE and NOTICE.
 -/
 /-
 **A well-formed, closed memory with room for a parameter but none for
-a local after it.** `CImplements` (lvcc e216d58b) covers calls from
+a local after it.** `CImplements` (lvcc 5a92895f) covers calls from
 every memory with `MInv` and `Mem.EnvClosed` (VerifiedCCSpec/C/CallSpec.lean,
 `CImplementsFrom`, `CImplements`). `MInv` (VerifiedCCSpec/C/MInv.lean)
 asks for a consistent placement, but does not bound the recorded
@@ -36,6 +36,7 @@ def badMem : Mem where
   clock := 1
   ambRep := id
   retMasks := []
+  handoffViews := []
   vaSlots _ _ := none
   vaLive _ _ := false
   constraints := [⟨.blk 2 0, .blk 0 0, true⟩]
