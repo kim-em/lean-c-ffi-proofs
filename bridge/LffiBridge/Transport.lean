@@ -23,7 +23,7 @@ invariant `EnvClosed ∧ Inv`. `transport` gives one symbol's part from its
 own theorem, `transport_all` the whole statement from one theorem per
 admitted symbol.
 
-**At lvcc e216d58b transport is definitional.** `LeanEnv area admitted`
+**At lvcc 5a92895f transport is definitional.** `LeanEnv area admitted`
 does not read `admitted` (`Statement.lean`, deviation 3: the top-level
 caller is still `True`). Once the
 gate restricts the top-level caller to the admitted symbols, the gates of

@@ -4,7 +4,7 @@ This project states milestone 1's `LeanCImplements` and proves it for
 scalar C functions from `VerifiedCCLogic` `Exec` proofs of their bodies,
 through lvcc's call-in bridge (`TrackerTheorems/Logic/CallIn.lean`,
 kim-em/lean-verified-c-compiler#729, drafted here and moved upstream in
-#884). It builds against lvcc at `e216d58b` on Lean `v4.38.0-rc1`.
+#884). It builds against lvcc at `5a92895f` on Lean `v4.38.0-rc2`.
 Everything is proved from the standard axioms only (`propext`,
 `Classical.choice`, `Quot.sound`). `Axioms.lean` prints them.
 
@@ -95,7 +95,7 @@ which read no return mask.
 
 A draft of milestone 1's `LeanCImplements` (PLAN.md, *The statement*;
 decision 18), in namespace `LeanFFI`, written as it will go into the `c`
-package, which now pins lvcc's frontend (650ee909, lvcc #1096). It needs core's
+package, which now pins lvcc's frontend (d4fe3bf7, lvcc #1168). It needs core's
 scalar `LeanRepr` and `AbiVal`, so this project also requires
 `lean_object_model` (kim-em/lean-object-model) by git, where they live
 in namespace `LeanObjectModel`; the bridge defines
@@ -285,7 +285,7 @@ applies:
 
 ## Bodies with locals: the room obstruction (`BridgeInv.lean`, `Logic/Locals.lean`)
 
-At lvcc `e216d58b`, `CImplements` is not provable for any body that
+At lvcc `5a92895f`, `CImplements` is not provable for any body that
 declares a local: it quantifies over every `MInv`, `EnvClosed` memory
 (`CImplements` is `CImplementsFrom … Mem.EnvClosed`,
 VerifiedCCSpec/C/CallSpec.lean:496, 537). `MInv` (MInv.lean:31) does not
@@ -377,7 +377,7 @@ extended) and #410 (the per-body cost) are to make cheap.
 (`ConsBelowFn`, as for the stdint copy, since the body calls the
 internal `lffi_rotl`). `Examples/SipHash.lean`'s AST takes its positions
 from a function too; `psLeanH` is the same positions three lines up,
-with the same offsets: since lean-c-frontend #448 (in the pin 650ee909)
+with the same offsets: since lean-c-frontend #448 (in the pin d4fe3bf7)
 offsets count each presumed file's text separately, so lean.h's bytes
 no longer shift them. (Before, they counted the preprocessed unit's
 bytes, and `psLeanH` added 204691 for `lffi_rotl` and 204684 for

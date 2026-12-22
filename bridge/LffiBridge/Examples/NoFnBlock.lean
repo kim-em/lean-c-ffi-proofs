@@ -4,7 +4,7 @@ Released under the Apache License 2.0; see LICENSE and NOTICE.
 -/
 /-
 **An entry memory in which `lffi_siphash13`'s first call is undefined.**
-`CImplementsFrom` (lvcc e216d58b, VerifiedCCSpec/C/CallSpec.lean) covers
+`CImplementsFrom` (lvcc 5a92895f, VerifiedCCSpec/C/CallSpec.lean) covers
 calls in from every memory with `MInv`, `Mem.EnvClosed`, the invariant,
 `SymAddr` (a live, shared function block of the callee at the address
 called) and `CallAdmits`. None of these says where the units' *other*
@@ -68,6 +68,7 @@ def noFnMem : Mem where
   clock := 1
   ambRep := id
   retMasks := []
+  handoffViews := []
   vaSlots _ _ := none
   vaLive _ _ := false
 

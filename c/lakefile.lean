@@ -16,14 +16,14 @@ package leanffi_c where
 require lean_object_model from git
   "https://github.com/kim-em/lean-object-model" @ "6c9b322117483ebd5d322508f376278f63e8812d"
 
--- At lean-c-frontend 650ee909, the commit lean-verified-c-compiler pins
--- (its #1096): the pins are equal, as `c` needs before it requires the
+-- At lean-c-frontend d4fe3bf7, the commit lean-verified-c-compiler pins
+-- (its #1168): the pins are equal, as `c` needs before it requires the
 -- compiler (STATUS.md, *Open items*). It includes #299's minimal
 -- `<math.h>` (`minimalMath`), #291's header-cache aliases, #284's
 -- predefined-macro set in the records, #272's `inline_c`, #271's header
 -- cache and manifest locator, and #270's kernel checker.
 require LeanCFrontend from git
-  "https://github.com/kim-em/lean-c-frontend" @ "650ee9098637b396d621997fdb5c7d81a4559bd0"
+  "https://github.com/kim-em/lean-c-frontend" @ "d4fe3bf72387630b533d30d656090a989062cfd4"
 
 /-- The header lock (PLAN.md, *The packages*, `c`, *Header lock*; the
 frontend's docs/INTERFACE.md, *Embedding C in Lean*, *Rebuilds*): the
