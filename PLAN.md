@@ -1054,10 +1054,13 @@ milestone named.
   and compiler milestone 14 are proposed in kim-em/lean-c-frontend#188
   (merged) with its follow-up kim-em/lean-c-frontend#200, which adds
   the frozen `systemFiles` set and `elaboratePinned`, and in
-  kim-em/lean-verified-c-compiler#236. The frontend, the compiler
-  (kim-em/lean-verified-c-compiler#253, which also aligns the shared
-  Lake packages) and `core` are on Lean v4.38.0-rc1; `asm_extern`'s
-  move (kim-em/asm_extern#121) is an explicit milestone 1 dependency, and the gate needs a compiler revision that
+  kim-em/lean-verified-c-compiler#236. The frontend
+  (kim-em/lean-c-frontend#432), the compiler
+  (kim-em/lean-verified-c-compiler#955; its rc1 move, #253, aligned the
+  shared Lake packages) and `asm_extern` (kim-em/asm_extern#135) are on
+  Lean v4.38.0-rc2, as are `c` and `bridge`; `core` (lean_object_model
+  at our pin) names rc1 and builds unchanged on rc2. `asm_extern`'s
+  move is an explicit milestone 1 dependency, and the gate needs a compiler revision that
   pins the published frontend interface (#200's) with the same
   resolved `hardwarefloat` revision as the frontend. `STATUS.md` lists every
   producer deliverable that milestone 1 needs under `Waiting on` until
