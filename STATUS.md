@@ -107,7 +107,7 @@ None yet.
 - **Deviations PLAN.md states (decision 13, PR #22):**
   - **The frontend pin.** `c` takes lean-c-frontend d4fe3bf7, the
     compiler's pin since kim-em/lean-verified-c-compiler#1168 (package
-    `LeanCFrontend`; before that 650ee909, lvcc #1096, and before that 85c8b06, lean-c-frontend #299, the
+    `LeanCFrontend`; before that 650ee909, lvcc #1096, before that a467f1b8 (lvcc #978, where `c` first matched lvcc's pin), and before that 85c8b06, lean-c-frontend #299, the
     minimal `<math.h>`, which includes #291, the
     header cache's aliases, #284, the predefined-macro set each
     record hashes, #272, `inline_c`, #271, the header cache's bundled
