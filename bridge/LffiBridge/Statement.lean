@@ -377,7 +377,8 @@ def CallTargetIn (L : VerifiedCC.C.Linked) (V : VerifiedCC.C.SharedView) (fa u :
 /-- **The top-level gate** (PLAN.md, *`LeanEnv`*). A call in at `fa` is
 allowed only if all of the following hold:
 - `fa` has exactly one call-in target;
-- that target is the external symbol of one of the admitted names;
+- that target, the definition `funDefIn` selects, is the one definition of
+  the external symbol of an admitted name;
 - every admitted entry for that name has its `pre` satisfied by the call's
   arguments.
 
@@ -386,7 +387,7 @@ def topGate (L : VerifiedCC.C.Linked) (admitted : List (String × LeanFnSpec))
     (log : List VerifiedCC.C.Event) (V₀ V : VerifiedCC.C.SharedView) : VerifiedCC.C.Event → Prop
   | .callIn fa args ops _ _ =>
     ∃ u f, CallTargetIn L V fa u f ∧ (∀ u' f', CallTargetIn L V fa u' f' → u' = u ∧ f' = f) ∧
-      (∃ d body, L.funDefs ⟨none, f⟩ = [(u, d, body)]) ∧ (∃ p ∈ admitted, p.1 = f) ∧
+      (∃ d body, L.funDefIn u f = some (d, body) ∧ L.funDefs ⟨none, f⟩ = [(u, d, body)]) ∧ (∃ p ∈ admitted, p.1 = f) ∧
       ∀ p ∈ admitted, p.1 = f → p.2.toCSpec.pre ⟨log, args, ops, V, V₀⟩
   | _ => True
 

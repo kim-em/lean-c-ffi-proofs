@@ -10,7 +10,9 @@ import VerifiedCC.Proof.CStep.Mem
 
 `topGate_of_symAddr`: at a call in that `C.CImplementsFrom` covers for
 `sym` (`SymAddr` gives the call's address `fa` and the definition there,
-and `pre` the arguments), the singleton list's gate (`topGate L [(sym,
+which is both the one `funDefIn` selects at the target and the one
+definition `funDefs` finds of the external symbol, and `pre` the
+arguments), the singleton list's gate (`topGate L [(sym,
 spec)]`) holds of the memory after the call's operations. This needs no
 fact about any other admitted list. The singleton's top level at a
 binding's own entry is what `LeanCImplementsFrom.transport` needs
@@ -107,7 +109,11 @@ theorem topGate_of_symAddr {L : Linked} {E : EnvSpec} {m : Mem} {ops : List EnvO
   obtain ⟨u, d, body, hdefs, hT⟩ := hsym
   obtain ⟨hct, huniq⟩ := hT m₁ (VerifiedCC.Proof.CStep.envOps_mono hA hops)
   have hd : d.symbol = sym := symbol_of_funDefs (by rw [hdefs]; exact List.mem_singleton_self _)
-  refine ⟨u, sym, hd ▸ callTargetIn_of hct, fun u' f' h' => ?_, ⟨d, body, hdefs⟩,
+  have hdi : L.funDefIn u sym = some (d, body) := by
+    obtain ⟨_, _, f, -, -, -, -, -, hdef, -⟩ := hct
+    rw [← hd, symbol_of_funDefIn hdef]
+    exact hdef
+  refine ⟨u, sym, hd ▸ callTargetIn_of hct, fun u' f' h' => ?_, ⟨d, body, hdi, hdefs⟩,
     ⟨_, List.mem_singleton_self _, rfl⟩, fun p hp _ => ?_⟩
   · obtain ⟨d', body', hct', hsy⟩ := callInTarget_of h'
     obtain ⟨rfl, rfl, rfl⟩ := huniq u' d' body' hct'

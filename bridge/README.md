@@ -116,12 +116,13 @@ structure LeanFnSpec where
 
 def LeanFnSpec.of (sig : LeanSig) (f : sig.Fn) : LeanFnSpec
 def LeanFnSpec.toCSpec (s : LeanFnSpec) : VerifiedCC.C.CallSpec
-def LeanEnv (area : Nat → Prop) (admitted : List (String × LeanFnSpec)) : VerifiedCC.C.EnvSpec
+def LeanEnv (L : VerifiedCC.C.Linked) (area : Nat → Prop) (admitted : List (String × LeanFnSpec)) :
+    VerifiedCC.C.EnvSpec
 def LeanCImplements (units : List LeanCFrontend.Embed.Included) (sym : String) (spec : LeanFnSpec) : Prop :=
   (∀ u ∈ units, (intake u).2 = #[]) ∧ Defined (linkOf units) sym ∧
     (∀ u ∈ units, Check.WellTyped Target.x86_64_linux u.elaborated.program) ∧
     ∀ area, AreaAdmissible units area →
-      VerifiedCC.C.CImplements (linkOf units) (LeanEnv area [(sym, spec)]) ⟨none, sym⟩ spec.toCSpec
+      VerifiedCC.C.CImplements (linkOf units) (LeanEnv (linkOf units) area [(sym, spec)]) ⟨none, sym⟩ spec.toCSpec
 ```
 
 ### Argument indices, for `verified_extern`'s decoder

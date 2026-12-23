@@ -559,7 +559,7 @@ is, not how much of it remains.
     (∀ u ∈ units, (intake u).2 = #[]) ∧ Defined (linkOf units) sym ∧
       (∀ u ∈ units, Check.WellTyped .x86_64_linux u.elaborated.program) ∧
       ∀ area, AreaAdmissible units area →
-        C.CImplements (linkOf units) (LeanEnv area [(sym, s)]) ⟨none, sym⟩ s.toCSpec
+        C.CImplements (linkOf units) (LeanEnv (linkOf units) area [(sym, s)]) ⟨none, sym⟩ s.toCSpec
   ```
 
   A binding states `LeanCImplements units "sym" (LeanFnSpec.of sig f)`:
@@ -1101,12 +1101,13 @@ Phases are those of the four-repository plan, shared with
 1. **Skeleton and scalars** (phase 1).
    - The `c` package, CI, `TRUST.md`, `STATUS.md`.
    - `c`: `LeanEnv` with no runtime contracts and a top-level contract
-     that restricts which symbols are called, checks `Pre`, and admits a
-     `callIn` only when its operations leave a legal placement for each
-     parameter (compiler milestone 14's scalar admission condition,
-     without which `callInUB` fires before the body; `True` until the
-     compiler pin has #237's memory-aware contracts, *The statement*,
-     milestone 1's form, item 3);
+     that restricts which symbols are called and checks `Pre` (the gate
+     `topGate`, in `bridge/` now; the top level is no longer `True`,
+     *The statement*, milestone 1's form, item 3). The scalar placement
+     admission (a `callIn` only when its operations leave a legal
+     placement for each parameter, compiler milestone 14's condition,
+     without which `callInUB` fires before the body) is not a gate
+     check: it remains `CImplements`' own `CallAdmits` premise;
      `LeanCImplements`, in milestone 1's 3-argument form, for
      full-domain scalar signatures (`Pre` is `True` for types every ABI
      value of which represents a Lean value, such as `UInt64`; a
