@@ -3,6 +3,8 @@ Copyright (c) 2026 Lean FRO, LLC.
 Released under the Apache License 2.0; see LICENSE and NOTICE.
 -/
 import LffiBridge.Statement
+import LffiBridge.Logic.Gate
+import LffiBridge.Logic.TopLevelEntry
 
 /-!
 # Transport: one admitted environment for several symbols
@@ -18,29 +20,28 @@ symbol ran before).
 
 `LeanImplementsAdmittedFrom Inv units admitted` is the statement for the
 admitted list: every symbol of `admitted` is defined once and implements
-its spec in the one environment `LeanEnv area admitted`, under the one
+its spec in the one environment `LeanEnv (linkOf units) area admitted`,
+under the one
 invariant `EnvClosed ∧ Inv`. `transport` gives one symbol's part from its
 own theorem, `transport_all` the whole statement from one theorem per
 admitted symbol.
 
-**At lvcc 5a92895f transport is definitional.** `LeanEnv area admitted`
-does not read `admitted` (`Statement.lean`, deviation 3: the top-level
-caller is still `True`). Once the
-gate restricts the top-level caller to the admitted symbols, the gates of
-`admitted` and `[(sym, spec)]` are not ordered in general: a longer list
-admits calls to other symbols, and a second entry for `sym` adds its
-`Pre`. `transport` then needs an entry-specific lvcc fact (lvcc #1181):
-`CImplementsFrom` reads the top-level contract only through its entry's
-`ContractOK`, so it suffices that, at the binding's own call, the longer
-list's gate implies the singleton's (it does, since `(sym, spec)` is in
-the list and the singleton's gate is `Pre` of `spec` there). During an
-invocation every environment response is judged by a pending call's or
-`asm` block's contract (`ContractOK`, `VerifiedCCSpec/C/Step.lean:434`),
-never by `topLevel`, which judges responses only at `.wait []`, after the
-invocation's `retOut`. The pin has the narrowing direction
-(`CImplementsFrom.topLevel_mono`, `VerifiedCC/Proof/CallSpec/TopLevel.lean`:
-to a top-level caller that permits no more everywhere), not this
-entry-specific one.
+**Transport reads the gate only at the binding's own entry.** `LeanEnv L
+area admitted`'s top-level caller is the gate `topGate L admitted`
+(`Statement.lean`, deviation 3), and the gates of `admitted` and
+`[(sym, spec)]` are not ordered in general: a longer list admits calls
+to other symbols, and a second entry for `sym` adds its `Pre`. So lvcc's
+`CImplementsFrom.topLevel_mono` (to a top-level caller that permits no
+more everywhere) does not apply. `CImplementsFrom` reads the top-level
+contract only through its entry's `ContractOK`: during an invocation
+every environment response is judged by a pending call's or `asm`
+block's contract, never by `topLevel`. So the entry-specific transfer
+`CImplementsFrom.topLevel_entry` (requested as lvcc #1181, proved
+locally in `LffiBridge/Logic/TopLevelEntry.lean`) suffices, with the
+singleton's gate at the binding's own entry, which `SymAddr` and the
+binding's `pre` give (`Logic.Gate.topGate_of_symAddr`) whatever the
+longer list is. `hmem` is therefore not used; it stays in the signature,
+which states what the image level relies on.
 -/
 
 namespace LeanFFI
@@ -60,7 +61,7 @@ def LeanImplementsAdmittedFrom (Inv : Mem → Prop) (units : List Embed.Included
     (∀ u ∈ units, Check.WellTyped Target.x86_64_linux u.elaborated.program) ∧
     ∀ p ∈ admitted, Defined (linkOf units) p.1 ∧
     ∀ area, AreaAdmissible units area →
-      CImplementsFrom (linkOf units) (LeanEnv area admitted) (fun m => m.EnvClosed ∧ Inv m) ⟨none, p.1⟩
+      CImplementsFrom (linkOf units) (LeanEnv (linkOf units) area admitted) (fun m => m.EnvClosed ∧ Inv m) ⟨none, p.1⟩
         p.2.toCSpec
 
 set_option linter.unusedVariables false in
@@ -70,16 +71,19 @@ theorem LeanCImplementsFrom.transport {Inv : Mem → Prop} {units : List Embed.I
     {spec : LeanFnSpec} (h : LeanCImplementsFrom Inv units sym spec) {admitted : List (String × LeanFnSpec)}
     (hmem : (sym, spec) ∈ admitted) :
     ∀ area, AreaAdmissible units area →
-      CImplementsFrom (linkOf units) (LeanEnv area admitted) (fun m => m.EnvClosed ∧ Inv m) ⟨none, sym⟩
-        spec.toCSpec :=
-  h.2.2.2
+      CImplementsFrom (linkOf units) (LeanEnv (linkOf units) area admitted) (fun m => m.EnvClosed ∧ Inv m) ⟨none, sym⟩
+        spec.toCSpec := fun area ha =>
+  (h.2.2.2 area ha).topLevel_entry rfl rfl rfl fun _ _ _ _ _ _ _ hsym hpre hops _ =>
+    LffiBridge.Logic.Gate.topGate_of_symAddr hsym (fun _ hx => Or.inl hx) hops hpre rfl 0 0 _
 
 set_option linter.unusedVariables false in
 /-- `transport`, for `LeanCImplements` (the invariant `EnvClosed`). -/
 theorem LeanCImplements.transport {units : List Embed.Included} {sym : String} {spec : LeanFnSpec}
     (h : LeanCImplements units sym spec) {admitted : List (String × LeanFnSpec)} (hmem : (sym, spec) ∈ admitted) :
-    ∀ area, AreaAdmissible units area → CImplements (linkOf units) (LeanEnv area admitted) ⟨none, sym⟩ spec.toCSpec :=
-  h.2.2.2
+    ∀ area, AreaAdmissible units area →
+      CImplements (linkOf units) (LeanEnv (linkOf units) area admitted) ⟨none, sym⟩ spec.toCSpec := fun area ha =>
+  (h.2.2.2 area ha).topLevel_entry rfl rfl rfl fun _ _ _ _ _ _ _ hsym hpre hops _ =>
+    LffiBridge.Logic.Gate.topGate_of_symAddr hsym (fun _ hx => Or.inl hx) hops hpre rfl 0 0 _
 
 /-- **`LeanCImplements` is `LeanCImplementsFrom` with the trivial
 invariant**, up to the invariant's form (`EnvClosed ∧ True`). -/

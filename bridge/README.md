@@ -116,12 +116,13 @@ structure LeanFnSpec where
 
 def LeanFnSpec.of (sig : LeanSig) (f : sig.Fn) : LeanFnSpec
 def LeanFnSpec.toCSpec (s : LeanFnSpec) : VerifiedCC.C.CallSpec
-def LeanEnv (area : Nat → Prop) (admitted : List (String × LeanFnSpec)) : VerifiedCC.C.EnvSpec
+def LeanEnv (L : VerifiedCC.C.Linked) (area : Nat → Prop) (admitted : List (String × LeanFnSpec)) :
+    VerifiedCC.C.EnvSpec
 def LeanCImplements (units : List LeanCFrontend.Embed.Included) (sym : String) (spec : LeanFnSpec) : Prop :=
   (∀ u ∈ units, (intake u).2 = #[]) ∧ Defined (linkOf units) sym ∧
     (∀ u ∈ units, Check.WellTyped Target.x86_64_linux u.elaborated.program) ∧
     ∀ area, AreaAdmissible units area →
-      VerifiedCC.C.CImplements (linkOf units) (LeanEnv area [(sym, spec)]) ⟨none, sym⟩ spec.toCSpec
+      VerifiedCC.C.CImplements (linkOf units) (LeanEnv (linkOf units) area [(sym, spec)]) ⟨none, sym⟩ spec.toCSpec
 ```
 
 ### Argument indices, for `verified_extern`'s decoder
@@ -153,9 +154,13 @@ proved theorem.
   `s.ends`, and `trap` is `False`. `AbiVal.toC` sends core's `u8`…`u64`
   to `.mk 8`…`.mk 64`, `f32`/`f64` to `.sse 32`/`.sse 64`, and `obj w` to
   `.mk 64`.
-- `LeanEnv area _`: every external function gets the `noCallback`
-  fallback, which forbids `callIn` responses. `imageArea` is `area` and
-  `topLevel` is `True`.
+- `LeanEnv L area admitted`: every external function gets the
+  `noCallback` fallback, which forbids `callIn` responses. `imageArea`
+  is `area`, and `topLevel` is the gate `topGate L admitted`: a call in
+  is allowed only at an address with exactly one call-in target
+  (`CallTargetIn`, lvcc's `CallInTarget` as a contract sees it), that
+  target the external symbol of an admitted name, with arguments that
+  meet the `Pre` of every admitted entry for that name.
 - The typing conjunct is the frontend's `Check.WellTyped` of each frozen
   program, before intake, on `x86_64-linux` (PLAN.md's `FrozenUnits.typed`).
 - `intake u` is lvcc's `SystemFiles.intake u.manifest u.record
@@ -190,15 +195,15 @@ the details.
    (lvcc #853, for #731) with the unit's frozen manifest
    (`Embed.Included.manifest`, lean-c-frontend #463), not a filename set
    read from the record.
-3. **`topLevel` is `True`.** lvcc #237 (at the pin) gives `topLevel`
-   the shared view, and since lvcc #1122 (for #1072, at the pin) its
-   function blocks carry their defining unit and name, so the link
-   recovers a candidate for the called symbol (not necessarily the only
-   one: a zero-sized function block may share an address, so the gate
-   requires exactly one eligible target at the address
-   (`CallInTarget`'s conditions), that target admitted, and the `Pre`
-   of every admitted entry for it). The gate
-   is not written yet; its `transport` needs lvcc #1181.
+3. ~~**`topLevel` is `True`.**~~ Met: `topLevel` is the gate
+   `topGate`. lvcc #237 (at the pin) gives `topLevel` the shared view,
+   and since lvcc #1122 (for #1072, at the pin) its function blocks
+   carry their defining unit and name, so the gate reads the callee
+   from the view and the link. It requires exactly one call-in target
+   at the address (a zero-sized function block may share an address),
+   that target admitted, and the `Pre` of every admitted entry for it.
+   `transport` uses `CImplementsFrom.topLevel_entry` (requested as lvcc
+   #1181, proved here, `Logic/TopLevelEntry.lean`).
 4. **`AreaAdmissible` is `True`.** No milestone-1 C-level proof uses
    the area.
 5. **`toCSpec` reads `Pre`/`Spec` at `LeanHeap.empty`**, since
@@ -512,8 +517,10 @@ theorem lffi_siphash13_leanCImplementsFrom :
   `lffi_siphash13_link` (SipHash-1-3 first), and both linked
   (`sip_fnv_fnv`, `sip_fnv_sip`).
 - `Transport.lean`: `LeanImplementsAdmittedFrom Inv units admitted` and
-  `transport`. This is definitional at the pin, since `LeanEnv` does not
-  read `admitted` (deviation 3). `Examples/FixturesImage.lean` has
+  `transport`. It is not definitional, since `LeanEnv`'s gate reads
+  `admitted` (deviation 3): it uses `CImplementsFrom.topLevel_entry`
+  (`Logic/TopLevelEntry.lean`, for lvcc #1181) with the singleton's gate
+  at the binding's own entry (`Logic/Gate.lean`, `topGate_of_symAddr`). `Examples/FixturesImage.lean` has
   `fixtures_image`: both fixtures admitted together under one invariant,
   together with their startup.
 

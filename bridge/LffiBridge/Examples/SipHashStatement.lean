@@ -101,8 +101,8 @@ theorem of_sip_post (ent : VerifiedCC.C.CallEntry) (w₀ w₁ w₂ : BitVec 64)
 /-- No contract of `LeanEnv` has a precondition (`noCallback`'s is
 lvcc's default), so lvcc's call rules (`exec_calls`, `[E.PreTrue]`)
 apply in it. -/
-instance leanEnv_preTrue (area : Nat → Prop) (admitted : List (String × LeanFnSpec)) :
-    (LeanEnv area admitted).PreTrue :=
+instance leanEnv_preTrue (L : VerifiedCC.C.Linked) (area : Nat → Prop) (admitted : List (String × LeanFnSpec)) :
+    (LeanEnv L area admitted).PreTrue :=
   ⟨fun _ _ _ _ _ => trivial⟩
 
 /-- **`lffi_siphash13` implements `siphash13` for a Lean caller, relative
