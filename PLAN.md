@@ -626,17 +626,22 @@ is, not how much of it remains.
        allowed only if the address has exactly one call-in target
        (`CallTargetIn`: `CallInTarget`'s conditions as a contract sees
        them, a live shared function block there, of a non-variadic
-       function its unit defines, `L.funDefIn`; `Step.callIn` may enter
-       any such target, and the compiler's invariant does not exclude a
+       function its unit defines, `L.funDefIn`: the candidates
+       `Step.callIn` chooses among, entering one whose definition is in
+       the ABI relation's domain, `DefCovered`; the compiler's invariant
+       does not exclude a
        zero-sized function block sharing an address), that target the
        external symbol of an admitted name, and the call's arguments meet
        the `Pre` of every admitted entry for that name. Eligibility reads
        the link's definitions for every block at the address, admitted
        or not, so `LeanEnv` takes the link (`linkOf units`) as well as
        the area and the admitted list; the bindable statements derive
-       it from `units`, and their signatures do not change. At a
-       binding's own entry, `SymAddr` and the binding's `pre` give the
-       singleton list's gate (`[(sym, spec)]`), which is what
+       it from `units`, and their signatures do not change. The target
+       must be the definition `funDefIn` selects and the external
+       symbol's one definition. At a binding's own entry, `SymAddr` and
+       the binding's `pre` give the singleton list's gate (`[(sym,
+       spec)]`) in the shared view of each successful outcome of the
+       entry's operations, where its `ContractOK` reads it, which is what
        `transport` uses (item 1). The fixtures' proofs are generic in
        the environment, so they hold under the gate unchanged; the
        non-vacuity run enters through it (`XorNonVacuity.gate0`), and

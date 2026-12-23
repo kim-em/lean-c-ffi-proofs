@@ -368,8 +368,10 @@ def noCallback : VerifiedCC.C.Contract where
 /-- **`fa` is a call-in target in the view `V`**: the shared view shows a
 live function block at `fa`, of the function `f` defined by unit `u`,
 which is not variadic. This is lvcc's `CallInTarget` (`Step.lean`) as a
-contract sees it: `Step.callIn` may enter any such target at the
-address. -/
+contract sees it: the candidates `Step.callIn` chooses among at the
+address (it enters only one whose definition is in the ABI relation's
+domain, `DefCovered`, but every candidate counts for `topGate`'s
+uniqueness). -/
 def CallTargetIn (L : VerifiedCC.C.Linked) (V : VerifiedCC.C.SharedView) (fa u : Nat) (f : String) : Prop :=
   ∃ B, V.blocks B ∧ B.base = fa ∧ B.kind = .function (some u) f ∧
     ∃ d body, L.funDefIn u f = some (d, body) ∧ d.type.variadic = false
