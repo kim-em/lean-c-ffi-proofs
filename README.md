@@ -22,15 +22,18 @@ user trusts, and [STATUS.md](STATUS.md) for what exists.
 
 ## Layout
 
-- `c/`: the Lake package `leanffi_c` (library `LeanFFIC`, namespace
-  `LeanFFIC`; the statement layer, now in `bridge/`, is in `LeanFFI`). The header lock (`c/csrc/`), the scalar fixtures
+- `c/`: the Lake package `leanffi_c`: the library `LeanFFI` (the statement
+  layer, namespace `LeanFFI`, below) and the library `LeanFFIC`: the header lock (`c/csrc/`), the scalar fixtures
   SipHash-1-3 and FNV-1a in C, frozen with `include_c`, the frozen
   `lean.h` of the smoke test, and their tests.
-- `bridge/`: a standalone Lake project against lean-verified-c-compiler
-  5a92895f. The call-in bridge's adapter, and milestone 1's statement layer
-  (`LeanCImplements`, `LeanFnSpec.of`, `LeanEnv`) with its proofs for
-  `lffi_xor`, FNV-1a and SipHash-1-3. `c` now pins the compiler's
-  frontend (d4fe3bf7), so it moves into `c` next. Its
+- `c/LeanFFI/Statement.lean` and its support (`Transport`, `Coverage`,
+  `Logic/Gate`, `Logic/TopLevelEntry`): milestone 1's statement layer
+  (`LeanCImplements`, `LeanFnSpec.of`, `LeanEnv`), `c`'s library `LeanFFI`
+  (no header lock: it freezes no C). `c` requires lean-verified-c-compiler
+  5a92895f and its frontend (d4fe3bf7).
+- `bridge/`: a Lake project against lean-verified-c-compiler 5a92895f
+  that requires `c` by its path here. The call-in bridge's adapter, and
+  the proofs of `c`'s statement for `lffi_xor`, FNV-1a and SipHash-1-3. Its
   FNV-1a and SipHash-1-3 proofs cover both a `<stdint.h>` copy of each
   fixture and the fixture as written, with `<lean/lean.h>`, each frozen
   in `bridge/`, as single-unit statements with their startup

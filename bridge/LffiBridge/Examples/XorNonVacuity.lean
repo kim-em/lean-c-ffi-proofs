@@ -14,7 +14,7 @@ not admitted (`gate_unadmitted`) and a call at an address with no target
 -/
 import LffiBridge.Examples.XorStatement
 import VerifiedCC.C.SemTestsCallSpec
-import LffiBridge.Logic.Gate
+import LeanFFI.Logic.Gate
 
 namespace LffiBridge.Examples.XorNonVacuity
 
@@ -54,12 +54,12 @@ theorem pre0 {e : CallEntry} (he : e.args = [.mk 64 0]) : idSpec.toCSpec.pre e :
 handoff. -/
 theorem gate0 (log : List Event) (V₀ : SharedView) :
     LeanFFI.topGate LXi [("lffi_xor", idSpec)] log V₀ m0.sharedView (.callIn 64 [.mk 64 0] [] 0 0) :=
-  Logic.Gate.topGate_of_symAddr (A := EXi.imageArea) symAddr (fun _ h => h) .nil
+  LeanFFI.Logic.Gate.topGate_of_symAddr (A := EXi.imageArea) symAddr (fun _ h => h) .nil
     (pre0 (e := ⟨[], [.mk 64 0], [], m0.sharedView, m0.lastView⟩) rfl) rfl 0 0 V₀
 
 /-- `lffi_xor`, of unit 0, is a call-in target at 64 in `m0`'s view. -/
 theorem target0 : LeanFFI.CallTargetIn LXi m0.sharedView 64 0 "lffi_xor" :=
-  Logic.Gate.callTargetIn_of (d := dXi) ⟨0, _, "lffi_xor", rfl, rfl, rfl, rfl, rfl, hdef, rfl⟩
+  LeanFFI.Logic.Gate.callTargetIn_of (d := dXi) ⟨0, _, "lffi_xor", rfl, rfl, rfl, rfl, rfl, hdef, rfl⟩
 
 /-- **The gate refuses a target that is not admitted**: with only
 `other` admitted, the call in at 64, whose one target is `lffi_xor`, is
@@ -78,7 +78,7 @@ theorem gate_no_target (admitted : List (String × LeanFFI.LeanFnSpec)) (log : L
     (args : List VerifiedCC.C.AbiVal) :
     ¬ LeanFFI.topGate LXi admitted log V₀ m0.sharedView (.callIn 72 args [] 0 0) := by
   rintro ⟨u, f, hT, -⟩
-  obtain ⟨d, body, ⟨b, blk, f', hb, -, -, hadr, -⟩, -⟩ := Logic.Gate.callInTarget_of hT
+  obtain ⟨d, body, ⟨b, blk, f', hb, -, -, hadr, -⟩, -⟩ := LeanFFI.Logic.Gate.callInTarget_of hT
   obtain ⟨rfl, rfl⟩ := fnMem_block hb
   simp [blk0] at hadr
 

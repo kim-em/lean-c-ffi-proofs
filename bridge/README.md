@@ -91,14 +91,16 @@ which read no return mask.
   rejects nothing), then `VerifiedCC.Main.srcOf Target.x86_64_linux`.
   `lffi_xor_included_spec` is `xor_spec_at … dXc rfl rfl rfl rfl rfl`.
 
-## The statement layer (`LffiBridge/Statement.lean`)
+## The statement layer (`c/LeanFFI/Statement.lean`)
 
-A draft of milestone 1's `LeanCImplements` (PLAN.md, *The statement*;
-decision 18), in namespace `LeanFFI`, written as it will go into the `c`
-package, which now pins lvcc's frontend (d4fe3bf7, lvcc #1168). It needs core's
-scalar `LeanRepr` and `AbiVal`, so this project also requires
-`lean_object_model` (kim-em/lean-object-model) by git, where they live
-in namespace `LeanObjectModel`; the bridge defines
+Milestone 1's `LeanCImplements` (PLAN.md, *The statement*; decision 18),
+in namespace `LeanFFI`, is in the `c` package's library `LeanFFI` (`LeanFFI.Statement`,
+with `LeanFFI.Transport`, `LeanFFI.Coverage`, and the lemmas
+`LeanFFI.Logic.Gate` and `LeanFFI.Logic.TopLevelEntry`), which
+requires lvcc 5a92895f and its frontend (d4fe3bf7); this project requires
+`c` by its path in the repository (`../c`) and proves the fixtures in
+it. It needs core's scalar `LeanRepr` and `AbiVal` (`lean_object_model`,
+namespace `LeanObjectModel`); the statement defines
 `LeanObjectModel.AbiVal.toC`.
 
 ```lean
@@ -310,7 +312,7 @@ block that fits, and `ConsBelow` is kept by allocation, stores and frees.
 `cImplementsFrom_of_exec` is the bridge for
 `CImplementsFrom L E (fun m => m.EnvClosed ∧ Inv m)`, from `BodyOKIn`
 (`BodyOK` with `Inv` at entry, reaching `RetIn`, which allows the
-activation the locals were bound into). `Statement.lean` has the
+activation the locals were bound into). `c/LeanFFI/Statement.lean` has the
 matching `LeanCImplementsFrom Inv units sym spec`.
 
 ## FNV-1a (`Examples/Fnv1a*.lean`)

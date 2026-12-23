@@ -3,7 +3,7 @@ Copyright (c) 2026 Lean FRO, LLC.
 Released under the Apache License 2.0; see LICENSE and NOTICE.
 -/
 import TrackerTheorems.Logic.CallIn
-import LffiBridge.Statement
+import LeanFFI.Statement
 import LffiBridge.Examples.HSeven
 import LffiBridge.Examples.Xor
 import LffiBridge.Examples.XorIncluded
@@ -20,8 +20,8 @@ import LffiBridge.Examples.Fnv1aBody
 import LffiBridge.Examples.Fnv1aStatement
 import LffiBridge.Examples.NoRoom
 import LffiBridge.Logic.FnBlocks
-import LffiBridge.Logic.TopLevelEntry
-import LffiBridge.Logic.Gate
+import LeanFFI.Logic.TopLevelEntry
+import LeanFFI.Logic.Gate
 import TrackerTheorems.Logic.Call
 import TrackerTheorems.Logic.Call1
 import LffiBridge.Logic.Calls.Call2
@@ -39,7 +39,7 @@ import LffiBridge.Examples.SipHashRound
 import LffiBridge.Examples.SipHashBody
 import LffiBridge.Examples.SipHashStatement
 import LffiBridge.Examples.NoFnBlock
-import LffiBridge.Coverage
+import LeanFFI.Coverage
 import LffiBridge.Examples.Fnv1aLeanH
 import LffiBridge.Examples.Fnv1aLeanHStatement
 import LffiBridge.Examples.SipHashLeanH
@@ -47,7 +47,7 @@ import LffiBridge.Examples.SipHashLeanHStatement
 import LffiBridge.Examples.LeanHStartup
 import LffiBridge.Startup
 import LffiBridge.Link
-import LffiBridge.Transport
+import LeanFFI.Transport
 import LffiBridge.Examples.StartupFixtures
 import LffiBridge.Examples.Link
 import LffiBridge.Examples.FixturesImage

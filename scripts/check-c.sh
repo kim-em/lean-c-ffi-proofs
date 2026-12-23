@@ -7,7 +7,7 @@
 #   header, the records unchanged, is reported by `check` and fails the
 #   incremental build of the built library);
 # - the library and its tests, whose build checks the frozen ASTs;
-# - the axiom check of `LeanFFIC` and `LeanFFICTests`;
+# - the axiom check of `LeanFFI`, `LeanFFIC` and `LeanFFICTests`;
 # - the fixtures' C, run against the Lean definitions (scripts/c-fixtures.sh).
 #
 # The manifest's root `usr` is the host's C library headers, bound by
@@ -65,7 +65,7 @@ if ! digest=$("$embed" check --sysroot "$sysroot" csrc/lean.json 2>"$lock_err") 
 fi
 rm -f "$lock_err"
 echo "header lock: $(ls csrc/lean.records | wc -l) records replay ($digest)"
-lake build LeanFFIC LeanFFICTests
+lake build LeanFFI LeanFFIC LeanFFICTests
 # Self-test of the lock, with the records unchanged, in an isolated
 # workspace: a copy, under /var/tmp, of `c/` (with the checked-out
 # dependencies, `lean_object_model` among them, without any build output),

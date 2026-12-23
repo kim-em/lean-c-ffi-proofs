@@ -8,7 +8,7 @@ freezes from `c/src/lffi_xor.c`, against the Lean function
 `fun x : UInt64 => x ^^^ 0x5555555555555555`, end to end: the statement
 layer (`LffiBridge.Statement`) over the bridge's `xor_impl_at`.
 -/
-import LffiBridge.Statement
+import LeanFFI.Statement
 import LffiBridge.Examples.XorIncluded
 import LffiBridge.KernelRfl
 

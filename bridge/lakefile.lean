@@ -5,13 +5,18 @@ Released under the Apache License 2.0; see LICENSE and NOTICE.
 import Lake
 open Lake DSL
 
-/-! The bridge (README.md): the call-in bridge and milestone 1's statement
-layer, against lean-verified-c-compiler, until they move into `c`. -/
+/-! The bridge (README.md): the call-in bridge and the fixtures' proofs of
+milestone 1's statement (`c`'s `LeanFFI.Statement`), against
+lean-verified-c-compiler. -/
 
 package «lffi-bridge» where
   version := v!"0.1.0"
   leanOptions := #[⟨`autoImplicit, false⟩, ⟨`relaxedAutoImplicit, false⟩,
     ⟨`warningAsError, true⟩]
+
+-- The `c` package of this repository: the statement layer (`LeanFFI.Statement`,
+-- `LeanFFI.Transport`) the fixtures' proofs are stated in.
+require leanffi_c from "../c"
 
 require «verified-c-compiler» from git
   "https://github.com/kim-em/lean-verified-c-compiler" @ "5a92895f036708b864a5f521afd31702ab7afd89"
