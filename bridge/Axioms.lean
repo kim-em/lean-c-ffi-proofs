@@ -74,6 +74,8 @@ import LffiBridge
 #print axioms LffiBridge.Examples.Link.sip_fnv_sip
 #print axioms LeanFFI.LeanCImplementsFrom.transport
 #print axioms LeanFFI.LeanCImplements.transport
+#print axioms VerifiedCC.C.CImplementsFrom.topLevel_entry
+#print axioms LffiBridge.Logic.TopLevelEntry.lvl_step
 #print axioms LeanFFI.LeanCImplements.toFrom
 #print axioms LeanFFI.LeanImplementsAdmittedFrom.of_each
 #print axioms LffiBridge.Examples.FixturesImage.fixtures_image
