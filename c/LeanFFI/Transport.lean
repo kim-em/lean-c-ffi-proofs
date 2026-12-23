@@ -2,9 +2,9 @@
 Copyright (c) 2026 Lean FRO, LLC.
 Released under the Apache License 2.0; see LICENSE and NOTICE.
 -/
-import LffiBridge.Statement
-import LffiBridge.Logic.Gate
-import LffiBridge.Logic.TopLevelEntry
+import LeanFFI.Statement
+import LeanFFI.Logic.Gate
+import LeanFFI.Logic.TopLevelEntry
 
 /-!
 # Transport: one admitted environment for several symbols
@@ -37,7 +37,7 @@ contract only through its entry's `ContractOK`: during an invocation
 every environment response is judged by a pending call's or `asm`
 block's contract, never by `topLevel`. So the entry-specific transfer
 `CImplementsFrom.topLevel_entry` (requested as lvcc #1181, proved
-locally in `LffiBridge/Logic/TopLevelEntry.lean`) suffices, with the
+locally in `LeanFFI/Logic/TopLevelEntry.lean`) suffices, with the
 singleton's gate at the binding's own entry, which `SymAddr` and the
 binding's `pre` give (`Logic.Gate.topGate_of_symAddr`) whatever the
 longer list is. `hmem` is therefore not used; it stays in the signature,
@@ -74,7 +74,7 @@ theorem LeanCImplementsFrom.transport {Inv : Mem → Prop} {units : List Embed.I
       CImplementsFrom (linkOf units) (LeanEnv (linkOf units) area admitted) (fun m => m.EnvClosed ∧ Inv m) ⟨none, sym⟩
         spec.toCSpec := fun area ha =>
   (h.2.2.2 area ha).topLevel_entry rfl rfl rfl fun _ _ _ _ _ _ _ hsym hpre hops _ =>
-    LffiBridge.Logic.Gate.topGate_of_symAddr hsym (fun _ hx => Or.inl hx) hops hpre rfl 0 0 _
+    LeanFFI.Logic.Gate.topGate_of_symAddr hsym (fun _ hx => Or.inl hx) hops hpre rfl 0 0 _
 
 set_option linter.unusedVariables false in
 /-- `transport`, for `LeanCImplements` (the invariant `EnvClosed`). -/
@@ -83,7 +83,7 @@ theorem LeanCImplements.transport {units : List Embed.Included} {sym : String} {
     ∀ area, AreaAdmissible units area →
       CImplements (linkOf units) (LeanEnv (linkOf units) area admitted) ⟨none, sym⟩ spec.toCSpec := fun area ha =>
   (h.2.2.2 area ha).topLevel_entry rfl rfl rfl fun _ _ _ _ _ _ _ hsym hpre hops _ =>
-    LffiBridge.Logic.Gate.topGate_of_symAddr hsym (fun _ hx => Or.inl hx) hops hpre rfl 0 0 _
+    LeanFFI.Logic.Gate.topGate_of_symAddr hsym (fun _ hx => Or.inl hx) hops hpre rfl 0 0 _
 
 /-- **`LeanCImplements` is `LeanCImplementsFrom` with the trivial
 invariant**, up to the invariant's form (`EnvClosed ∧ True`). -/

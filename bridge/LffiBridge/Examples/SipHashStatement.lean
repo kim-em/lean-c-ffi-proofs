@@ -13,7 +13,7 @@ false at lvcc 5a92895f: `LffiBridge/Examples/NoFnBlock.lean`).
 -/
 import LffiBridge.Examples.SipHashBody
 import LffiBridge.BridgeInv
-import LffiBridge.Statement
+import LeanFFI.Statement
 import LffiBridge.KernelRfl
 
 namespace LffiBridge.Examples.SipHash

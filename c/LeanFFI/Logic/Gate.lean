@@ -2,7 +2,7 @@
 Copyright (c) 2026 Lean FRO, LLC.
 Released under the Apache License 2.0; see LICENSE and NOTICE.
 -/
-import LffiBridge.Statement
+import LeanFFI.Statement
 import VerifiedCC.Proof.CStep.Mem
 
 /-!
@@ -25,7 +25,7 @@ that address, with the kind its block kind gives (`Block.shKind`), and
 conversely (`callTargetIn_of`, `callInTarget_of`).
 -/
 
-namespace LffiBridge.Logic.Gate
+namespace LeanFFI.Logic.Gate
 
 open LeanFFI VerifiedCC.C LeanCFrontend LeanCFrontend.Ast
 
@@ -123,4 +123,4 @@ theorem topGate_of_symAddr {L : Linked} {E : EnvSpec} {m : Mem} {ops : List EnvO
     obtain ⟨vs, h1, h2⟩ := hpre
     exact ⟨vs, hargs ▸ h1, h2⟩
 
-end LffiBridge.Logic.Gate
+end LeanFFI.Logic.Gate

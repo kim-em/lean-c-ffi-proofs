@@ -91,14 +91,18 @@ which read no return mask.
   rejects nothing), then `VerifiedCC.Main.srcOf Target.x86_64_linux`.
   `lffi_xor_included_spec` is `xor_spec_at … dXc rfl rfl rfl rfl rfl`.
 
-## The statement layer (`LffiBridge/Statement.lean`)
+## The statement layer (`c/LeanFFI/Statement.lean`)
 
-A draft of milestone 1's `LeanCImplements` (PLAN.md, *The statement*;
-decision 18), in namespace `LeanFFI`, written as it will go into the `c`
-package, which now pins lvcc's frontend (d4fe3bf7, lvcc #1168). It needs core's
-scalar `LeanRepr` and `AbiVal`, so this project also requires
-`lean_object_model` (kim-em/lean-object-model) by git, where they live
-in namespace `LeanObjectModel`; the bridge defines
+Milestone 1's `LeanCImplements` (PLAN.md, *The statement*; decision 18),
+in namespace `LeanFFI`, is in the `c` package's library `LeanFFI` (`LeanFFI.Statement`,
+with `LeanFFI.Transport`, `LeanFFI.Coverage`, and the lemmas
+`LeanFFI.Logic.Gate` and `LeanFFI.Logic.TopLevelEntry`), which
+requires lvcc 5a92895f and its frontend (d4fe3bf7); this project requires
+`c` by its path in the repository (`../c`) and proves `c`'s statement
+for units frozen in `bridge/` (the `<stdint.h>` copies, and the lean.h
+fixtures as written), not for `c`'s own frozen units, which are pending
+(decision 19). It needs core's scalar `LeanRepr` and `AbiVal` (`lean_object_model`,
+namespace `LeanObjectModel`); the statement defines
 `LeanObjectModel.AbiVal.toC`.
 
 ```lean
@@ -203,7 +207,7 @@ the details.
    at the address (a zero-sized function block may share an address),
    that target admitted, and the `Pre` of every admitted entry for it.
    `transport` uses `CImplementsFrom.topLevel_entry` (requested as lvcc
-   #1181, proved here, `Logic/TopLevelEntry.lean`).
+   #1181, proved in `c`, `c/LeanFFI/Logic/TopLevelEntry.lean`).
 4. **`AreaAdmissible` is `True`.** No milestone-1 C-level proof uses
    the area.
 5. **`toCSpec` reads `Pre`/`Spec` at `LeanHeap.empty`**, since
@@ -310,7 +314,7 @@ block that fits, and `ConsBelow` is kept by allocation, stores and frees.
 `cImplementsFrom_of_exec` is the bridge for
 `CImplementsFrom L E (fun m => m.EnvClosed ∧ Inv m)`, from `BodyOKIn`
 (`BodyOK` with `Inv` at entry, reaching `RetIn`, which allows the
-activation the locals were bound into). `Statement.lean` has the
+activation the locals were bound into). `c/LeanFFI/Statement.lean` has the
 matching `LeanCImplementsFrom Inv units sym spec`.
 
 ## FNV-1a (`Examples/Fnv1a*.lean`)
@@ -492,7 +496,7 @@ theorem lffi_siphash13_leanCImplementsFrom :
 
 ## Coverage, startup, link and transport
 
-- `Coverage.lean`: the gate's check `LeanTy.argsCheck`, with
+- `c/LeanFFI/Coverage.lean`: the gate's check `LeanTy.argsCheck`, with
   `of_pre_iff` (`(of sig f).toCSpec.pre e ↔ argsCheck sig.args e.args`,
   so `pre` is decidable); `of_pre_of_shapes` (every C-typed argument
   tuple of a full-domain signature meets `pre`; `LeanTy.Full`: not
@@ -516,11 +520,11 @@ theorem lffi_siphash13_leanCImplementsFrom :
   unit lists: `lffi_fnv1a_word_link` (FNV-1a at any position),
   `lffi_siphash13_link` (SipHash-1-3 first), and both linked
   (`sip_fnv_fnv`, `sip_fnv_sip`).
-- `Transport.lean`: `LeanImplementsAdmittedFrom Inv units admitted` and
+- `c/LeanFFI/Transport.lean`: `LeanImplementsAdmittedFrom Inv units admitted` and
   `transport`. It is not definitional, since `LeanEnv`'s gate reads
   `admitted` (deviation 3): it uses `CImplementsFrom.topLevel_entry`
-  (`Logic/TopLevelEntry.lean`, for lvcc #1181) with the singleton's gate
-  at the binding's own entry (`Logic/Gate.lean`, `topGate_of_symAddr`). `Examples/FixturesImage.lean` has
+  (`c/LeanFFI/Logic/TopLevelEntry.lean`, for lvcc #1181) with the singleton's gate
+  at the binding's own entry (`c/LeanFFI/Logic/Gate.lean`, `topGate_of_symAddr`). `Examples/FixturesImage.lean` has
   `fixtures_image`: both fixtures admitted together under one invariant,
   together with their startup.
 

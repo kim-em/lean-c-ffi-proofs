@@ -95,16 +95,17 @@ approved; the text here states each answer.
     `lean-verified-c-compiler`, now `leanprover/lean4:v4.38.0-rc2`. Bump it
     together with them.
   - `c` takes `lean-c-frontend` at the commit `lean-verified-c-compiler`
-    pins, so the build has one frontend. Until `c` requires
-    `lean-verified-c-compiler`, it may pin a later frontend commit: the
-    compiler's earlier pin (`521a0a90`) lacked frontend changes `c`
-    needs, such as support for the toolchain's Clang headers
-    (lean-c-frontend #213), which `lean.h`'s `<stdatomic.h>` uses; its
-    current pin (`f8a2f9da`, lean-verified-c-compiler #526) has them,
-    and `c` is some commits later (STATUS.md, *Deviations*). The two
-    pins are made equal before `c` requires the compiler.
+    pins, so the build has one frontend: `c` requires
+    `lean-verified-c-compiler` (for the statement layer), and both pin
+    lean-c-frontend d4fe3bf7 (lean-verified-c-compiler #1168). Before
+    `c` required the compiler it pinned a later frontend commit than the
+    compiler's for a while (STATUS.md, *Deviations*); the pins were made
+    equal first.
   - Dependencies are pinned by commit and fetched from GitHub, never
-    through local paths.
+    through local paths. The one exception is `bridge/`'s requirement of
+    `c`, a directory of this repository (`require leanffi_c from "../c"`),
+    so the fixtures' proofs are checked against the statement in the same
+    commit.
 - **Proofs:** no `sorry`, no `axiom`, and no project `@[extern]` or
   `@[implemented_by]`. Every theorem a consumer relies on prints only
   `propext`, `Classical.choice` and `Quot.sound` under `#print axioms`,
@@ -594,10 +595,10 @@ is, not how much of it remains.
      the pin), which needs the new caller to permit no more everywhere,
      does not apply. `transport` uses an entry-specific transfer
      instead, `CImplementsFrom.topLevel_entry` (requested as compiler
-     #1181, proved in the bridge, `Logic/TopLevelEntry.lean`): the
+     #1181, proved here, `c/LeanFFI/Logic/TopLevelEntry.lean`): the
      top-level contract is read only at the binding's own entry, where
      `SymAddr` and the binding's `pre` give the singleton list's gate
-     whatever the longer list is (`Logic/Gate.lean`). A generic
+     whatever the longer list is (`c/LeanFFI/Logic/Gate.lean`). A generic
      `LeanCImplements.link` needs link monotonicity (compiler #913,
      deferred to milestone 2). Until then, `link`
      is proved for the fixtures' unit lists only: FNV-1a's unit at any
@@ -684,12 +685,14 @@ is, not how much of it remains.
      image*). A function with no local and no internal call (`lffi_xor`)
      uses plain `LeanCImplements`. When compiler #799 is fixed, only the
      definition's body changes, not the bindings' statements.
-  5. **Where it lives** (compiler #728). The definitions belong to the C
-     package, `c`. They are drafted in `bridge/`, a standalone project
-     against compiler 5a92895f, and so against its frontend pin d4fe3bf7
-     (compiler #1168), which `c` now pins too, since `c` must have one
-     frontend before it requires the compiler (*Language and
-     dependencies*); they move into `c` next. The
+  5. ~~**Where it lives** (compiler #728).~~ Met: the definitions are in
+     the C package, `c` (`c/LeanFFI/Statement.lean`, with
+     `LeanFFI.Transport`, `LeanFFI.Coverage`, `LeanFFI.Logic.Gate`
+     and `LeanFFI.Logic.TopLevelEntry`), which requires compiler
+     5a92895f and its frontend pin d4fe3bf7 (compiler #1168), one
+     frontend for both (*Language and dependencies*). The fixtures'
+     proofs stay in `bridge/`, which requires `c` by its path in this
+     repository; they move to `c`'s own frozen units with decision 19. The
      `WellTyped` conjunct is the frontend's `Check.WellTyped`, which
      differed between the two earlier pins (lean-c-frontend #371's
      scoping and #377's `alloca` builtins were in the compiler's 9d5795b,
@@ -1107,7 +1110,7 @@ Phases are those of the four-repository plan, shared with
    - The `c` package, CI, `TRUST.md`, `STATUS.md`.
    - `c`: `LeanEnv` with no runtime contracts and a top-level contract
      that restricts which symbols are called and checks `Pre` (the gate
-     `topGate`, in `bridge/` now; the top level is no longer `True`,
+     `topGate`, in `c/LeanFFI/Statement.lean`; the top level is no longer `True`,
      *The statement*, milestone 1's form, item 3). The scalar placement
      admission (a `callIn` only when its operations leave a legal
      placement for each parameter, compiler milestone 14's condition,

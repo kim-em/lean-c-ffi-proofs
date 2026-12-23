@@ -13,16 +13,17 @@ import VerifiedCCSpec.C.CallSpec
 /-!
 # The milestone-1 statement: `LeanCImplements`
 
-A draft of `c`'s statement layer (PLAN.md, *The statement*; milestone 1),
+`c`'s statement layer (PLAN.md, *The statement*; milestone 1),
 in the 3-argument shape `verified_extern`'s decoder reads (decision 18):
 
 ```
 LeanCImplements units sym (LeanFnSpec.of sig f)
 ```
 
-It is written as it will go into the `c` package, which now pins
-lean-verified-c-compiler's frontend (d4fe3bf7); until it moves it lives
-in `bridge/`, which builds against lvcc 5a92895f.
+It is in the `c` package, which requires lean-verified-c-compiler
+5a92895f and its frontend (d4fe3bf7), as PLAN.md's *Milestone 1's form*,
+item 5, places it. The fixtures' proofs are in `bridge/`, which requires
+`c`.
 
 * `LeanTy`, `LeanSig`: the scalar ABI signatures of milestone 1 (`UInt8`,
   `UInt16`, `UInt32`, `UInt64`, `USize`, `Bool`, `Float`), each read
@@ -468,7 +469,7 @@ with `C.CImplementsFrom` under `Mem.EnvClosed ∧ Inv` for `C.CImplements`
 (under `Mem.EnvClosed`): the call is covered from entries whose memory
 after the call's operations also satisfies `Inv`, and it re-establishes
 `Inv`. For a body that declares locals at lvcc 5a92895f, `Inv` must
-give the locals room (`LffiBridge/BridgeInv.lean`). -/
+give the locals room (`bridge/LffiBridge/BridgeInv.lean`). -/
 def LeanCImplementsFrom (Inv : VerifiedCC.C.Mem → Prop) (units : List Embed.Included) (sym : String)
     (spec : LeanFnSpec) : Prop :=
   (∀ u ∈ units, (intake u).2 = #[]) ∧ Defined (linkOf units) sym ∧

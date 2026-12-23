@@ -17,7 +17,7 @@ invocations number `d` (`invDepth`), a running state's stack has
 (`Lvl`). A waiting state's stack is then never empty.
 -/
 
-namespace LffiBridge.Logic.TopLevelEntry
+namespace LeanFFI.Logic.TopLevelEntry
 
 open LeanCFrontend LeanCFrontend.Ast VerifiedCC.C VerifiedCC.Sem
 open VerifiedCC.Proof.CStep (waitDepth)
@@ -320,9 +320,9 @@ theorem run_snoc {stk : List Frame} {m : Mem} {log : List Event} {fa : Nat} {arg
 
 end
 
-end LffiBridge.Logic.TopLevelEntry
+end LeanFFI.Logic.TopLevelEntry
 
-open LffiBridge.Logic.TopLevelEntry VerifiedCC.Proof.CallSpec VerifiedCC.Sem VerifiedCC.C in
+open LeanFFI.Logic.TopLevelEntry VerifiedCC.Proof.CallSpec VerifiedCC.Sem VerifiedCC.C in
 open VerifiedCC.Proof.CStep (waitDepth) in
 /-- **A binding proved for one top-level caller holds for another that
 agrees with it at the binding's own entry** (lean-verified-c-compiler

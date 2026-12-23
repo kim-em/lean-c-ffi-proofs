@@ -16,6 +16,11 @@ package leanffi_c where
 require lean_object_model from git
   "https://github.com/kim-em/lean-object-model" @ "6c9b322117483ebd5d322508f376278f63e8812d"
 
+-- lean-verified-c-compiler, for the statement layer (`LeanFFI.Statement`;
+-- PLAN.md, *Milestone 1's form*, item 5), at the commit `bridge/` pins.
+require «verified-c-compiler» from git
+  "https://github.com/kim-em/lean-verified-c-compiler" @ "5a92895f036708b864a5f521afd31702ab7afd89"
+
 -- At lean-c-frontend d4fe3bf7, the commit lean-verified-c-compiler pins
 -- (its #1168): the pins are equal, as `c` needs before it requires the
 -- compiler (STATUS.md, *Open items*). It includes #299's minimal
@@ -51,6 +56,14 @@ target cRecords : Unit := do
     let out ← captureProc { cmd := path.toString, args, cwd := dir, env }
     setTrace (.ofHash (pureHash out) "cfrontend records")
 
+/-- The statement layer (`LeanFFI.Statement`, PLAN.md, *The statement*):
+`LeanCImplements`, `LeanFnSpec.of`, `LeanEnv`, and their support. It
+freezes no C, so it has no header lock: a package that requires `c` for
+the statement (the bridge, `verified_extern`) imports it without binding
+the C library root `usr`. -/
+@[default_target]
+lean_lib LeanFFI
+
 /-- The library: the fixtures frozen by `include_c`, with their Lean
 definitions. -/
 @[default_target]
@@ -63,7 +76,7 @@ lean_lib LeanFFICTests where
   srcDir := "tests"
   roots := #[`LeanFFICTests]
 
-/-- The axiom check of `LeanFFIC` and its tests (`scripts/check-c.sh`). -/
+/-- The axiom check of `LeanFFI`, `LeanFFIC` and its tests (`scripts/check-c.sh`). -/
 lean_lib CChecks where
   srcDir := "checks"
   roots := #[`CheckAxiomsC]

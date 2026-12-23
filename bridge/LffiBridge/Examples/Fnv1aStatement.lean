@@ -12,7 +12,7 @@ room).
 -/
 import LffiBridge.Examples.Fnv1aBody
 import LffiBridge.BridgeInv
-import LffiBridge.Statement
+import LeanFFI.Statement
 import LffiBridge.Logic.FnBlocks
 
 namespace LffiBridge.Examples.Fnv1a

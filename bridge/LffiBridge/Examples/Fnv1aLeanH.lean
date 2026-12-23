@@ -2,7 +2,7 @@
 Copyright (c) 2026 Lean FRO, LLC.
 Released under the Apache License 2.0; see LICENSE and NOTICE.
 -/
-import LffiBridge.Statement
+import LeanFFI.Statement
 import LffiBridge.Examples.Fnv1a
 import LffiBridge.KernelRfl
 
