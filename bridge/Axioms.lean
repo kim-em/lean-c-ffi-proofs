@@ -75,6 +75,10 @@ import LffiBridge
 #print axioms LeanFFI.LeanCImplementsFrom.transport
 #print axioms LeanFFI.LeanCImplements.transport
 #print axioms VerifiedCC.C.CImplementsFrom.topLevel_entry
+#print axioms LffiBridge.Logic.Gate.topGate_of_symAddr
+#print axioms LffiBridge.Examples.XorNonVacuity.gate0
+#print axioms LffiBridge.Examples.XorNonVacuity.gate_unadmitted
+#print axioms LffiBridge.Examples.XorNonVacuity.gate_no_target
 #print axioms LffiBridge.Logic.TopLevelEntry.lvl_step
 #print axioms LeanFFI.LeanCImplements.toFrom
 #print axioms LeanFFI.LeanImplementsAdmittedFrom.of_each

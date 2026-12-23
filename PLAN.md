@@ -586,16 +586,18 @@ is, not how much of it remains.
      `LeanCImplementsFrom Inv`. `reuses` is empty: no scalar call reuses
      an argument. `others` is empty, and the admitted list is instead the
      statement `LeanImplementsAdmittedFrom Inv units admitted`, reached
-     by `transport` from one theorem per admitted symbol. `transport` is
-     definitional while `LeanEnv` does not read the admitted list (item
-     3). Once it does, the gates of the two lists are not ordered in
-     general (a longer list admits calls to other symbols; a second
-     entry for the same symbol adds a `Pre`), so the compiler's
-     `CImplementsFrom.topLevel_mono` (compiler #913, at the pin), which
-     needs the new caller to permit no more everywhere, does not apply.
-     `transport` needs an entry-specific transfer instead, requested in
-     compiler #1181: at the binding's own call, the longer list's gate
-     implies the singleton's, since `(sym, spec)` is still in it. A generic
+     by `transport` from one theorem per admitted symbol. `LeanEnv`
+     reads the admitted list (its gate, item 3), and the gates of two
+     lists are not ordered in general (a longer list admits calls to
+     other symbols; a second entry for the same symbol adds a `Pre`), so
+     the compiler's `CImplementsFrom.topLevel_mono` (compiler #913, at
+     the pin), which needs the new caller to permit no more everywhere,
+     does not apply. `transport` uses an entry-specific transfer
+     instead, `CImplementsFrom.topLevel_entry` (requested as compiler
+     #1181, proved in the bridge, `Logic/TopLevelEntry.lean`): the
+     top-level contract is read only at the binding's own entry, where
+     `SymAddr` and the binding's `pre` give the singleton list's gate
+     whatever the longer list is (`Logic/Gate.lean`). A generic
      `LeanCImplements.link` needs link monotonicity (compiler #913,
      deferred to milestone 2). Until then, `link`
      is proved for the fixtures' unit lists only: FNV-1a's unit at any
@@ -615,43 +617,36 @@ is, not how much of it remains.
      still checks the post-intake identity (above).
   3. **Simplifications, sound at milestone 1** (compiler #237 for the
      first).
-     - `LeanEnv`'s top-level contract is `True`. At the compiler pin
-       the bridge first built against (00d3b2ff), `EnvSpec.topLevel` saw
-       no memory, so it could not restrict the called symbols or check
-       `Pre`. Compiler #237's memory-aware contracts give `topLevel` the
-       shared view, and the bridge's pin (5a92895f) has them. Until
-       compiler #1072 the view did not name the callee (`Block.shKind`
-       erased a function block's name and unit). Since compiler #1122
-       (in the bridge's pin) `ShKind.function` carries the block's
-       defining unit and name, so the link recovers the called symbol
-       (`L.funDefs s = [(u, _, _)]` and kind `.function (some u)
-       s.name`) as a candidate at the call's address: not necessarily
-       the only one, since the compiler's invariant does not exclude a
-       zero-sized function block sharing an address with another target
-       (`SymAddr` asks uniqueness of the proof's target, not of the
-       step's: `Step.callIn` may select any eligible target at the
-       address). So the gate requires exactly one eligible target at
-       the address (`CallInTarget`'s conditions: a live shared function
-       block there, of a non-variadic function its unit defines,
-       `L.funDefIn`), that target an admitted symbol, and the `Pre` of
-       every admitted entry for that symbol. At a binding's own entry,
-       `SymAddr` and the binding's `pre` give the singleton list's gate
-       (`[(sym, spec)]`), not a longer list's, which may hold a
-       stricter entry for `sym`; that direction is what `transport`
-       uses. Eligibility reads
+     - ~~`LeanEnv`'s top-level contract is `True`.~~ Met: it is the
+       gate `topGate` (`Statement.lean`). Compiler #237's memory-aware
+       contracts give `topLevel` the shared view, and since compiler
+       #1122 (for #1072, in the bridge's pin 5a92895f) `ShKind.function`
+       carries a function block's defining unit and name, so the gate
+       reads the callee from the view and the link. A call in is
+       allowed only if the address has exactly one call-in target
+       (`CallTargetIn`: `CallInTarget`'s conditions as a contract sees
+       them, a live shared function block there, of a non-variadic
+       function its unit defines, `L.funDefIn`; `Step.callIn` may enter
+       any such target, and the compiler's invariant does not exclude a
+       zero-sized function block sharing an address), that target the
+       external symbol of an admitted name, and the call's arguments meet
+       the `Pre` of every admitted entry for that name. Eligibility reads
        the link's definitions for every block at the address, admitted
-       or not, so `LeanEnv` then takes the link (`linkOf units`) as well
-       as the area and the admitted list; the bindable statements derive
-       it from `units`, and their signatures do not change.
-       Restricting the called symbols and checking `Pre` is the next
-       change to `LeanEnv`; moving a theorem to a longer admitted list
-       (`transport`) then needs lean-verified-c-compiler #1181. The scalar placement admission of
-       milestone 1's gate is a different condition: the shared view does
-       not show the private blocks and placement constraints it depends
-       on, and until a top-level check can state it, the statement relies
-       on `C.CImplements`' own premise, which assumes `CallAdmits` and
-       `s.pre` of every call it covers. For full-domain scalar types the
-       `True` top level therefore loses no covered call.
+       or not, so `LeanEnv` takes the link (`linkOf units`) as well as
+       the area and the admitted list; the bindable statements derive
+       it from `units`, and their signatures do not change. At a
+       binding's own entry, `SymAddr` and the binding's `pre` give the
+       singleton list's gate (`[(sym, spec)]`), which is what
+       `transport` uses (item 1). The fixtures' proofs are generic in
+       the environment, so they hold under the gate unchanged; the
+       non-vacuity run enters through it (`XorNonVacuity.gate0`), and
+       it refuses an unadmitted target and an address with none
+       (`gate_unadmitted`, `gate_no_target`). The scalar placement
+       admission of milestone 1's gate is a different condition: the
+       shared view does not show the private blocks and placement
+       constraints it depends on, and until a top-level check can state
+       it, the statement relies on `C.CImplements`' own premise, which
+       assumes `CallAdmits` and `s.pre` of every call it covers.
      - `AreaAdmissible` is `True`. Milestone 1's C-level proofs use no
        property of the area, and a stronger `AreaAdmissible` only weakens
        the statement, so these proofs stay valid.

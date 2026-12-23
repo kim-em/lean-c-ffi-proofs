@@ -29,7 +29,9 @@ in `bridge/`, which builds against lvcc 5a92895f.
   through core's canonical scalar `LeanRepr` (`LeanTy.canon`).
 * `LeanFnSpec`, `LeanFnSpec.of sig f` and `LeanFnSpec.toCSpec`: the
   specification of the Lean function `f` and the `C.CallSpec` it states.
-* `LeanEnv area admitted`: the `C.EnvSpec` of a Lean caller.
+* `LeanEnv L area admitted`: the `C.EnvSpec` of a Lean caller of the
+  link `L`, whose top-level caller calls in only to an admitted symbol,
+  with arguments its spec admits (`topGate`).
 * `LeanCImplements units sym spec`: every unit's slice intake rejects
   nothing, `sym` has one definition, every unit's frozen program is well
   typed, and for every admissible area the post-intake units implement
@@ -51,16 +53,19 @@ Each is tied to the upstream issue that removes it.
    `SystemFiles.intake` (lvcc #853, for #731) of each unit's frozen
    manifest and record (`Embed.Included.manifest`, lean-c-frontend #463),
    not a filename set read from the record.
-3. **`LeanEnv.topLevel` is `True`.** At lvcc 00d3b2ff `EnvSpec.topLevel`
-   saw no memory; lvcc #237 gives it the shared view, and the pin has it,
-   so restricting which symbols the caller calls is the next change. For
-   full-domain scalar types this loses nothing: `C.CImplements` already
-   assumes `spec.pre` and `CallAdmits` of every call it covers.
-   `admitted` is taken now; the gate will also need the link, whose
-   definitions decide which blocks at the call's address are eligible
-   targets, so `LeanEnv` will gain it as an argument (the bindable
-   statements derive it from `units`, and their signatures do not
-   change).
+3. ~~**`LeanEnv.topLevel` is `True`.**~~ Met: the top-level caller is
+   the gate `topGate`. lvcc #237 gives `EnvSpec.topLevel` the shared
+   view, and since lvcc #1122 (for #1072) the view's function blocks
+   carry their defining unit and name, so the gate reads the callee from
+   the view and the link (`CallTargetIn`, lvcc's `CallInTarget` as a
+   contract sees it): a call in is allowed only at an address with
+   exactly one call-in target, that target the external symbol of an
+   admitted name, and with arguments every admitted entry for that name
+   admits. `LeanEnv` takes the link for it; the bindable statements
+   derive it from `units`. The gate's scalar placement admission
+   (PLAN.md, milestone 1) is not part of it: the shared view does not
+   show the private blocks and placement constraints it depends on, and
+   `C.CImplements`' own `CallAdmits` premise stands in for it.
 4. **`AreaAdmissible` is `True`.** The C-level proofs of milestone 1 use
    no property of the image area, and the footprint the area must cover
    is a machine-level notion (`Open.footprint`), which only the binder's
@@ -360,21 +365,44 @@ def noCallback : VerifiedCC.C.Contract where
     | .callIn .. => False
     | _ => True
 
-set_option linter.unusedVariables false in
-/-- **The environment of a Lean caller** (PLAN.md, *`LeanEnv`*), at
-milestone 1: no runtime contracts, every external function under the
-`noCallback` fallback, `asm` blocks under lvcc's default (the binder
-rejects blocks that may touch memory unless their contract admits no
-callback, PLAN.md, *Callbacks*), the image area `area`, and a top-level
-caller that may call in anywhere (`True`: module documentation,
-deviation 3; at the pin the shared view names each function block's
-defining unit and function, lvcc #1122, but the gate is not written
-yet). `admitted`, the admitted symbols and their
-specs, is not read yet. -/
-def LeanEnv (area : Nat → Prop) (admitted : List (String × LeanFnSpec)) : VerifiedCC.C.EnvSpec where
+/-- **`fa` is a call-in target in the view `V`**: the shared view shows a
+live function block at `fa`, of the function `f` defined by unit `u`,
+which is not variadic. This is lvcc's `CallInTarget` (`Step.lean`) as a
+contract sees it: `Step.callIn` may enter any such target at the
+address. -/
+def CallTargetIn (L : VerifiedCC.C.Linked) (V : VerifiedCC.C.SharedView) (fa u : Nat) (f : String) : Prop :=
+  ∃ B, V.blocks B ∧ B.base = fa ∧ B.kind = .function (some u) f ∧
+    ∃ d body, L.funDefIn u f = some (d, body) ∧ d.type.variadic = false
+
+/-- **The top-level gate** (PLAN.md, *`LeanEnv`*). A call in at `fa` is
+allowed only if all of the following hold:
+- `fa` has exactly one call-in target;
+- that target is the external symbol of one of the admitted names;
+- every admitted entry for that name has its `pre` satisfied by the call's
+  arguments.
+
+Every other top-level response is allowed. -/
+def topGate (L : VerifiedCC.C.Linked) (admitted : List (String × LeanFnSpec))
+    (log : List VerifiedCC.C.Event) (V₀ V : VerifiedCC.C.SharedView) : VerifiedCC.C.Event → Prop
+  | .callIn fa args ops _ _ =>
+    ∃ u f, CallTargetIn L V fa u f ∧ (∀ u' f', CallTargetIn L V fa u' f' → u' = u ∧ f' = f) ∧
+      (∃ d body, L.funDefs ⟨none, f⟩ = [(u, d, body)]) ∧ (∃ p ∈ admitted, p.1 = f) ∧
+      ∀ p ∈ admitted, p.1 = f → p.2.toCSpec.pre ⟨log, args, ops, V, V₀⟩
+  | _ => True
+
+/-- **The environment of a Lean caller** of the link `L` (PLAN.md,
+*`LeanEnv`*), at milestone 1: no runtime contracts, every external
+function under the `noCallback` fallback, `asm` blocks under lvcc's
+default (the binder rejects blocks that may touch memory unless their
+contract admits no callback, PLAN.md, *Callbacks*), the image area
+`area`, and a top-level caller that calls in only to an admitted symbol
+of `admitted`, with arguments its spec admits (`topGate`; module
+documentation, deviation 3). -/
+def LeanEnv (L : VerifiedCC.C.Linked) (area : Nat → Prop) (admitted : List (String × LeanFnSpec)) :
+    VerifiedCC.C.EnvSpec where
   contract _ := noCallback
   imageArea := area
-  topLevel _ _ _ _ := True
+  topLevel := topGate L admitted
 
 /-! ## The units -/
 
@@ -421,8 +449,8 @@ def Defined (L : VerifiedCC.C.Linked) (sym : String) : Prop :=
   first exit's target; PLAN.md's `FrozenUnits.typed`, required at both
   levels: an accepted AST need not describe valid C);
 - for every admissible image area, the post-intake link implements
-  `spec.toCSpec` at the external symbol `sym`, in `LeanEnv area [(sym,
-  spec)]` (`C.CImplements`, under `Mem.EnvClosed`).
+  `spec.toCSpec` at the external symbol `sym`, in `LeanEnv (linkOf units)
+  area [(sym, spec)]` (`C.CImplements`, under `Mem.EnvClosed`).
 
 Exactly three explicit arguments and no implicit ones: `units` at index
 0, `sym` (a string literal in bindings) at index 1, `spec` at index 2. -/
@@ -430,7 +458,7 @@ def LeanCImplements (units : List Embed.Included) (sym : String) (spec : LeanFnS
   (∀ u ∈ units, (intake u).2 = #[]) ∧ Defined (linkOf units) sym ∧
     (∀ u ∈ units, Check.WellTyped Target.x86_64_linux u.elaborated.program) ∧
     ∀ area, AreaAdmissible units area →
-      VerifiedCC.C.CImplements (linkOf units) (LeanEnv area [(sym, spec)]) ⟨none, sym⟩ spec.toCSpec
+      VerifiedCC.C.CImplements (linkOf units) (LeanEnv (linkOf units) area [(sym, spec)]) ⟨none, sym⟩ spec.toCSpec
 
 /-- **`LeanCImplements`, relative to an invariant `Inv`**: the same,
 with `C.CImplementsFrom` under `Mem.EnvClosed ∧ Inv` for `C.CImplements`
@@ -443,7 +471,7 @@ def LeanCImplementsFrom (Inv : VerifiedCC.C.Mem → Prop) (units : List Embed.In
   (∀ u ∈ units, (intake u).2 = #[]) ∧ Defined (linkOf units) sym ∧
     (∀ u ∈ units, Check.WellTyped Target.x86_64_linux u.elaborated.program) ∧
     ∀ area, AreaAdmissible units area →
-      VerifiedCC.C.CImplementsFrom (linkOf units) (LeanEnv area [(sym, spec)]) (fun m => m.EnvClosed ∧ Inv m)
+      VerifiedCC.C.CImplementsFrom (linkOf units) (LeanEnv (linkOf units) area [(sym, spec)]) (fun m => m.EnvClosed ∧ Inv m)
         ⟨none, sym⟩ spec.toCSpec
 
 /-- Every milestone-1 type can be stated, `Float` included (which `c_exec`

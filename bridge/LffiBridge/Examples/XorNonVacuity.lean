@@ -6,10 +6,15 @@ Released under the Apache License 2.0; see LICENSE and NOTICE.
 **Non-vacuity of `LeanCImplements`**: the included `lffi_xor` unit does
 not implement the identity on `UInt64`. One call in, with the argument 0,
 returns `0x5555…`, which `LeanFnSpec.of`'s postcondition for
-`fun x => x` rules out.
+`fun x => x` rules out. The call in passes the top-level gate
+(`gate0`): `lffi_xor` is the one call-in target at 64, it is admitted,
+and 0 meets its spec's `Pre`. The gate refuses a call to a target that is
+not admitted (`gate_unadmitted`) and a call at an address with no target
+(`gate_no_target`).
 -/
 import LffiBridge.Examples.XorStatement
 import VerifiedCC.C.SemTestsCallSpec
+import LffiBridge.Logic.Gate
 
 namespace LffiBridge.Examples.XorNonVacuity
 
@@ -23,7 +28,7 @@ def idSpec : LeanFFI.LeanFnSpec := LeanFFI.LeanFnSpec.of ⟨[.uint64], .uint64�
 abbrev LXi : Linked := LeanFFI.linkOf [XorIncluded.unit]
 
 /-- The environment `LeanCImplements` gives, at the empty area. -/
-abbrev EXi : EnvSpec := LeanFFI.LeanEnv (fun _ => False) [("lffi_xor", idSpec)]
+abbrev EXi : EnvSpec := LeanFFI.LeanEnv LXi (fun _ => False) [("lffi_xor", idSpec)]
 
 /-- The included unit's one function, and its body at the file's positions. -/
 def dXi : FunctionDecl := (LeanFFI.intake XorIncluded.unit).1.functions[0]!
@@ -39,6 +44,43 @@ abbrev m0 : Mem := fnMem "lffi_xor"
 theorem symAddr : SymAddr LXi EXi m0 [] ⟨none, "lffi_xor"⟩ 64 :=
   ⟨0, dXi, bXi, hdefs, fun _ h => by
     cases h; exact ⟨⟨0, _, "lffi_xor", rfl, rfl, rfl, rfl, rfl, hdef, rfl⟩, fun _ _ _ ht => fn_target hdef ht⟩⟩
+
+/-- The argument 0 meets the identity's `Pre`, at any entry that passes it. -/
+theorem pre0 {e : CallEntry} (he : e.args = [.mk 64 0]) : idSpec.toCSpec.pre e :=
+  LeanFFI.LeanFnSpec.of_pre.mpr ⟨[.u64 0], ((0 : UInt64), ()), he, ⟨rfl, trivial⟩, ⟨trivial, trivial⟩⟩
+
+/-- **The gate admits the call in**: at 64, with the argument 0, from
+`m0` (no operations), whatever the trace and the view at the last
+handoff. -/
+theorem gate0 (log : List Event) (V₀ : SharedView) :
+    LeanFFI.topGate LXi [("lffi_xor", idSpec)] log V₀ m0.sharedView (.callIn 64 [.mk 64 0] [] 0 0) :=
+  Logic.Gate.topGate_of_symAddr (A := EXi.imageArea) symAddr (fun _ h => h) .nil
+    (pre0 (e := ⟨[], [.mk 64 0], [], m0.sharedView, m0.lastView⟩) rfl) rfl 0 0 V₀
+
+/-- `lffi_xor`, of unit 0, is a call-in target at 64 in `m0`'s view. -/
+theorem target0 : LeanFFI.CallTargetIn LXi m0.sharedView 64 0 "lffi_xor" :=
+  Logic.Gate.callTargetIn_of (d := dXi) ⟨0, _, "lffi_xor", rfl, rfl, rfl, rfl, rfl, hdef, rfl⟩
+
+/-- **The gate refuses a target that is not admitted**: with only
+`other` admitted, the call in at 64, whose one target is `lffi_xor`, is
+refused. -/
+theorem gate_unadmitted (log : List Event) (V₀ : SharedView) (args : List VerifiedCC.C.AbiVal) :
+    ¬ LeanFFI.topGate LXi [("other", idSpec)] log V₀ m0.sharedView (.callIn 64 args [] 0 0) := by
+  rintro ⟨u, f, -, huniq, -, ⟨p, hp, hpf⟩, -⟩
+  obtain ⟨-, rfl⟩ := huniq 0 "lffi_xor" target0
+  rw [List.mem_singleton] at hp
+  subst hp
+  exact absurd hpf (by decide)
+
+/-- **The gate refuses an address with no target**: `m0` has no
+function block at 72. -/
+theorem gate_no_target (admitted : List (String × LeanFFI.LeanFnSpec)) (log : List Event) (V₀ : SharedView)
+    (args : List VerifiedCC.C.AbiVal) :
+    ¬ LeanFFI.topGate LXi admitted log V₀ m0.sharedView (.callIn 72 args [] 0 0) := by
+  rintro ⟨u, f, hT, -⟩
+  obtain ⟨d, body, ⟨b, blk, f', hb, -, -, hadr, -⟩, -⟩ := Logic.Gate.callInTarget_of hT
+  obtain ⟨rfl, rfl⟩ := fnMem_block hb
+  simp [blk0] at hadr
 
 /-- The decoding of the argument 0. -/
 theorem decode : OfAbiList LXi.target (LXi.comps 0) (LXi.enums 0) m0
@@ -118,7 +160,7 @@ theorem runs : ∃ sn c, Star (openLTS LXi EXi) (.wait [] m0, [])
   have h1 : (openLTS LXi EXi).step (.wait [] m0, []) (some (.callIn 64 [.mk 64 0] [] 0 0))
       (.stmt bXi.body (.endBlock bs .stop) a' (recordEv [] (.callIn 64 [.mk 64 0] [] 0 0)) m₃,
         [.callIn 64 [.mk 64 0] [] 0 0]) :=
-    ⟨Step.callIn trivial ⟨0, _, "lffi_xor", rfl, rfl, rfl, rfl, rfl, hdef, rfl⟩ (by decide +kernel) .nil (.scalar rfl decode) rfl hb
+    ⟨Step.callIn (gate0 _ _) ⟨0, _, "lffi_xor", rfl, rfl, rfl, rfl, rfl, hdef, rfl⟩ (by decide +kernel) .nil (.scalar rfl decode) rfl hb
       (Mem.not_envMeets_zero _ _), rfl⟩
   obtain ⟨w, hw, hE⟩ := xor_body "src/lffi_xor.c" 0 _ _ EXi dXi [] [] 64 [.mk 64 0] [] 0 0 m0 m0 [.int 0] a' m₃ bs
     decode hb
@@ -148,9 +190,9 @@ not implement the identity on `UInt64`. -/
 theorem not_leanCImplements_id : ¬ LeanFFI.LeanCImplements [XorIncluded.unit] "lffi_xor" idSpec := by
   rintro ⟨-, -, -, hI⟩
   have hpre : idSpec.toCSpec.pre ⟨Event.eraseLog (m0.histView []), [.mk 64 0], [], m0.sharedView, m0.lastView⟩ :=
-    LeanFFI.LeanFnSpec.of_pre.mpr ⟨[.u64 0], ((0 : UInt64), ()), rfl, ⟨rfl, trivial⟩, ⟨trivial, trivial⟩⟩
+    pre0 rfl
   obtain ⟨hT, -⟩ := hI (fun _ => False) trivial [] m0 [] 64 [.mk 64 0] [] 0 0 trivial (fnMem_minv _)
-    (fun _ h => by cases h; exact fnMem_closed _) symAddr ⟨_, .nil, trivial⟩ hpre admits
+    (fun _ h => by cases h; exact fnMem_closed _) symAddr ⟨_, .nil, gate0 _ _⟩ hpre admits
   obtain ⟨sn, c, hst, stk', m', hc⟩ := runs
   have hpost := hT.ret [] _ sn c stk' m' hst rfl hc
   obtain ⟨r', hr', hspec⟩ := hpost [.u64 0] rfl ⟨((0 : UInt64), ()), ⟨rfl, trivial⟩, ⟨trivial, trivial⟩⟩
