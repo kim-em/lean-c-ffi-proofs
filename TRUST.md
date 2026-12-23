@@ -25,9 +25,9 @@ units, frozen separately by `bridge/`: `<stdint.h>` copies of the
 fixtures (`fnv1a_stdint.c`, `siphash13_stdint.c`, `lffi_xor.c`), and the
 FNV-1a and SipHash-1-3 fixtures as written, with `<lean/lean.h>`
 (`bridge/c/src/fnv1a.c`, `siphash13.c`; decision 19, STATUS.md). Nothing here shows that
-those units are these. The
-statement's definitions (*The statement's definitions*, below) are in
-`bridge/` too.
+those units are these. The statement's definitions (*The statement's
+definitions*, below) are in `c` (`c/LeanFFI/`); the interim invariants
+and the fixtures' proofs are in `bridge/`.
 
 | Input | File | What is trusted | Evidence |
 |---|---|---|---|
@@ -50,13 +50,13 @@ rejected.
 
 Milestone 1's statement in its 3-argument form (decision 18; PLAN.md,
 *The statement*, *Milestone 1's form*), with the interim deviations
-PLAN.md lists there. They belong to the C package, `c`. **These
-definitions are in `bridge/LffiBridge/`, not yet in `c`**: the statement
-layer in namespace `LeanFFI`, the interim invariants in
-`LffiBridge.Logic`. `bridge/` builds as a standalone project against
-lean-verified-c-compiler 5a92895f, and so against its frontend pin
-d4fe3bf7 (lean-verified-c-compiler #1168), which `c` now pins too. They
-move into `c` next, and this table's files then change with them. The fixtures' proofs are of `bridge/`'s own units:
+PLAN.md lists there. They belong to the C package, `c`. The statement
+layer is in `c`, its library `LeanFFI` (`c/LeanFFI/`, namespace
+`LeanFFI`), which requires lean-verified-c-compiler 5a92895f and its
+frontend pin d4fe3bf7 (lean-verified-c-compiler #1168). The interim
+invariants (`LffiBridge.Logic`, `ConsBelow`, `FnBlocks`, `ConsBelowFn`)
+are still in `bridge/LffiBridge/`, with the fixtures' proofs; `bridge/`
+requires `c` by its path in this repository. The fixtures' proofs are of `bridge/`'s own units:
 `<stdint.h>` copies (`bridge/c/src/*_stdint.c`) and, for FNV-1a and
 SipHash-1-3, single-unit statements of the fixtures as written, with
 `<lean/lean.h>` (`bridge/c/src/fnv1a.c`, `siphash13.c`, checked byte-equal

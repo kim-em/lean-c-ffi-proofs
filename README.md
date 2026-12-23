@@ -48,7 +48,7 @@ user trusts, and [STATUS.md](STATUS.md) for what exists.
 CI runs three jobs, each one script:
 - `scripts/check-c.sh`: the header lock and its self-test, the library
   and its tests (which check the frozen ASTs), the axiom check of
-  `LeanFFIC` and `LeanFFICTests`, and the fixtures' C
+  `LeanFFI`, `LeanFFIC` and `LeanFFICTests`, and the fixtures' C
   (`scripts/c-fixtures.sh`, which needs a host C compiler). The header
   lock's records hash the host's glibc headers, so on a host other than
   Amazon Linux 2023 with `glibc-devel` 2.34-231.amzn2023.0.8 it reports

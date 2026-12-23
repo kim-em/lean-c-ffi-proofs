@@ -63,18 +63,19 @@ None yet.
   toolchain's `lean.h` and run on 2090 inputs, which `scalarcheck`
   regenerates in Lean, agrees with the Lean definitions
   (`scripts/c-fixtures.sh`, with self-tests). The axiom check
-  covers `LeanFFIC` and `LeanFFICTests`; the audit covers `c/` and `bridge/`.
-  The rest of the milestone (`LeanEnv`, `LeanCImplements`,
-  `LeanFnSpec.of` with its coverage proofs, `link` and `transport` for
-  the two fixture units (the generic `LeanCImplements.link` waits on
-  compiler link monotonicity, kim-em/lean-verified-c-compiler#913), and the exit: `LeanCImplementsAll` for the two fixtures,
-  `StartupOK` and `StartupEstablishes`) is drafted and proved in
-  `bridge/` against lean-verified-c-compiler 5a92895f, for `<stdint.h>`
-  copies of the fixtures. The statement layer itself is in `c`
-  (`c/LeanFFI/Statement.lean`), which requires the compiler at that pin
-  and its frontend (d4fe3bf7, kim-em/lean-verified-c-compiler#1168); the proofs stay in
-  `bridge/`, which requires `c`, and cover `c`'s `lean.h` fixtures once
-  decision 19 is settled; see *Waiting on*.
+  covers `LeanFFI`, `LeanFFIC` and `LeanFFICTests`; the audit covers `c/` and `bridge/`.
+  The statement layer is in `c`, its library `LeanFFI`, which requires
+  lean-verified-c-compiler 5a92895f and its frontend (d4fe3bf7,
+  kim-em/lean-verified-c-compiler#1168): `LeanEnv`, `LeanCImplements` and `LeanFnSpec.of`
+  (`c/LeanFFI/Statement.lean`), the coverage proofs
+  (`c/LeanFFI/Coverage.lean`) and `transport` (`c/LeanFFI/Transport.lean`).
+  The rest of the milestone (`link` for the two fixture units, the
+  generic `LeanCImplements.link` waiting on compiler link monotonicity,
+  kim-em/lean-verified-c-compiler#913, and the exit: `LeanCImplementsAll` for the two fixtures,
+  `StartupOK` and `StartupEstablishes`) is proved in `bridge/`, which
+  requires `c`, for `bridge/`'s own frozen units (the `<stdint.h>`
+  copies, and for FNV-1a and SipHash-1-3 the fixtures as written). The
+  proofs over `c`'s own frozen units wait on decision 19; see *Waiting on*.
 - **Milestone 2, `c`, the `lean.h` smoke test, its first half:**
   `#include <lean/lean.h>` with `-DNDEBUG` (`c/csrc/src/lean_h.c`)
   elaborates through `include_c` in the pinned environment with no
@@ -97,9 +98,12 @@ None yet.
 - `c` (`leanffi_c`): the header lock, the scalar fixtures frozen by
   `include_c` with their Lean definitions, and the `lean.h` smoke
   test's elaboration (`scripts/check-c.sh`).
-- `bridge/`: milestone 1's statement layer and its proofs, against
-  lean-verified-c-compiler 5a92895f (`scripts/check-bridge.sh`; see
-  *Waiting on*).
+- `c`'s library `LeanFFI`: milestone 1's statement layer
+  (`LeanCImplements`, `LeanFnSpec.of`, `LeanEnv`), its coverage proofs
+  and `transport`, against lean-verified-c-compiler 5a92895f
+  (`scripts/check-c.sh`).
+- `bridge/`: the proofs of `c`'s statement for the fixtures, over units
+  frozen in `bridge/` (`scripts/check-bridge.sh`; see *Waiting on*).
 - `scripts/audit.sh` (with `scripts/audit-selftest.sh`),
   `scripts/check-c.sh` and `scripts/check-bridge.sh` run locally
   everything CI runs.
@@ -166,7 +170,7 @@ None yet.
 
   The statement's shape is decision 18's (a): the 3-argument form, with the interim deviations PLAN.md lists (*The statement*, *Milestone 1's form*), and a `WellTyped` conjunct, proved for each fixture unit (7ca4cc9).
 
-  The definitions have moved into `c` (PLAN.md, *Milestone 1's form*, item 5). The fixtures' proofs move into `c`, over `c`'s own frozen units, once each of these is met:
+  The definitions have moved into `c` (PLAN.md, *Milestone 1's form*, item 5). What remains is the fixtures' proofs over `c`'s own frozen units, once each of these is met:
   - ~~**equal frontend pins:**~~ met: `c` and lvcc both pin lean-c-frontend d4fe3bf7 (lvcc #1168), on Lean v4.38.0-rc2; `c`'s header records were re-recorded for the move (the toolchain's `version.h`, and the records' new feature-query digest);
   - ~~**the intake classification:**~~ met: the statement's `intake` is lvcc's `SystemFiles.intake` (lvcc #853, for #731) of each unit's frozen manifest and record (`Embed.Included.manifest`, lean-c-frontend #463, at the pin d4fe3bf7), not the interim filename set (`Statement.lean`, deviation 2). This aligns the statement with the compiler's intake; that intake is itself not yet occurrence-aware (a header reached through both a user and a system path is classified user, conservatively), which stays open on lvcc's side (PLAN.md, milestone 1's needs);
   - ~~**the top-level gate:**~~ met: `LeanEnv`'s top level is the gate `topGate` (`Statement.lean`, deviation 3). Since lvcc #1122 (for #1072) the shared view names each function block's unit and function, and the gate allows a call in only at an address with exactly one call-in target (`CallTargetIn`, lvcc's `CallInTarget` as a contract sees it), that target an admitted symbol, with arguments meeting the `Pre` of every admitted entry for it. `LeanEnv` takes the link; the bindable statements' signatures are unchanged. `transport` uses `CImplementsFrom.topLevel_entry`, the entry-only transfer requested as lvcc #1181, proved here (`c/LeanFFI/Logic/TopLevelEntry.lean`). The fixtures' proofs are generic in the environment and hold under the gate unchanged; the non-vacuity run enters through it (`XorNonVacuity.gate0`), and it refuses an unadmitted target and an address with none (`gate_unadmitted`, `gate_no_target`);

@@ -81,7 +81,11 @@ jobs:
       - name: Cache Lake
         uses: actions/cache@v4
         with:
-          path: bridge/.lake
+          # c/.lake/build: the `LeanFFI` modules the bridge imports from
+          # `c` (`require leanffi_c from "../c"`) are built there.
+          path: |
+            bridge/.lake
+            c/.lake/build
           key: bridge-${{ hashFiles('bridge/lean-toolchain', 'bridge/lakefile.lean', 'bridge/lake-manifest.json', 'c/lakefile.lean', 'c/lake-manifest.json') }}-${{ hashFiles('bridge/**/*.lean', 'bridge/c/**', 'c/**/*.lean', 'c/csrc/**') }}
           restore-keys: bridge-${{ hashFiles('bridge/lean-toolchain', 'bridge/lakefile.lean', 'bridge/lake-manifest.json', 'c/lakefile.lean', 'c/lake-manifest.json') }}-
       - name: Check
